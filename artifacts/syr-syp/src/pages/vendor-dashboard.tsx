@@ -491,20 +491,24 @@ export default function VendorDashboard() {
   const { data: dashData, isLoading: loading, refetch: loadAll } = useQuery({
     queryKey: ['vendor-dashboard', userId],
     queryFn: async () => {
-      const [profileRes, statsRes, pricesRes] = await Promise.all([
-        authFetch('/api/vendor/profile'),
-        authFetch('/api/vendor/stats'),
-        authFetch('/api/vendor/prices'),
-      ]);
+      // Profile must succeed for the dashboard to render — fetch it first
+      const profileRes = await authFetch('/api/vendor/profile');
       if (profileRes.status === 403) return { notVendor: true as const, profile: null as VendorProfile | null, stats: null as VendorStats | null, prices: [] as VendorPrice[] };
       const profile = profileRes.ok ? await profileRes.json() as VendorProfile : null;
       if (profile) { try { localStorage.setItem('syp-is-vendor', '1'); } catch { /**/ } }
-      const stats  = statsRes.ok  ? await statsRes.json() as VendorStats  : null;
-      const prices = pricesRes.ok ? await pricesRes.json() as VendorPrice[] : [];
+
+      // Stats and prices are optional — failures silently degrade to null/empty
+      const [statsRes, pricesRes] = await Promise.all([
+        authFetch('/api/vendor/stats').catch(() => null),
+        authFetch('/api/vendor/prices').catch(() => null),
+      ]);
+      const stats  = statsRes?.ok  ? await statsRes.json().catch(() => null) as VendorStats | null  : null;
+      const prices = pricesRes?.ok ? await pricesRes.json().catch(() => [])  as VendorPrice[]       : [];
       return { notVendor: false as const, profile, stats, prices };
     },
     enabled: !!userId,
     staleTime: 0,
+    retry: false,
   });
 
   const profile  = dashData?.profile  ?? null;

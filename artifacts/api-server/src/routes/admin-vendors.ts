@@ -17,7 +17,7 @@ router.get("/admin/vendors/:vendorId/prices", async (req, res): Promise<void> =>
   if (!checkAdmin(req, res)) return;
   try {
     const prices = await db.select().from(vendorPricesTable)
-      .where(eq(vendorPricesTable.vendorSupabaseId, req.params.vendorId))
+      .where(eq(vendorPricesTable.vendorId, req.params.vendorId))
       .orderBy(desc(vendorPricesTable.updatedAt));
     res.json(prices);
   } catch (err) {

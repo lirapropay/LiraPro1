@@ -32,6 +32,10 @@ interface AggregatedPrice {
   }>;
 }
 
+function rowPrice(row: { buyPrice: number | null; sellPrice: number | null }): number {
+  return row.sellPrice ?? row.buyPrice ?? 0;
+}
+
 // ── GET /market/prices ────────────────────────────────────────────────────────
 // ?category=fuel&governorate=دمشق
 router.get("/market/prices", async (req, res): Promise<void> => {
@@ -42,15 +46,13 @@ router.get("/market/prices", async (req, res): Promise<void> => {
   const rows = await db
     .select({
       priceId: vendorPricesTable.id,
-      vendorSupabaseId: vendorPricesTable.vendorSupabaseId,
-      category: vendorPricesTable.category,
-      productName: vendorPricesTable.productName,
-      productNameAr: vendorPricesTable.productNameAr,
-      price: vendorPricesTable.price,
-      priceBuy: vendorPricesTable.priceBuy,
-      priceSell: vendorPricesTable.priceSell,
+      vendorId: vendorPricesTable.vendorId,
+      categoryId: vendorPricesTable.categoryId,
+      itemName: vendorPricesTable.itemName,
+      itemNameEn: vendorPricesTable.itemNameEn,
+      buyPrice: vendorPricesTable.buyPrice,
+      sellPrice: vendorPricesTable.sellPrice,
       unit: vendorPricesTable.unit,
-      currency: vendorPricesTable.currency,
       notes: vendorPricesTable.notes,
       priceGovernorate: vendorPricesTable.governorate,
       city: vendorPricesTable.city,
@@ -64,12 +66,12 @@ router.get("/market/prices", async (req, res): Promise<void> => {
       isVendorActive: vendorProfilesTable.isActive,
     })
     .from(vendorPricesTable)
-    .innerJoin(vendorProfilesTable, eq(vendorPricesTable.vendorSupabaseId, vendorProfilesTable.supabaseId))
+    .innerJoin(vendorProfilesTable, eq(vendorPricesTable.vendorId, vendorProfilesTable.supabaseId))
     .where(
       and(
         eq(vendorPricesTable.isActive, true),
         eq(vendorProfilesTable.isActive, true),
-        category ? eq(vendorPricesTable.category, category) : undefined,
+        category ? eq(vendorPricesTable.categoryId, category) : undefined,
         governorate
           ? eq(vendorProfilesTable.governorate, governorate)
           : undefined,
@@ -77,18 +79,19 @@ router.get("/market/prices", async (req, res): Promise<void> => {
     )
     .orderBy(desc(vendorProfilesTable.trustScore));
 
-  // Group by productNameAr + category + unit
+  // Group by itemName + categoryId + unit
   const grouped = new Map<string, AggregatedPrice>();
 
   for (const row of rows) {
-    const key = `${row.category}::${row.productNameAr}::${row.unit}`;
+    const price = rowPrice(row);
+    const key = `${row.categoryId}::${row.itemName}::${row.unit}`;
     if (!grouped.has(key)) {
       grouped.set(key, {
-        productNameAr: row.productNameAr,
-        productName: row.productName,
-        category: row.category,
+        productNameAr: row.itemName,
+        productName: row.itemNameEn ?? row.itemName,
+        category: row.categoryId,
         unit: row.unit,
-        currency: row.currency,
+        currency: "SYP",
         avgPrice: 0,
         minPrice: Infinity,
         maxPrice: -Infinity,
@@ -104,17 +107,17 @@ router.get("/market/prices", async (req, res): Promise<void> => {
       phone: row.phone,
       address: row.address,
       logoUrl: row.logoUrl,
-      price: row.price,
-      priceBuy: row.priceBuy,
-      priceSell: row.priceSell,
+      price,
+      priceBuy: row.buyPrice,
+      priceSell: row.sellPrice,
       trustScore: row.trustScore,
       governorate: row.priceGovernorate ?? row.vendorGovernorate,
       city: row.city,
       notes: row.notes,
       updatedAt: row.updatedAt,
     });
-    if (row.price < entry.minPrice) entry.minPrice = row.price;
-    if (row.price > entry.maxPrice) entry.maxPrice = row.price;
+    if (price < entry.minPrice) entry.minPrice = price;
+    if (price > entry.maxPrice) entry.maxPrice = price;
   }
 
   // Compute averages with anomaly exclusion (IQR method)
