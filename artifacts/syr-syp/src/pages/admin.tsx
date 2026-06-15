@@ -6916,16 +6916,10 @@ export default function AdminPage() {
       ═══════════════════════════════════════════════════════ */}
       <AnimatePresence>
         {vendorDetail && vendorDetailEdit && (
-          <motion.div className="fixed inset-0 z-[200] flex items-end justify-center bg-black/60 backdrop-blur-sm"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            onClick={e => e.target === e.currentTarget && setVendorDetail(null)}>
-            <motion.div
-              className="w-full max-w-md bg-card rounded-t-[2rem] shadow-2xl flex flex-col"
-              style={{ height: '95dvh', maxHeight: '95dvh', overflow: 'hidden' }}
-              initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
-              transition={{ type: 'spring', damping: 26, stiffness: 280, mass: 0.85 }}
-              onClick={e => e.stopPropagation()}>
+          <motion.div
+            className="fixed inset-0 z-[200] flex flex-col bg-[#f1f5f9] dark:bg-background"
+            initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
+            transition={{ type: 'spring', damping: 28, stiffness: 300, mass: 0.8 }}>
 
               {/* ── HERO HEADER ── */}
               <div className="relative flex-shrink-0 overflow-hidden"
@@ -6954,8 +6948,8 @@ export default function AdminPage() {
                       </span>
                     </button>
                     <button type="button" onClick={() => setVendorDetail(null)}
-                      className="w-7 h-7 flex-shrink-0 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 transition-colors">
-                      <X className="w-3.5 h-3.5 text-white" />
+                      className="w-8 h-8 flex-shrink-0 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 transition-colors">
+                      <ChevronRight className="w-5 h-5 text-white" />
                     </button>
                   </div>
 
@@ -7601,7 +7595,6 @@ export default function AdminPage() {
                   </button>
                 </div>
               </div>
-            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
