@@ -1,0 +1,4 @@
+- [Expo startup port fix](expo-startup-port.md) — Replit workflow health check requires port to open immediately; Expo takes ~20s; use a proxy wrapper script.
+- [VAPID key format](vapid-keys.md) — Must use web-push library generateVAPIDKeys(), NOT WebCrypto. Keys must be 65-byte EC point format.
+- [Expo artifact bootstrap workaround](expo-bootstrap.md) — createArtifact() fails for expo because bootstrap.js is CJS but workspace has "type":"module". Use bootstrap-legacy.js manually.
+- [Drizzle non-TTY](drizzle-nontty.md) — drizzle-kit push fails in non-TTY (prompts interactively). Use direct SQL via Supabase client or executeSql() instead.
