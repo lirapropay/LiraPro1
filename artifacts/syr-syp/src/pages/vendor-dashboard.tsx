@@ -512,12 +512,18 @@ export default function VendorDashboard() {
   const prices   = dashData?.prices   ?? [];
   const notVendor = dashData?.notVendor ?? false;
 
-  // After vendor has seen suspension screen once, redirect to home on every subsequent visit
+  // Manage suspension flag:
+  // - First time suspended → mark as seen (no redirect)
+  // - Subsequent visits while still suspended → redirect to home
   useEffect(() => {
     if (profile && !profile.isActive) {
       const key = `syp-vendor-suspended-${profile.id}`;
       if (localStorage.getItem(key)) {
+        // Already seen the notice before — redirect away
         navigate('/');
+      } else {
+        // First time seeing it — record that it was shown
+        localStorage.setItem(key, '1');
       }
     }
   }, [profile?.isActive, profile?.id, navigate]);
@@ -625,8 +631,7 @@ export default function VendorDashboard() {
       // Already seen the notice — return null while useEffect redirects to home
       return null;
     }
-    // First time seeing suspension — show notice and set the flag
-    localStorage.setItem(suspendKey, '1');
+    // First time — show the notice (useEffect will record this visit)
     return (
       <div className="flex flex-col min-h-screen bg-background" dir="rtl">
         {/* Back arrow */}
