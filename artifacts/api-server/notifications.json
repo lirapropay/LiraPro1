@@ -1,0 +1,22 @@
+[
+  {
+    "id": 1781397741821,
+    "title": "Hi",
+    "body": "Hi",
+    "type": "info",
+    "icon": "bell",
+    "sender": "LiraPro",
+    "recipient": "all",
+    "createdAt": "2026-06-14T00:42:21.821Z"
+  },
+  {
+    "id": 1781397757933,
+    "title": "Hi",
+    "body": "Hi",
+    "type": "success",
+    "icon": "bell",
+    "sender": "فريق LiraPro",
+    "recipient": "all",
+    "createdAt": "2026-06-14T00:42:37.933Z"
+  }
+]

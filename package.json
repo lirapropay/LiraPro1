@@ -1,16 +1,31 @@
 {
   "name": "workspace",
   "version": "0.0.0",
+  "type": "module",
   "license": "MIT",
   "scripts": {
     "preinstall": "sh -c 'rm -f package-lock.json yarn.lock; case \"$npm_config_user_agent\" in pnpm/*) ;; *) echo \"Use pnpm instead\" >&2; exit 1 ;; esac'",
-    "build": "pnpm run typecheck && pnpm -r --if-present run build",
+    "codegen": "pnpm --filter @workspace/api-spec run codegen:gen",
+    "check:codegen": "pnpm --filter @workspace/api-spec run codegen:gen && git diff --exit-code lib/api-zod/src/generated lib/api-client-react/src/generated",
+    "build": "pnpm --filter @workspace/api-spec run codegen:gen && pnpm run typecheck && pnpm -r --if-present run build",
     "typecheck:libs": "tsc --build",
-    "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck"
+    "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck",
+    "lint": "eslint ."
   },
   "private": true,
+  "pnpm": {
+    "overrides": {
+      "qs": "6.15.2",
+      "@esbuild-kit/core-utils>esbuild": "0.27.7",
+      "@esbuild-kit/esm-loader>esbuild": "0.27.7"
+    }
+  },
   "devDependencies": {
+    "eslint": "^10.4.1",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.6.0",
     "prettier": "^3.8.3",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.60.1"
   }
 }
