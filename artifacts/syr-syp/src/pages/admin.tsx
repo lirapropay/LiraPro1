@@ -7054,9 +7054,9 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              <div className="overflow-y-auto flex-1 min-h-0 p-4"
-                style={{ WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', touchAction: 'pan-y', display: 'flex', flexDirection: 'column', gap: '12px', paddingBottom: '24px' }}
-                dir="rtl">
+              <div className="overflow-y-auto flex-1 min-h-0 w-full"
+                style={{ WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', touchAction: 'pan-y' }}>
+              <div className="flex flex-col gap-3 p-4 pb-8 w-full" dir="rtl">
 
                 {/* ── TOGGLE: حالة الحساب ── */}
                 <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
@@ -7555,6 +7555,7 @@ export default function AdminPage() {
                 )}
 
                 <div className="pb-2" />
+              </div>
               </div>
 
               {/* ── STICKY FOOTER ── */}
