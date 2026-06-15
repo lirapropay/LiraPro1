@@ -1452,7 +1452,7 @@ interface VendorProfileAdmin {
   id: number; supabaseId: string; businessName: string; fullName: string;
   email: string; phone: string; governorate: string; city: string;
   address?: string; category: string; trustScore: number; isActive: boolean;
-  logoUrl?: string; createdAt: string;
+  isGolden?: boolean; logoUrl?: string; createdAt: string;
 }
 interface VendorApplication {
   id: string; businessName: string; fullName: string; email: string;
@@ -1528,6 +1528,7 @@ async function adminFetchVendors(token: string): Promise<VendorProfileAdmin[]> {
       category: (Array.isArray(v.category_ids) ? (v.category_ids as string[])[0] : (v.category ?? '')) as string,
       trustScore: ((v.trust_score ?? v.trustScore ?? 5) as number) * (typeof v.trust_score === 'number' && v.trust_score <= 10 ? 10 : 1),
       isActive: (v.is_active ?? v.isActive ?? true) as boolean,
+      isGolden: (v.is_golden ?? v.isGolden ?? false) as boolean,
       logoUrl: (v.logo_url ?? v.logoUrl) as string | undefined,
       createdAt: (v.created_at ?? v.createdAt) as string,
     }));
@@ -1718,6 +1719,9 @@ export default function AdminPage() {
   const [vendorDeleteConfirm, setVendorDeleteConfirm] = useState(false);
   const [vendorBanConfirm, setVendorBanConfirm] = useState<'ban' | 'activate' | null>(null);
   const [vendorLogoUploading, setVendorLogoUploading] = useState(false);
+  const [adminLogoImgLoaded, setAdminLogoImgLoaded] = useState(false);
+  // Reset logo loading state when switching between vendors
+  useEffect(() => { setAdminLogoImgLoaded(false); }, [vendorDetail?.id]);
   const vendorLogoFileRef = useRef<HTMLInputElement>(null);
   const [vendorPersonalDataOpen, setVendorPersonalDataOpen] = useState(false);
   const [vendorRestrictOpen, setVendorRestrictOpen] = useState(false);
@@ -1748,16 +1752,24 @@ export default function AdminPage() {
     });
   };
 
-  const [verifiedVendors, setVerifiedVendors] = useState<Set<number>>(() => {
-    try { return new Set(JSON.parse(localStorage.getItem('syp-verified-vendors') ?? '[]') as number[]); } catch { return new Set(); }
-  });
-  const toggleVerifiedVendor = (id: number) => {
-    setVerifiedVendors(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      try { localStorage.setItem('syp-verified-vendors', JSON.stringify([...next])); } catch { /**/ }
-      return next;
-    });
+  const toggleVerifiedVendor = async (id: number) => {
+    if (!token) return;
+    const currentVendors = queryClient.getQueryData<VendorProfileAdmin[]>(['admin-vendors', token]);
+    const vendor = currentVendors?.find(v => v.id === id);
+    const newIsGolden = !(vendor?.isGolden ?? false);
+    queryClient.setQueryData<VendorProfileAdmin[]>(['admin-vendors', token], arr =>
+      arr?.map(v => v.id === id ? { ...v, isGolden: newIsGolden } : v) ?? []
+    );
+    if (vendorDetail?.id === id) {
+      const upd = { ...vendorDetail, isGolden: newIsGolden };
+      setVendorDetail(upd);
+      setVendorDetailEdit(upd);
+    }
+    await fetch(`/api/admin/vendors/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token },
+      body: JSON.stringify({ is_golden: newIsGolden }),
+    }).catch(() => {});
   };
 
   interface VendorRating { id: string; vendorId: number; userName: string; rating: number; comment: string; createdAt: string; }
@@ -2612,35 +2624,25 @@ export default function AdminPage() {
   const toggleVendorBan = async () => {
     if (!vendorDetailEdit || !token) return;
     const newIsActive = !vendorDetailEdit.isActive;
+    const saved = { ...vendorDetailEdit, isActive: newIsActive };
+    const tmpl = newIsActive ? autoTemplatesDraft.vendorActivated : autoTemplatesDraft.vendorBanned;
+    const fillTmpl = (s: string) => s.replace(/\{businessName\}/g, saved.businessName);
     try {
       const res = await fetch(`/api/admin/vendors/${vendorDetailEdit.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token },
-        body: JSON.stringify({ isActive: newIsActive }),
+        body: JSON.stringify({
+          isActive: newIsActive,
+          notifyTitle: fillTmpl(tmpl?.title ?? (newIsActive ? 'تم تفعيل حسابك التجاري ✓' : 'تم إيقاف حسابك التجاري')),
+          notifyBody: fillTmpl(tmpl?.body ?? (newIsActive ? `تم إعادة تفعيل حساب ${saved.businessName} على المنصة.` : `تم إيقاف حساب ${saved.businessName} مؤقتاً من قِبَل الإدارة.`)),
+          notifyType: newIsActive ? 'success' : 'warning',
+          notifyCategory: 'vendors',
+        }),
       });
       if (res.ok) {
-        await res.json();
-        const saved = { ...vendorDetailEdit, isActive: newIsActive };
         setVendorDetail(saved);
         setVendorDetailEdit(saved);
         queryClient.setQueryData<VendorProfileAdmin[]>(['admin-vendors', token], v => v?.map(x => x.id === saved.id ? saved : x) ?? []);
-        const walletId = users.find(u => u.supabaseId === vendorDetailEdit.supabaseId)?.walletId;
-        if (walletId) {
-          const tmpl = newIsActive ? autoTemplatesDraft.vendorActivated : autoTemplatesDraft.vendorBanned;
-          const fillTmpl = (s: string) => s.replace(/\{businessName\}/g, saved.businessName);
-          await fetch('/api/notifications/user', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token },
-            body: JSON.stringify({
-              walletId,
-              title: fillTmpl(tmpl?.title ?? (newIsActive ? 'تم تفعيل حسابك التجاري ✓' : 'تم إيقاف حسابك التجاري')),
-              body: fillTmpl(tmpl?.body ?? (newIsActive ? `تم إعادة تفعيل حساب ${saved.businessName} على المنصة.` : `تم إيقاف حساب ${saved.businessName} مؤقتاً من قِبَل الإدارة.`)),
-              type: newIsActive ? 'success' : 'warning',
-              sender: badgeAssignedSender || 'LiraPro',
-              targetName: saved.businessName,
-            }),
-          }).catch(() => {});
-        }
       }
     } catch { /**/ }
   };
@@ -5929,7 +5931,7 @@ export default function AdminPage() {
                                   <div className="flex items-center gap-1 min-w-0">
                                     <p className="font-black text-sm truncate leading-tight">{v.businessName}</p>
                                     {legendaryVendors.has(v.id) && <GoldenBadge size={12} showGlow={true} />}
-                                    {verifiedVendors.has(v.id) && <ShieldCheck className="w-3 h-3 text-amber-500 flex-shrink-0" />}
+                                    {v.isGolden && <GoldenBadge size={12} showGlow={false} />}
                                   </div>
                                   <div className="flex items-center gap-1 flex-shrink-0">
                                     <span className={`text-[8px] px-1.5 py-[2px] rounded-full font-black ${
@@ -6963,7 +6965,16 @@ export default function AdminPage() {
                         {vendorLogoUploading
                           ? <div className="w-5 h-5 rounded-full border-2 border-white border-t-transparent animate-spin" />
                           : vendorDetail.logoUrl
-                            ? <img src={vendorDetail.logoUrl} alt="شعار" className="w-full h-full object-cover" />
+                            ? <div className="relative w-full h-full flex items-center justify-center">
+                                {!adminLogoImgLoaded && <div className="absolute w-5 h-5 rounded-full border-2 border-white border-t-transparent animate-spin" />}
+                                <img
+                                  src={vendorDetail.logoUrl}
+                                  alt="شعار"
+                                  className={`w-full h-full object-cover transition-opacity duration-500 ${adminLogoImgLoaded ? 'opacity-100' : 'opacity-0'}`}
+                                  onLoad={() => setAdminLogoImgLoaded(true)}
+                                  onError={() => setAdminLogoImgLoaded(true)}
+                                />
+                              </div>
                             : <Building2 className="w-6 h-6 text-white/80" />}
                       </div>
                       {/* Camera edit button */}
@@ -7022,7 +7033,7 @@ export default function AdminPage() {
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <p className="font-black text-base text-white leading-tight">{vendorDetail.businessName}</p>
                         {legendaryVendors.has(vendorDetail.id) && <GoldenBadge size={16} showGlow />}
-                        {verifiedVendors.has(vendorDetail.id) && <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />}
+                        {vendorDetail.isGolden && <GoldenBadge size={14} showGlow={false} />}
                       </div>
                       <p className="text-white/60 text-xs mt-0.5">{VENDOR_CATEGORIES_AR[vendorDetail.category] ?? vendorDetail.category}</p>
                       {(vendorDetail.governorate) && (
@@ -7109,18 +7120,18 @@ export default function AdminPage() {
                   <div className="flex items-center justify-between gap-3 px-3.5 py-3">
                     <div className="flex items-center gap-3 flex-1 min-w-0">
                       <div className="w-9 h-9 rounded-xl bg-amber-400/12 flex items-center justify-center flex-shrink-0">
-                        <ShieldCheck className="w-4 h-4 text-amber-600" />
+                        <GoldenBadge size={18} showGlow={vendorDetail.isGolden} />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-black leading-tight">{verifiedVendors.has(vendorDetail.id) ? 'شارة التوثيق مفعّلة ✓' : 'شارة التوثيق معطّلة'}</p>
-                        <p className="text-[9px] text-muted-foreground mt-0.5">تظهر جانب اسم التاجر في الأسعار</p>
+                        <p className="text-xs font-black leading-tight">{vendorDetail.isGolden ? 'شارة التوثيق مفعّلة ✓' : 'شارة التوثيق معطّلة'}</p>
+                        <p className="text-[9px] text-muted-foreground mt-0.5">تظهر جانب اسم التاجر في جميع الصفحات</p>
                       </div>
                     </div>
                     <button type="button"
-                      onClick={() => toggleVerifiedVendor(vendorDetail.id)}
-                      className={`relative w-12 h-6 rounded-full flex-shrink-0 transition-colors duration-300 ${verifiedVendors.has(vendorDetail.id) ? 'bg-amber-500' : 'bg-muted border border-border'}`}>
+                      onClick={() => void toggleVerifiedVendor(vendorDetail.id)}
+                      className={`relative w-12 h-6 rounded-full flex-shrink-0 transition-colors duration-300 ${vendorDetail.isGolden ? 'bg-amber-500' : 'bg-muted border border-border'}`}>
                       <motion.div className="absolute top-1 w-4 h-4 rounded-full bg-white shadow-md"
-                        animate={{ x: verifiedVendors.has(vendorDetail.id) ? 24 : 4 }}
+                        animate={{ x: vendorDetail.isGolden ? 24 : 4 }}
                         transition={{ type: 'spring', stiffness: 500, damping: 30 }} />
                     </button>
                   </div>

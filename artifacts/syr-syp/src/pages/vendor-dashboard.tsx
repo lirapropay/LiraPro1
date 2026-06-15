@@ -5,7 +5,7 @@ import { Link, useLocation } from 'wouter';
 import {
   ChevronLeft, Plus, Edit3, Trash2, Eye, TrendingUp, Star, BarChart2,
   MapPin, Loader2, CheckCircle, X, AlertCircle, Package, RefreshCw,
-  Building2, Shield, ChevronDown, DollarSign, Camera
+  Building2, Shield, ShieldOff, ChevronDown, DollarSign, Camera, MessageCircle
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -54,6 +54,7 @@ interface VendorProfile {
   city: string;
   trustScore: number;
   isActive: boolean;
+  isGolden?: boolean;
   logoUrl?: string;
 }
 
@@ -608,6 +609,24 @@ export default function VendorDashboard() {
     </div>
   );
 
+  if (profile && !profile.isActive) return (
+    <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 px-6 text-center" dir="rtl">
+      <div className="w-16 h-16 rounded-2xl flex items-center justify-center bg-red-50 dark:bg-red-900/20">
+        <ShieldOff className="w-8 h-8 text-red-500" />
+      </div>
+      <h2 className="font-black text-lg text-red-600 dark:text-red-400">حسابك التجاري معطّل</h2>
+      <p className="text-muted-foreground text-sm leading-relaxed">
+        تم إيقاف حسابك التجاري مؤقتاً من قِبَل الإدارة.<br />
+        للاستفسار أو تقديم طلب استئناف، تواصل مع الدعم الفني.
+      </p>
+      <Link href="/app/support">
+        <Button variant="outline" className="font-bold gap-2 rounded-2xl border-red-200 text-red-600 hover:bg-red-50">
+          <MessageCircle className="w-4 h-4" /> تواصل مع الدعم
+        </Button>
+      </Link>
+    </div>
+  );
+
   return (
     <div className="flex flex-col pb-28 min-h-screen bg-background" dir="rtl">
       {/* Header */}
@@ -711,9 +730,7 @@ export default function VendorDashboard() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="font-bold text-sm text-blue-600 dark:text-blue-400 truncate">{profile?.businessName}</span>
-                  {userId && localStorage.getItem(`syp-verify-status-${userId}`) === 'approved' && (
-                    <GoldenBadge size={18} />
-                  )}
+                  {profile?.isGolden && <GoldenBadge size={18} />}
                 </div>
                 <span className="text-[10px] text-muted-foreground">{CATEGORIES[profile?.category ?? ''] ?? profile?.category}</span>
               </div>

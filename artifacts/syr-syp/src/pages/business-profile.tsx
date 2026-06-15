@@ -235,7 +235,7 @@ export default function BusinessProfilePage() {
             <div>
               <div className="flex items-center gap-2" dir="rtl">
                 <h2 className="font-black text-base">{profile?.businessName}</h2>
-                <GoldenBadge size={20} />
+                {(profile as {isGolden?: boolean} | null)?.isGolden && <GoldenBadge size={20} />}
               </div>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {CATEGORIES[profile?.category ?? ''] ?? profile?.category}

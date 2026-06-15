@@ -87,6 +87,7 @@ router.get("/vendor/profile", requireSupabaseAuth, requireVendor, async (req, re
           : "local_market",
         trustScore: typeof v.trust_score === "number" ? v.trust_score * 10 : 50,
         isActive: v.is_active ?? true,
+        isGolden: (v.is_golden ?? false) as boolean,
         logoUrl: v.logo_url ?? null,
       });
       return;
