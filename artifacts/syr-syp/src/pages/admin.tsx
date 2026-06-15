@@ -1722,6 +1722,7 @@ export default function AdminPage() {
   const [vendorPersonalDataOpen, setVendorPersonalDataOpen] = useState(false);
   const [vendorRestrictOpen, setVendorRestrictOpen] = useState(false);
   const [vendorTrustOpen, setVendorTrustOpen] = useState(false);
+  const [vendorAccountInfoOpen, setVendorAccountInfoOpen] = useState(false);
   const [vendorPricesModalOpen, setVendorPricesModalOpen] = useState(false);
   const [vendorPersonalDataEditing, setVendorPersonalDataEditing] = useState(false);
   const [vendorRestrictDays, setVendorRestrictDays] = useState('');
@@ -5902,7 +5903,7 @@ export default function AdminPage() {
                     const catLabel = VENDOR_CATEGORIES_AR[v.category] ?? v.category;
                     return (
                       <Card key={v.id}
-                        onClick={() => { setVendorDetail(v); setVendorDetailEdit({ ...v }); setVendorDetailMsg(''); }}
+                        onClick={() => { setVendorDetail(v); setVendorDetailEdit({ ...v }); setVendorDetailMsg(''); setVendorAccountInfoOpen(false); setVendorTrustOpen(false); }}
                         className="border border-border overflow-hidden cursor-pointer hover:shadow-lg hover:border-primary/30 transition-all active:scale-[.995] shadow-sm">
                         <CardContent className="p-0">
                           {/* Active/Inactive accent stripe */}
@@ -7063,68 +7064,75 @@ export default function AdminPage() {
                 style={{ WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', touchAction: 'pan-y' }}
                 dir="rtl">
 
-                {/* ── CONTROL TOGGLES CARD ── */}
+                {/* ── TOGGLE: حالة الحساب ── */}
                 <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
-                  {/* Active/Inactive */}
-                  {[
-                    {
-                      icon: vendorDetailEdit.isActive
-                        ? <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-400" />
-                        : <UserX className="w-4 h-4 text-red-500" />,
-                      iconBg: vendorDetailEdit.isActive ? 'bg-green-500/12' : 'bg-red-500/12',
-                      title: vendorDetailEdit.isActive ? 'الحساب نشط' : 'الحساب موقوف',
-                      sub: 'تفعيل أو إيقاف التاجر من المنصة',
-                      checked: vendorDetailEdit.isActive,
-                      color: 'green' as const,
-                      onClick: () => setVendorBanConfirm(vendorDetailEdit.isActive ? 'ban' : 'activate'),
-                    },
-                    {
-                      icon: <GoldenBadge size={16} showGlow={legendaryVendors.has(vendorDetail.id)} />,
-                      iconBg: 'bg-amber-500/12',
-                      title: legendaryVendors.has(vendorDetail.id) ? 'Legendary مفعّل' : 'Legendary معطّل',
-                      sub: 'توهج ذهبي نابض جانب الاسم',
-                      checked: legendaryVendors.has(vendorDetail.id),
-                      color: 'amber' as const,
-                      onClick: () => toggleLegendaryVendor(vendorDetail.id),
-                    },
-                    {
-                      icon: <ShieldCheck className="w-4 h-4 text-amber-600" />,
-                      iconBg: 'bg-amber-400/12',
-                      title: verifiedVendors.has(vendorDetail.id) ? 'شارة التوثيق مفعّلة' : 'شارة التوثيق معطّلة',
-                      sub: 'تظهر جانب اسم التاجر في الأسعار',
-                      checked: verifiedVendors.has(vendorDetail.id),
-                      color: 'amber' as const,
-                      onClick: () => toggleVerifiedVendor(vendorDetail.id),
-                    },
-                  ].map((item, idx) => (
-                    <div key={idx} className={`flex items-center justify-between gap-3 px-3.5 py-3 ${idx < 2 ? 'border-b border-border/60' : ''}`}>
-                      <div className="flex items-center gap-3 flex-1 min-w-0">
-                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${item.iconBg}`}>
-                          {item.icon}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-black leading-tight truncate">{item.title}</p>
-                          <p className="text-[9px] text-muted-foreground mt-0.5 truncate">{item.sub}</p>
-                        </div>
+                  <div className="flex items-center justify-between gap-3 px-3.5 py-3">
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${vendorDetailEdit.isActive ? 'bg-green-500/12' : 'bg-red-500/12'}`}>
+                        {vendorDetailEdit.isActive
+                          ? <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-400" />
+                          : <UserX className="w-4 h-4 text-red-500" />}
                       </div>
-                      {/* Modern pill toggle */}
-                      <button type="button" onClick={item.onClick}
-                        className={`relative w-12 h-6 rounded-full flex-shrink-0 transition-colors duration-300 ${
-                          item.checked
-                            ? item.color === 'green' ? 'bg-green-500' : 'bg-amber-500'
-                            : 'bg-muted border border-border'
-                        }`}>
-                        <motion.div
-                          className="absolute top-1 w-4 h-4 rounded-full bg-white shadow-md"
-                          animate={{ x: item.checked ? 24 : 4 }}
-                          transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                        />
-                      </button>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-black leading-tight">{vendorDetailEdit.isActive ? 'الحساب نشط' : 'الحساب موقوف'}</p>
+                        <p className="text-[9px] text-muted-foreground mt-0.5">تفعيل أو إيقاف التاجر من المنصة</p>
+                      </div>
                     </div>
-                  ))}
+                    <button type="button"
+                      onClick={() => setVendorBanConfirm(vendorDetailEdit.isActive ? 'ban' : 'activate')}
+                      className={`relative w-12 h-6 rounded-full flex-shrink-0 transition-colors duration-300 ${vendorDetailEdit.isActive ? 'bg-green-500' : 'bg-muted border border-border'}`}>
+                      <motion.div className="absolute top-1 w-4 h-4 rounded-full bg-white shadow-md"
+                        animate={{ x: vendorDetailEdit.isActive ? 24 : 4 }}
+                        transition={{ type: 'spring', stiffness: 500, damping: 30 }} />
+                    </button>
+                  </div>
                 </div>
 
-                {/* ── ACCOUNT INFO ── */}
+                {/* ── TOGGLE: Legendary ── */}
+                <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
+                  <div className="flex items-center justify-between gap-3 px-3.5 py-3">
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <div className="w-9 h-9 rounded-xl bg-amber-500/12 flex items-center justify-center flex-shrink-0">
+                        <GoldenBadge size={16} showGlow={legendaryVendors.has(vendorDetail.id)} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-black leading-tight">{legendaryVendors.has(vendorDetail.id) ? 'Legendary مفعّل ✦' : 'Legendary معطّل'}</p>
+                        <p className="text-[9px] text-muted-foreground mt-0.5">توهج ذهبي نابض جانب الاسم</p>
+                      </div>
+                    </div>
+                    <button type="button"
+                      onClick={() => toggleLegendaryVendor(vendorDetail.id)}
+                      className={`relative w-12 h-6 rounded-full flex-shrink-0 transition-colors duration-300 ${legendaryVendors.has(vendorDetail.id) ? 'bg-amber-500' : 'bg-muted border border-border'}`}>
+                      <motion.div className="absolute top-1 w-4 h-4 rounded-full bg-white shadow-md"
+                        animate={{ x: legendaryVendors.has(vendorDetail.id) ? 24 : 4 }}
+                        transition={{ type: 'spring', stiffness: 500, damping: 30 }} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* ── TOGGLE: شارة التوثيق ── */}
+                <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
+                  <div className="flex items-center justify-between gap-3 px-3.5 py-3">
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <div className="w-9 h-9 rounded-xl bg-amber-400/12 flex items-center justify-center flex-shrink-0">
+                        <ShieldCheck className="w-4 h-4 text-amber-600" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-black leading-tight">{verifiedVendors.has(vendorDetail.id) ? 'شارة التوثيق مفعّلة ✓' : 'شارة التوثيق معطّلة'}</p>
+                        <p className="text-[9px] text-muted-foreground mt-0.5">تظهر جانب اسم التاجر في الأسعار</p>
+                      </div>
+                    </div>
+                    <button type="button"
+                      onClick={() => toggleVerifiedVendor(vendorDetail.id)}
+                      className={`relative w-12 h-6 rounded-full flex-shrink-0 transition-colors duration-300 ${verifiedVendors.has(vendorDetail.id) ? 'bg-amber-500' : 'bg-muted border border-border'}`}>
+                      <motion.div className="absolute top-1 w-4 h-4 rounded-full bg-white shadow-md"
+                        animate={{ x: verifiedVendors.has(vendorDetail.id) ? 24 : 4 }}
+                        transition={{ type: 'spring', stiffness: 500, damping: 30 }} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* ── ACCOUNT INFO (collapsible) ── */}
                 {(() => {
                   const vUser = users.find(u => u.supabaseId === vendorDetail.supabaseId);
                   const Row = ({ label, value, mono }: { label: string; value?: string | null; mono?: boolean }) =>
@@ -7136,35 +7144,44 @@ export default function AdminPage() {
                     ) : null;
                   return (
                     <div className="rounded-2xl border border-border bg-secondary/20 overflow-hidden">
-                      <div className="px-3 py-2.5 bg-primary/5 border-b border-border/50 flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-lg bg-primary/10 flex items-center justify-center">
-                            <User className="w-3.5 h-3.5 text-primary" />
+                      <button type="button"
+                        onClick={() => setVendorAccountInfoOpen(v => !v)}
+                        className="w-full flex items-center justify-between p-3.5 hover:bg-secondary/40 transition-all active:scale-[.99] rounded-2xl">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
+                            <User className="w-4 h-4 text-primary" />
                           </div>
-                          <p className="text-[11px] font-black">معلومات الحساب</p>
+                          <div className="text-right">
+                            <p className="text-xs font-black">معلومات الحساب</p>
+                            <p className="text-[9px] text-muted-foreground mt-0.5">{vUser?.walletId ? `${vUser.walletId.slice(0, 8)}…` : 'Super ID'}</p>
+                          </div>
                         </div>
-                        <span className="text-[9px] font-black text-primary px-2 py-0.5 rounded-full bg-primary/10">Super ID</span>
-                      </div>
-                      <div className="p-3 flex flex-col gap-1.5">
-                        <div className="flex items-start justify-between gap-2 pb-1.5 border-b border-border/40">
-                          <span className="text-[10px] text-muted-foreground">Super ID</span>
-                          <span className="text-[9px] font-mono font-bold text-primary break-all text-right" dir="ltr">{vUser?.walletId ?? vendorDetail.supabaseId ?? '—'}</span>
+                        <motion.div animate={{ rotate: vendorAccountInfoOpen ? 180 : 0 }} transition={{ duration: 0.2 }}>
+                          <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                        </motion.div>
+                      </button>
+                      {vendorAccountInfoOpen && (
+                        <div className="border-t border-border/50 bg-primary/5 p-3 flex flex-col gap-1.5 rounded-b-2xl">
+                          <div className="flex items-start justify-between gap-2 pb-1.5 border-b border-border/40">
+                            <span className="text-[10px] text-muted-foreground">Super ID</span>
+                            <span className="text-[9px] font-mono font-bold text-primary break-all text-right" dir="ltr">{vUser?.walletId ?? vendorDetail.supabaseId ?? '—'}</span>
+                          </div>
+                          <Row label="اسم النشاط" value={vendorDetail.businessName} />
+                          <Row label="المالك / المسؤول" value={vendorDetail.fullName || vUser?.fullName} />
+                          {vUser?.fatherName && <Row label="اسم الأب" value={vUser.fatherName} />}
+                          <Row label="الفئة" value={VENDOR_CATEGORIES_AR[vendorDetail.category] ?? vendorDetail.category} />
+                          <Row label="الهاتف" value={vendorDetail.phone || vUser?.phone} mono />
+                          <Row label="البريد" value={vendorDetail.email || vUser?.email} mono />
+                          <Row label="المحافظة" value={vendorDetail.governorate || vUser?.province} />
+                          <Row label="المدينة" value={vendorDetail.city || vUser?.city} />
+                          {(vendorDetail.address || vUser?.address) && <Row label="العنوان" value={vendorDetail.address || vUser?.address} />}
+                          {vUser?.gender && <Row label="الجنس" value={vUser.gender === 'male' ? 'ذكر' : vUser.gender === 'female' ? 'أنثى' : vUser.gender} />}
+                          {vUser?.dob && <Row label="تاريخ الميلاد" value={vUser.dob} mono />}
+                          {vUser?.accountType && <Row label="نوع الحساب" value={vUser.accountType === 'private' ? 'شخصي' : 'تجاري'} />}
+                          <Row label="تاريخ الانضمام" value={new Date(vendorDetail.createdAt).toLocaleDateString('ar-SY')} />
+                          {vUser?.lastSeen && <Row label="آخر نشاط" value={new Date(vUser.lastSeen).toLocaleDateString('ar-SY')} />}
                         </div>
-                        <Row label="اسم النشاط" value={vendorDetail.businessName} />
-                        <Row label="المالك / المسؤول" value={vendorDetail.fullName || vUser?.fullName} />
-                        {vUser?.fatherName && <Row label="اسم الأب" value={vUser.fatherName} />}
-                        <Row label="الفئة" value={VENDOR_CATEGORIES_AR[vendorDetail.category] ?? vendorDetail.category} />
-                        <Row label="الهاتف" value={vendorDetail.phone || vUser?.phone} mono />
-                        <Row label="البريد" value={vendorDetail.email || vUser?.email} mono />
-                        <Row label="المحافظة" value={vendorDetail.governorate || vUser?.province} />
-                        <Row label="المدينة" value={vendorDetail.city || vUser?.city} />
-                        {(vendorDetail.address || vUser?.address) && <Row label="العنوان" value={vendorDetail.address || vUser?.address} />}
-                        {vUser?.gender && <Row label="الجنس" value={vUser.gender === 'male' ? 'ذكر' : vUser.gender === 'female' ? 'أنثى' : vUser.gender} />}
-                        {vUser?.dob && <Row label="تاريخ الميلاد" value={vUser.dob} mono />}
-                        {vUser?.accountType && <Row label="نوع الحساب" value={vUser.accountType === 'private' ? 'شخصي' : 'تجاري'} />}
-                        <Row label="تاريخ الانضمام" value={new Date(vendorDetail.createdAt).toLocaleDateString('ar-SY')} />
-                        {vUser?.lastSeen && <Row label="آخر نشاط" value={new Date(vUser.lastSeen).toLocaleDateString('ar-SY')} />}
-                      </div>
+                      )}
                     </div>
                   );
                 })()}

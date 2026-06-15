@@ -2,3 +2,4 @@
 - [VAPID key format](vapid-keys.md) — Must use web-push library generateVAPIDKeys(), NOT WebCrypto. Keys must be 65-byte EC point format.
 - [Expo artifact bootstrap workaround](expo-bootstrap.md) — createArtifact() fails for expo because bootstrap.js is CJS but workspace has "type":"module". Use bootstrap-legacy.js manually.
 - [Drizzle non-TTY](drizzle-nontty.md) — drizzle-kit push fails in non-TTY (prompts interactively). Use direct SQL via Supabase client or executeSql() instead.
+- [Admin Panel Access](admin-panel.md) — Default admin token is hardcoded in artifacts/syr-syp/src/pages/admin.tsx line 28 as DEFAULT_TOKEN
