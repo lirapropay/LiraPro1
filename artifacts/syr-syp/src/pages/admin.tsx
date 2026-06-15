@@ -6920,7 +6920,8 @@ export default function AdminPage() {
             transition={{ duration: 0.2 }}
             onClick={e => e.target === e.currentTarget && setVendorDetail(null)}>
             <motion.div
-              className="w-full max-w-md bg-card rounded-t-[2rem] shadow-2xl h-[96vh] flex flex-col overflow-hidden"
+              className="w-full max-w-md bg-card rounded-t-[2rem] shadow-2xl flex flex-col overflow-hidden"
+              style={{ height: 'min(88vh, calc(100vh - 60px))', maxHeight: '88vh' }}
               initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 26, stiffness: 280, mass: 0.85 }}
               onClick={e => e.stopPropagation()}>
@@ -6934,16 +6935,16 @@ export default function AdminPage() {
                 <div className="absolute -bottom-8 -left-8 w-24 h-24 rounded-full bg-white/5" />
                 <div className="absolute top-4 left-1/2 -translate-x-1/2 w-10 h-1 rounded-full bg-white/20" />
 
-                <div className="relative px-4 pt-6 pb-5" dir="rtl">
+                <div className="relative px-4 pt-4 pb-4" dir="rtl">
                   {/* Top bar */}
-                  <div className="flex items-center justify-between gap-2 mb-4">
+                  <div className="flex items-center justify-between gap-2 mb-3">
                     <button type="button"
                       onClick={() => setVendorBanConfirm(vendorDetailEdit.isActive ? 'ban' : 'activate')}
-                      className={`flex items-center gap-2 px-3 py-2 rounded-full transition-all active:scale-[.96] min-w-0 ${vendorDetailEdit.isActive ? 'bg-green-400/20 hover:bg-green-400/30' : 'bg-red-400/20 hover:bg-red-400/30'}`}>
-                      <div dir="ltr" className={`relative w-9 h-5 rounded-full flex-shrink-0 overflow-hidden transition-colors duration-300 ${vendorDetailEdit.isActive ? 'bg-green-400' : 'bg-red-400/60'}`}>
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-full transition-all active:scale-[.96] min-w-0 ${vendorDetailEdit.isActive ? 'bg-green-400/20 hover:bg-green-400/30' : 'bg-red-400/20 hover:bg-red-400/30'}`}>
+                      <div dir="ltr" className={`relative w-8 h-4 rounded-full flex-shrink-0 overflow-hidden transition-colors duration-300 ${vendorDetailEdit.isActive ? 'bg-green-400' : 'bg-red-400/60'}`}>
                         <motion.div
-                          className="absolute top-[4px] w-3 h-3 rounded-full bg-white shadow-md"
-                          animate={{ x: vendorDetailEdit.isActive ? 18 : 2 }}
+                          className="absolute top-[3px] w-2.5 h-2.5 rounded-full bg-white shadow-md"
+                          animate={{ x: vendorDetailEdit.isActive ? 15 : 2 }}
                           transition={{ type: 'spring', stiffness: 500, damping: 30 }}
                         />
                       </div>
@@ -6952,23 +6953,23 @@ export default function AdminPage() {
                       </span>
                     </button>
                     <button type="button" onClick={() => setVendorDetail(null)}
-                      className="w-8 h-8 flex-shrink-0 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 transition-colors">
-                      <X className="w-4 h-4 text-white" />
+                      className="w-7 h-7 flex-shrink-0 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 transition-colors">
+                      <X className="w-3.5 h-3.5 text-white" />
                     </button>
                   </div>
 
                   {/* Business identity */}
-                  <div className="flex items-center gap-3.5">
+                  <div className="flex items-center gap-3">
                     {/* Logo with edit overlay */}
                     <div className="relative flex-shrink-0 group">
                       <div
-                        className={`w-16 h-16 rounded-2xl border-2 border-white/20 bg-white/10 flex items-center justify-center overflow-hidden transition-all ${vendorDetail.logoUrl ? 'cursor-pointer hover:ring-2 hover:ring-white/40 active:scale-[.97]' : ''}`}
+                        className={`w-14 h-14 rounded-2xl border-2 border-white/20 bg-white/10 flex items-center justify-center overflow-hidden transition-all ${vendorDetail.logoUrl ? 'cursor-pointer hover:ring-2 hover:ring-white/40 active:scale-[.97]' : ''}`}
                         onClick={() => vendorDetail.logoUrl && setAdminLightboxSrc(vendorDetail.logoUrl)}>
                         {vendorLogoUploading
                           ? <div className="w-5 h-5 rounded-full border-2 border-white border-t-transparent animate-spin" />
                           : vendorDetail.logoUrl
                             ? <img src={vendorDetail.logoUrl} alt="شعار" className="w-full h-full object-cover" />
-                            : <Building2 className="w-7 h-7 text-white/80" />}
+                            : <Building2 className="w-6 h-6 text-white/80" />}
                       </div>
                       {/* Camera edit button */}
                       <button type="button"
@@ -7039,20 +7040,20 @@ export default function AdminPage() {
                   </div>
 
                   {/* Mini stats strip */}
-                  <div className="flex gap-2 mt-4">
+                  <div className="flex gap-1.5 mt-3">
                     <button type="button"
                       onClick={() => setVendorPricesModalOpen(true)}
-                      className="flex-1 bg-white/10 hover:bg-white/18 rounded-xl px-2 py-2 text-center transition-colors active:scale-[.97] min-w-0">
+                      className="flex-1 bg-white/10 hover:bg-white/18 rounded-xl px-1.5 py-1.5 text-center transition-colors active:scale-[.97] min-w-0">
                       <p className="font-black text-white text-xs leading-none mb-0.5">{vendorDetailPrices.length}</p>
-                      <p className="text-white/50 text-[9px] truncate">الأسعار</p>
+                      <p className="text-white/50 text-[8px]">الأسعار</p>
                     </button>
-                    <div className="flex-1 bg-white/10 rounded-xl px-2 py-2 text-center min-w-0">
+                    <div className="flex-1 bg-white/10 rounded-xl px-1.5 py-1.5 text-center min-w-0">
                       <p className="font-black text-white text-xs leading-none mb-0.5">{vendorDetailEdit.trustScore}%</p>
-                      <p className="text-white/50 text-[9px] truncate">الموثوقية</p>
+                      <p className="text-white/50 text-[8px]">الموثوقية</p>
                     </div>
-                    <div className="flex-1 bg-white/10 rounded-xl px-2 py-2 text-center min-w-0">
-                      <p className="font-black text-white text-[10px] leading-none mb-0.5 tabular-nums">{new Date(vendorDetail.createdAt).toLocaleDateString('ar-SY', { month: 'numeric', year: 'numeric' })}</p>
-                      <p className="text-white/50 text-[9px] truncate">تاريخ القبول</p>
+                    <div className="flex-1 bg-white/10 rounded-xl px-1.5 py-1.5 text-center min-w-0">
+                      <p className="font-black text-white text-[10px] leading-none mb-0.5 tabular-nums">{new Date(vendorDetail.createdAt).toLocaleDateString('ar-SY', { month: 'short', year: '2-digit' })}</p>
+                      <p className="text-white/50 text-[8px]">الانضمام</p>
                     </div>
                   </div>
                 </div>
