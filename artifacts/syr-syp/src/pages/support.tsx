@@ -464,6 +464,18 @@ export default function SupportPage() {
     try { localStorage.setItem('syp-support-last-seen', Date.now().toString()); } catch {}
   }, []);
 
+  // Auto-fill input from prefill key (e.g. when navigating from suspended account modal)
+  useEffect(() => {
+    try {
+      const prefill = localStorage.getItem('syp-support-prefill');
+      if (prefill) {
+        setInput(prefill);
+        localStorage.removeItem('syp-support-prefill');
+        setTimeout(() => inputRef.current?.focus(), 150);
+      }
+    } catch {}
+  }, []);
+
   // Reload conversation when userId changes (e.g., after auth finishes loading)
   const prevUserIdRef = useRef<string>(userId);
   useEffect(() => {

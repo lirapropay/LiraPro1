@@ -5928,16 +5928,16 @@ export default function AdminPage() {
                                 <div className="flex items-center justify-between gap-1 mb-0.5">
                                   <div className="flex items-center gap-1 min-w-0">
                                     <p className="font-black text-sm truncate leading-tight">{v.businessName}</p>
-                                    {verifiedVendors.has(v.id) && <GoldenBadge size={12} showGlow={false} />}
+                                    {legendaryVendors.has(v.id) && <GoldenBadge size={12} showGlow={true} />}
+                                    {verifiedVendors.has(v.id) && <ShieldCheck className="w-3 h-3 text-amber-500 flex-shrink-0" />}
                                   </div>
                                   <div className="flex items-center gap-1 flex-shrink-0">
-                                    <GoldenBadge size={13} showGlow={legendaryVendors.has(v.id)} />
                                     <span className={`text-[8px] px-1.5 py-[2px] rounded-full font-black ${
                                       v.isActive
                                         ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
                                         : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
                                     }`}>
-                                      {v.isActive ? '● نشط' : '○ موقوف'}
+                                      {v.isActive ? '● نشط' : '● معطل'}
                                     </span>
                                   </div>
                                 </div>

@@ -189,6 +189,7 @@ router.patch("/admin/vendors/:id", async (req, res): Promise<void> => {
     if (body.trustScore !== undefined) update.trust_score = Math.min(10, Math.max(1, Math.round(Number(body.trustScore) / 10)));
     if (body.trust_score !== undefined) update.trust_score = body.trust_score;
     if (body.is_active !== undefined) update.is_active = body.is_active;
+    if (body.isActive !== undefined) update.is_active = body.isActive;
     if (body.is_golden !== undefined) update.is_golden = body.is_golden;
     if (body.badge_type !== undefined) update.badge_type = body.badge_type;
 

@@ -221,10 +221,11 @@ function useVendorInfo() {
           credentials: 'include',
         });
         if (res.ok) {
-          const data = await res.json() as { businessName: string };
+          const data = await res.json() as { businessName: string; isActive?: boolean };
           const biz = data.businessName ?? '';
           localStorage.setItem('syp-vendor-biz', biz);
-          return { isVendor: true, businessName: biz };
+          localStorage.setItem('syp-vendor-active', String(data.isActive !== false));
+          return { isVendor: true, businessName: biz, isVendorActive: data.isActive !== false };
         } else {
           // On 403 (role not vendor yet) or 404 (profile not found), try email-based linking
           // This handles vendors approved without a pre-linked user_id
@@ -235,10 +236,11 @@ function useVendorInfo() {
               credentials: 'include',
             });
             if (linkRes.ok) {
-              const linked = await linkRes.json() as { businessName?: string };
+              const linked = await linkRes.json() as { businessName?: string; isActive?: boolean };
               const biz = linked.businessName ?? '';
               localStorage.setItem('syp-vendor-biz', biz);
-              return { isVendor: true, businessName: biz };
+              localStorage.setItem('syp-vendor-active', String(linked.isActive !== false));
+              return { isVendor: true, businessName: biz, isVendorActive: linked.isActive !== false };
             }
           } catch { /* link failed */ }
           localStorage.removeItem('syp-vendor-biz');
@@ -254,7 +256,7 @@ function useVendorInfo() {
     enabled: !!isSignedIn,
     refetchInterval: 3_000,
     refetchOnWindowFocus: true,
-    placeholderData: (prev: { isVendor: boolean; businessName: string } | undefined) => prev,
+    placeholderData: (prev: { isVendor: boolean; businessName: string; isVendorActive?: boolean } | undefined) => prev,
   });
 
   useEffect(() => {
@@ -274,8 +276,11 @@ function useVendorInfo() {
 
   const isVendor = isSignedIn ? (vendorData?.isVendor ?? !!localStorage.getItem('syp-vendor-biz')) : false;
   const businessName = isSignedIn ? (vendorData?.businessName ?? localStorage.getItem('syp-vendor-biz') ?? '') : '';
+  const isVendorActive = isSignedIn
+    ? (vendorData?.isVendorActive ?? (localStorage.getItem('syp-vendor-active') !== 'false'))
+    : true;
 
-  return { isVendor, businessName };
+  return { isVendor, businessName, isVendorActive };
 }
 
 function getUnreadAdminMsgCount(userId: string): number {
@@ -295,7 +300,8 @@ function Header() {
   const [location, navigate] = useLocation();
   const strippedLoc = stripBase(location);
   const { isSignedIn, user } = useUser();
-  const { isVendor, businessName } = useVendorInfo();
+  const { isVendor, businessName, isVendorActive } = useVendorInfo();
+  const [showSuspendedModal, setShowSuspendedModal] = useState(false);
   const [hasPendingVendorApp, setHasPendingVendorApp] = useState(
     () => !!localStorage.getItem('syp-vendor-app-submitted')
   );
@@ -391,11 +397,18 @@ function Header() {
                 <span>الأسواق والاقتصاد</span>
                 <span className="mr-auto text-[10px] font-bold text-amber-500 bg-amber-50 dark:bg-amber-900/30 px-1.5 py-0.5 rounded-full">قريباً</span>
               </div>
-              {isVendor && (
+              {isVendor && isVendorActive && (
                 <DropdownMenuItem className={menuItemClass('/app/vendor')} onClick={() => navigate('/app/vendor')}>
                   <Store className="w-4 h-4 flex-shrink-0" />
                   <span className="whitespace-normal leading-tight flex-1">لوحة تحكم / {businessName}</span>
                   {isActivePath('/app/vendor') && <span className="w-1.5 h-1.5 rounded-full bg-[#D20073] flex-shrink-0" />}
+                </DropdownMenuItem>
+              )}
+              {isVendor && !isVendorActive && (
+                <DropdownMenuItem onClick={() => setShowSuspendedModal(true)} className="focus:bg-red-50 dark:focus:bg-red-900/20">
+                  <ShieldX className="w-4 h-4 flex-shrink-0 text-red-500" />
+                  <span className="whitespace-normal leading-tight flex-1 text-red-500 font-bold text-xs">تم إيقاف حساب النشاط الخاص بك</span>
+                  <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse flex-shrink-0" />
                 </DropdownMenuItem>
               )}
               {!isVendor && !hasPendingVendorApp && (
@@ -468,6 +481,60 @@ function Header() {
       </header>
 
       <GuestModal open={showGuestModal} onClose={() => setShowGuestModal(false)} feature={guestFeature} />
+
+      {/* Vendor Suspended Modal */}
+      <AnimatePresence>
+        {showSuspendedModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[300] flex items-center justify-center bg-black/60 backdrop-blur-sm px-4"
+            onClick={() => setShowSuspendedModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.9, opacity: 0, y: 20 }}
+              transition={{ type: 'spring', damping: 20 }}
+              className="bg-card rounded-2xl p-6 max-w-sm w-full shadow-2xl border border-border"
+              dir="rtl"
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="flex flex-col items-center gap-4 text-center">
+                <div className="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
+                  <ShieldX className="w-8 h-8 text-red-500" />
+                </div>
+                <div>
+                  <h3 className="font-black text-lg text-red-500 mb-2">تم إيقاف حساب النشاط</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    تم إيقاف حساب النشاط الخاص بك من قِبَل إدارة المنصة.
+                    <br /><br />
+                    لمعرفة السبب والطعن بالقرار، تواصل مع فريق الدعم.
+                  </p>
+                </div>
+                <div className="flex flex-col gap-2 w-full">
+                  <Button
+                    className="w-full font-bold rounded-xl gap-2"
+                    style={{ background: 'linear-gradient(135deg, #D20073, #a8005a)' }}
+                    onClick={() => {
+                      try { localStorage.setItem('syp-support-prefill', 'فتح تذكرة دعم'); } catch {}
+                      setShowSuspendedModal(false);
+                      navigate('/app/support');
+                    }}
+                  >
+                    <MessageSquare className="w-4 h-4" />
+                    تواصل مع فريق الدعم
+                  </Button>
+                  <Button variant="outline" className="w-full font-bold rounded-xl" onClick={() => setShowSuspendedModal(false)}>
+                    إغلاق
+                  </Button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }
