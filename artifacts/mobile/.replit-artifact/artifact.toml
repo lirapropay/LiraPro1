@@ -1,0 +1,29 @@
+kind = "mobile"
+previewPath = "/mobile"
+title = "LiraPro Mobile"
+version = "1.0.0"
+id = "artifacts/mobile"
+router = "path"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+name = "expo"
+paths = ["/mobile"]
+localPort = 8083
+
+[services.development]
+run = "pnpm --filter @workspace/mobile run dev"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/mobile", "run", "build"]
+run = ["pnpm", "--filter", "@workspace/mobile", "run", "serve"]
+
+[services.production.env]
+BASE_PATH = "/mobile"
+PORT = "8083"
+
+[services.env]
+PORT = "8083"
