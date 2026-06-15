@@ -6921,8 +6921,8 @@ export default function AdminPage() {
             transition={{ duration: 0.2 }}
             onClick={e => e.target === e.currentTarget && setVendorDetail(null)}>
             <motion.div
-              className="w-full max-w-md bg-card rounded-t-[2rem] shadow-2xl flex flex-col overflow-hidden"
-              style={{ height: 'min(88vh, calc(100vh - 60px))', maxHeight: '88vh' }}
+              className="w-full max-w-md bg-card rounded-t-[2rem] shadow-2xl flex flex-col"
+              style={{ height: '95dvh', maxHeight: '95dvh', overflow: 'hidden' }}
               initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 26, stiffness: 280, mass: 0.85 }}
               onClick={e => e.stopPropagation()}>
@@ -7053,15 +7053,15 @@ export default function AdminPage() {
                       <p className="text-white/50 text-[8px]">الموثوقية</p>
                     </div>
                     <div className="flex-1 bg-white/10 rounded-xl px-1.5 py-1.5 text-center min-w-0">
-                      <p className="font-black text-white text-[10px] leading-none mb-0.5 tabular-nums">{new Date(vendorDetail.createdAt).toLocaleDateString('ar-SY', { month: 'short', year: '2-digit' })}</p>
+                      <p className="font-black text-white text-[10px] leading-none mb-0.5 tabular-nums" dir="ltr">{(() => { const d = new Date(vendorDetail.createdAt); return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`; })()}</p>
                       <p className="text-white/50 text-[8px]">الانضمام</p>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="overflow-y-auto flex-1 min-h-0 flex flex-col gap-3 p-4"
-                style={{ WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', touchAction: 'pan-y' }}
+              <div className="overflow-y-auto flex-1 min-h-0 p-4"
+                style={{ WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', touchAction: 'pan-y', display: 'flex', flexDirection: 'column', gap: '12px', paddingBottom: '24px' }}
                 dir="rtl">
 
                 {/* ── TOGGLE: حالة الحساب ── */}
@@ -7178,8 +7178,8 @@ export default function AdminPage() {
                           {vUser?.gender && <Row label="الجنس" value={vUser.gender === 'male' ? 'ذكر' : vUser.gender === 'female' ? 'أنثى' : vUser.gender} />}
                           {vUser?.dob && <Row label="تاريخ الميلاد" value={vUser.dob} mono />}
                           {vUser?.accountType && <Row label="نوع الحساب" value={vUser.accountType === 'private' ? 'شخصي' : 'تجاري'} />}
-                          <Row label="تاريخ الانضمام" value={new Date(vendorDetail.createdAt).toLocaleDateString('ar-SY')} />
-                          {vUser?.lastSeen && <Row label="آخر نشاط" value={new Date(vUser.lastSeen).toLocaleDateString('ar-SY')} />}
+                          <Row label="تاريخ الانضمام" value={(() => { const d = new Date(vendorDetail.createdAt); return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`; })()} mono />
+                          {vUser?.lastSeen && <Row label="آخر نشاط" value={(() => { const d = new Date(vUser.lastSeen); return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`; })()} mono />}
                         </div>
                       )}
                     </div>
