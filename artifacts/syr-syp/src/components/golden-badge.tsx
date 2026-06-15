@@ -65,42 +65,32 @@ export const BlueBadge = React.memo(function BlueBadge({ size = 20 }: { size?: n
 
 /* ══════════════════════════════════════════════════════════════════════════
    GoldenBadge — gold / amber (مزود أسعار / شركة موثوقة)
-   Dynamic Energy · Golden Sparks · Glow Burst · Multi Layer · Scan Line · Hover
+   Static badge · Fire particles only · No pulse / no orbit rings
 ══════════════════════════════════════════════════════════════════════════ */
 export const GoldenBadge = React.memo(function GoldenBadge({ size = 20, showGlow = true }: { size?: number; showGlow?: boolean }) {
   const uid = useId().replace(/:/g, 'x');
-  const [hovered, setHovered] = useState(false);
   const cx = 50; const cy = 50;
   const seal = sealPath(cx, cy, 42, 34.5, 16);
 
-  /* 6 gold orbit rings — mirror of Cyberpunk/Legendary ring style */
-  const GOLD_RINGS = [
-    { color: '#FFD700', angle: 0,   speed: 4.2, ry: 11, rw: 2.2 },
-    { color: '#F59E0B', angle: 36,  speed: 5.6, ry: 13, rw: 1.8 },
-    { color: '#FDE68A', angle: 72,  speed: 4.8, ry: 10, rw: 1.6 },
-    { color: '#D97706', angle: 108, speed: 5.0, ry: 14, rw: 2.0 },
-    { color: '#FBBF24', angle: 144, speed: 4.4, ry: 12, rw: 1.8 },
-    { color: '#FEF08A', angle: 180, speed: 5.8, ry: 11, rw: 1.6 },
+  const FIRE_PARTICLES = [
+    { x: 36, y: 71, d: 0,    sz: 3.5, color: '#FCD34D' },
+    { x: 50, y: 73, d: 0.5,  sz: 4.2, color: '#FBBF24' },
+    { x: 64, y: 71, d: 1.0,  sz: 3.5, color: '#FCD34D' },
+    { x: 42, y: 68, d: 0.28, sz: 2.8, color: '#FEF08A' },
+    { x: 58, y: 68, d: 0.82, sz: 2.8, color: '#FEF08A' },
+    { x: 50, y: 65, d: 1.4,  sz: 2.2, color: '#FFFFFF' },
   ];
 
   return (
     <motion.span
-      style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, width: size, height: size, cursor: 'default' }}
-      animate={showGlow ? {
-        filter: [
-          'drop-shadow(0 0 1.5px #FFD700dd) drop-shadow(0 0 3px #C8960077)',
-          'drop-shadow(0 0 3px #FFD700ff) drop-shadow(0 0 6px #C89600bb)',
-          'drop-shadow(0 0 1.5px #FFD700dd) drop-shadow(0 0 3px #C8960077)',
-        ],
-      } : { filter: 'none' }}
-      whileHover={{ scale: 1.12, filter: 'brightness(1.12) drop-shadow(0 0 4px #FFD700ff) drop-shadow(0 0 8px #C89600cc)' }}
+      style={{
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+        flexShrink: 0, width: size, height: size, cursor: 'default',
+        filter: showGlow ? 'drop-shadow(0 0 2px #FFD700cc) drop-shadow(0 0 4px #C8960066)' : undefined,
+      }}
+      whileHover={{ scale: 1.12, filter: 'brightness(1.1) drop-shadow(0 0 5px #FFD700ff) drop-shadow(0 0 10px #C89600cc)' }}
       whileTap={{ scale: 0.95 }}
-      transition={showGlow
-        ? { filter: { duration: 1.5, repeat: Infinity, ease: 'easeInOut' }, scale: { type: 'spring', stiffness: 280, damping: 18 } }
-        : { type: 'spring', stiffness: 280, damping: 18 }
-      }
-      onHoverStart={() => setHovered(true)}
-      onHoverEnd={() => setHovered(false)}
+      transition={{ type: 'spring', stiffness: 280, damping: 18 }}
     >
       <svg width={size} height={size} viewBox="0 0 100 100" style={{ overflow: 'visible' }} aria-label="موثّق">
         <defs>
@@ -111,23 +101,12 @@ export const GoldenBadge = React.memo(function GoldenBadge({ size = 20, showGlow
             <stop offset="80%"  stopColor="#D97706" />
             <stop offset="100%" stopColor="#78350F" />
           </radialGradient>
-          <linearGradient id={`rg1${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%"   stopColor="#F59E0B" stopOpacity="0.05" />
-            <stop offset="25%"  stopColor="#FDE68A" stopOpacity="1" />
-            <stop offset="50%"  stopColor="#FFFFFF" stopOpacity="1" />
-            <stop offset="75%"  stopColor="#FDE68A" stopOpacity="1" />
-            <stop offset="100%" stopColor="#F59E0B" stopOpacity="0.05" />
-          </linearGradient>
           <filter id={`sf${uid}`} x="-40%" y="-40%" width="180%" height="180%">
             <feGaussianBlur in="SourceGraphic" stdDeviation="3.5" result="blur" />
             <feFlood floodColor="#D4A017" floodOpacity="0.22" result="c" />
             <feComposite in="c" in2="blur" operator="in" result="glow" />
             <feMerge><feMergeNode in="glow" /><feMergeNode in="SourceGraphic" /></feMerge>
           </filter>
-          <filter id={`og${uid}`} x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" />
-          </filter>
-          <clipPath id={`gclip${uid}`}><circle cx={cx} cy={cy} r={44} /></clipPath>
           <filter id={`ck${uid}`} x="-40%" y="-40%" width="180%" height="180%">
             <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="b" />
             <feFlood floodColor="#FDE68A" floodOpacity="0.9" result="c" />
@@ -136,60 +115,23 @@ export const GoldenBadge = React.memo(function GoldenBadge({ size = 20, showGlow
           </filter>
         </defs>
 
-        <AnimatePresence>
-          {hovered && (
-            <motion.circle key="wave" cx={cx} cy={cy} fill="none" stroke="#FCD34D" strokeWidth={3}
-              initial={{ r: 22, opacity: 1 }}
-              animate={{ r: [22, 65, 85], opacity: [1, 0.4, 0] }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.8, ease: 'easeOut' }} />
-          )}
-        </AnimatePresence>
+        {/* Static badge shape — no pulse */}
+        <path d={seal} fill={`url(#g1${uid})`} filter={`url(#sf${uid})`} />
 
-        {/* 6 gold orbit rings — like Cyberpunk/Legendary */}
-        {showGlow && GOLD_RINGS.map((ring, i) => (
-          <motion.g key={i}
-            animate={{ rotate: i % 2 === 0 ? 360 : -360 }}
-            transition={{ duration: ring.speed, repeat: Infinity, ease: 'linear' }}
-            style={{ transformOrigin: `${cx}px ${cy}px` }}>
-            <ellipse cx={cx} cy={cy} rx={54} ry={ring.ry} fill="none"
-              stroke={ring.color} strokeWidth={ring.rw} opacity={0.85}
-              transform={`rotate(${ring.angle}, ${cx}, ${cy})`} />
-          </motion.g>
-        ))}
-
-        <motion.path d={seal} fill={`url(#g1${uid})`} filter={`url(#sf${uid})`}
-          animate={{ scale: [1, 1.05, 1] }}
-          transition={{ duration: 2.0, repeat: Infinity, ease: 'easeInOut' }}
-          style={{ transformOrigin: `${cx}px ${cy}px` }} />
-
+        {/* Dark inner circle */}
         <circle cx={cx} cy={cy} r={23} fill="#0D0600" />
 
-        {showGlow && (
-          <motion.circle cx={cx} cy={cy} r={13} fill="#FFD700" filter={`url(#og${uid})`}
-            animate={{ opacity: [0.18, 0.35, 0.18] }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }} />
-        )}
+        {/* Static outer ring */}
+        <circle cx={cx} cy={cy} r={20.5} fill="none" stroke="#FCD34D" strokeWidth={1.8} opacity={0.85} />
 
-        <motion.circle cx={cx} cy={cy} r={20.5} fill="none" stroke="#FCD34D" strokeWidth={1.8}
-          animate={{ opacity: [0.55, 1, 0.55], strokeWidth: [1.2, 2.5, 1.2] }}
-          transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }} />
+        {/* Static checkmark */}
+        <path d="M 37,51 L 45.5,60 L 64,40" fill="none" stroke="#FDE68A" strokeWidth={5.5}
+          strokeLinecap="round" strokeLinejoin="round" filter={`url(#ck${uid})`} />
 
-        <motion.path d="M 37,51 L 45.5,60 L 64,40" fill="none" stroke="#FDE68A" strokeWidth={5.5}
-          strokeLinecap="round" strokeLinejoin="round" filter={`url(#ck${uid})`}
-          animate={{ opacity: [0.85, 1, 0.85], strokeWidth: [5.5, 7, 5.5] }}
-          transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }} />
-
-        {[
-          { x: 36, y: 71, d: 0,    sz: 3.5, color: '#FCD34D' },
-          { x: 50, y: 73, d: 0.5,  sz: 4.2, color: '#FBBF24' },
-          { x: 64, y: 71, d: 1.0,  sz: 3.5, color: '#FCD34D' },
-          { x: 42, y: 68, d: 0.28, sz: 2.8, color: '#FEF08A' },
-          { x: 58, y: 68, d: 0.82, sz: 2.8, color: '#FEF08A' },
-          { x: 50, y: 65, d: 1.4,  sz: 2.2, color: '#FFFFFF' },
-        ].map((p, i) => (
+        {/* Fire particles — only animation kept */}
+        {FIRE_PARTICLES.map((p, i) => (
           <motion.circle key={i} cx={p.x} cy={p.y} r={p.sz} fill={p.color}
-            initial={{ cy: p.y, r: p.sz }}
+            initial={{ cy: p.y, r: p.sz, opacity: 0 }}
             animate={{ cy: [p.y, p.y - 34, p.y - 60], opacity: [0, 1, 0], r: [p.sz, p.sz * 0.9, 0.5] }}
             transition={{ duration: 1.8, delay: p.d, repeat: Infinity, ease: 'easeOut' }} />
         ))}
@@ -438,106 +380,72 @@ export const RainbowBadge = React.memo(function RainbowBadge({ size = 20, showGl
           'drop-shadow(0 0 2px #FFD700cc) drop-shadow(0 0 3px #FFD70088)',
           'drop-shadow(0 0 2px #00CC55cc) drop-shadow(0 0 3px #00CC5588)',
           'drop-shadow(0 0 2px #00AAFFcc) drop-shadow(0 0 3px #00AAFF88)',
+          'drop-shadow(0 0 2px #FF44CCcc) drop-shadow(0 0 3px #FF44CC88)',
           'drop-shadow(0 0 2px #FF4D4Dcc) drop-shadow(0 0 3px #FF4D4D88)',
         ],
       } : { filter: 'none' }}
-      whileHover={{ scale: 1.1, filter: 'brightness(1.3) saturate(1.3)' }}
+      whileHover={{ scale: 1.12, filter: 'brightness(1.15) drop-shadow(0 0 5px #FFD700ff) drop-shadow(0 0 10px #FF44CCcc)' }}
       whileTap={{ scale: 0.95 }}
       transition={showGlow
-        ? { filter: { duration: 4.0, repeat: Infinity, ease: 'easeInOut' }, scale: { type: 'spring', stiffness: 280, damping: 18 } }
+        ? { filter: { duration: 3.5, repeat: Infinity, ease: 'linear' }, scale: { type: 'spring', stiffness: 280, damping: 18 } }
         : { type: 'spring', stiffness: 280, damping: 18 }
       }
       onHoverStart={() => setHovered(true)}
       onHoverEnd={() => setHovered(false)}
     >
-      <style>{`
-        @keyframes rb-spectrum-${uid} {
-          0%   { filter: hue-rotate(0deg)   brightness(1.05) saturate(1.1); }
-          25%  { filter: hue-rotate(90deg)  brightness(1.10) saturate(1.2); }
-          50%  { filter: hue-rotate(180deg) brightness(1.05) saturate(1.1); }
-          75%  { filter: hue-rotate(270deg) brightness(1.10) saturate(1.2); }
-          100% { filter: hue-rotate(360deg) brightness(1.05) saturate(1.1); }
-        }
-        .rb-seal-${uid} { animation: rb-spectrum-${uid} 6s linear infinite; }
-      `}</style>
-      <svg width={size} height={size} viewBox="0 0 100 100" style={{ overflow: 'visible' }} aria-label="أدمن أسطوري">
+      <svg width={size} height={size} viewBox="0 0 100 100" style={{ overflow: 'visible' }} aria-label="أسطوري">
         <defs>
-          <radialGradient id={`rb1${uid}`} cx="28%" cy="22%" r="78%">
-            <stop offset="0%"   stopColor="#FFFFFF" />
-            <stop offset="12%"  stopColor="#FFE566" />
-            <stop offset="28%"  stopColor="#FF6B35" />
-            <stop offset="46%"  stopColor="#FF1493" />
-            <stop offset="62%"  stopColor="#9B30FF" />
-            <stop offset="80%"  stopColor="#1E90FF" />
-            <stop offset="100%" stopColor="#001144" />
+          <radialGradient id={`rb1${uid}`} cx="30%" cy="25%" r="72%">
+            <stop offset="0%"   stopColor="#FFF0F0" />
+            <stop offset="18%"  stopColor="#FFB3B3" />
+            <stop offset="36%"  stopColor="#FF6B00" />
+            <stop offset="55%"  stopColor="#FFD700" />
+            <stop offset="72%"  stopColor="#00CC55" />
+            <stop offset="88%"  stopColor="#0088FF" />
+            <stop offset="100%" stopColor="#CC00AA" />
           </radialGradient>
-          <filter id={`rbog${uid}`} x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur in="SourceGraphic" stdDeviation="6" />
-          </filter>
-          <clipPath id={`rbclip${uid}`}><circle cx={cx} cy={cy} r={44} /></clipPath>
-          <filter id={`rbck${uid}`} x="-40%" y="-40%" width="180%" height="180%">
-            <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="b" />
-            <feFlood floodColor="#FFFFFF" floodOpacity="0.9" result="c" />
-            <feComposite in="c" in2="b" operator="in" result="glow" />
-            <feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>
-          </filter>
-          <filter id={`rbsf${uid}`} x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur" />
-            <feFlood floodColor="#FF8C00" floodOpacity="0.5" result="c" />
+          <filter id={`rbsf${uid}`} x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur" />
+            <feFlood floodColor="#FF6B00" floodOpacity="0.4" result="c" />
             <feComposite in="c" in2="blur" operator="in" result="glow" />
             <feMerge><feMergeNode in="glow" /><feMergeNode in="SourceGraphic" /></feMerge>
           </filter>
-          {/* Soft multi-spectrum backdrop glow — subtle and elegant */}
+          <filter id={`rbok${uid}`} x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="5" />
+          </filter>
+          <clipPath id={`rbclip${uid}`}><circle cx={cx} cy={cy} r={44} /></clipPath>
           <radialGradient id={`rbbg${uid}`} cx="50%" cy="50%" r="50%">
-            <stop offset="0%"   stopColor="#FFD700" stopOpacity="0.45" />
-            <stop offset="35%"  stopColor="#FF44CC" stopOpacity="0.30" />
-            <stop offset="65%"  stopColor="#00AAFF" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="#FFD700" stopOpacity="0" />
+            <stop offset="0%"   stopColor="#FFB347" stopOpacity="0.5" />
+            <stop offset="35%"  stopColor="#FF44CC" stopOpacity="0.28" />
+            <stop offset="65%"  stopColor="#00AAFF" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="#00CC55" stopOpacity="0" />
           </radialGradient>
+          <filter id={`rbck${uid}`} x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="b" />
+            <feFlood floodColor="#FFF0B0" floodOpacity="0.95" result="c" />
+            <feComposite in="c" in2="b" operator="in" result="glow" />
+            <feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
         </defs>
 
-        {/* Soft subtle backdrop glow — clipped inside badge */}
         {showGlow && (
           <g clipPath={`url(#rbclip${uid})`}>
-            <motion.circle cx={cx} cy={cy} r={36} fill="#FFD700" filter={`url(#rbog${uid})`}
-              animate={{ opacity: [0.55, 0.80, 0.55] }}
-              transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }} />
-            <motion.circle cx={cx} cy={cy} r={28} fill="#FF44CC" filter={`url(#rbog${uid})`}
-              animate={{ opacity: [0.35, 0.55, 0.35] }}
-              transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut', delay: 0.35 }} />
-            <motion.circle cx={cx} cy={cy} r={40} fill={`url(#rbbg${uid})`} filter={`url(#rbog${uid})`}
-              animate={{ opacity: [0.45, 0.65, 0.45] }}
-              transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }} />
+            <motion.circle cx={cx} cy={cy} r={36} fill={`url(#rbbg${uid})`} filter={`url(#rbok${uid})`}
+              animate={{ opacity: [0.5, 0.85, 0.5] }}
+              transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }} />
           </g>
         )}
 
-
         <AnimatePresence>
           {hovered && (
-            <motion.circle key="wave" cx={cx} cy={cy} fill="none" stroke="#FFD700" strokeWidth={2}
-              initial={{ r: 22, opacity: 0.9 }} animate={{ r: [22, 65, 80], opacity: [0.9, 0.3, 0] }}
-              exit={{ opacity: 0 }} transition={{ duration: 0.9, ease: 'easeOut' }} />
+            <motion.circle key="wave" cx={cx} cy={cy} fill="none" stroke="#FFD700" strokeWidth={2.5}
+              initial={{ r: 22, opacity: 1 }}
+              animate={{ r: [22, 65, 85], opacity: [1, 0.4, 0] }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.85, ease: 'easeOut' }} />
           )}
         </AnimatePresence>
 
-        {/* Gradient glow behind orbit rings — smooth & professional */}
-        <defs>
-          <radialGradient id={`rbbg-rings${uid}`} cx="50%" cy="50%" r="50%">
-            <stop offset="30%" stopColor="#FF6B35" stopOpacity="0.18" />
-            <stop offset="55%" stopColor="#FFD700" stopOpacity="0.22" />
-            <stop offset="75%" stopColor="#00AAFF" stopOpacity="0.16" />
-            <stop offset="100%" stopColor="#FF44CC" stopOpacity="0" />
-          </radialGradient>
-          <filter id={`rbbg-rings-blur${uid}`} x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur in="SourceGraphic" stdDeviation="5" />
-          </filter>
-        </defs>
-        <motion.circle cx={cx} cy={cy} r={42} fill={`url(#rbbg-rings${uid})`}
-          filter={`url(#rbbg-rings-blur${uid})`}
-          animate={{ opacity: [0.45, 0.65, 0.45] }}
-          transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }} />
-
-        {/* Orbit rings — 6 colors evenly spaced */}
         {RINGS.map((ring, i) => (
           <motion.g key={i}
             animate={{ rotate: i % 2 === 0 ? 360 : -360 }}
@@ -549,38 +457,32 @@ export const RainbowBadge = React.memo(function RainbowBadge({ size = 20, showGl
           </motion.g>
         ))}
 
-        {/* Seal with spectrum animation */}
-        <path d={seal} fill={`url(#rb1${uid})`} filter={`url(#rbsf${uid})`}
-          className={`rb-seal-${uid}`} />
+        <motion.path d={seal} fill={`url(#rb1${uid})`} filter={`url(#rbsf${uid})`}
+          animate={{ scale: [1, 1.05, 1] }}
+          transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+          style={{ transformOrigin: `${cx}px ${cy}px` }} />
 
-        {/* Dark centre */}
-        <circle cx={cx} cy={cy} r={23} fill="#080014" />
+        <circle cx={cx} cy={cy} r={23} fill="#0D0500" />
 
-        {/* Centre spectrum glow */}
         {showGlow && (
-          <motion.circle cx={cx} cy={cy} r={14}
-            fill="none" stroke="#FFD700" strokeWidth={3}
-            filter={`url(#rbog${uid})`}
-            animate={{ opacity: [0.5, 1, 0.5] }}
+          <motion.circle cx={cx} cy={cy} r={13} fill="#FF6B00" filter={`url(#rbok${uid})`}
+            animate={{ opacity: [0.2, 0.5, 0.2] }}
             transition={{ duration: 2.0, repeat: Infinity, ease: 'easeInOut' }} />
         )}
 
-        {/* Inner ring */}
-        <motion.circle cx={cx} cy={cy} r={20.5} fill="none" stroke="#FFD700" strokeWidth={1.5}
-          animate={{ opacity: [0.4, 1, 0.4], strokeWidth: [1, 2.2, 1] }}
-          transition={{ duration: 2.0, repeat: Infinity, ease: 'easeInOut' }} />
-
-        {/* Checkmark */}
-        <motion.path d="M 37,51 L 45.5,60 L 64,40" fill="none" stroke="#FFFFFF" strokeWidth={5.5}
-          strokeLinecap="round" strokeLinejoin="round" filter={`url(#rbck${uid})`}
-          animate={{ opacity: [0.88, 1, 0.88], strokeWidth: [5, 6.5, 5] }}
+        <motion.circle cx={cx} cy={cy} r={20.5} fill="none" stroke="#FFD700" strokeWidth={1.8}
+          animate={{ opacity: [0.5, 1, 0.5], strokeWidth: [1.2, 2.5, 1.2] }}
           transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }} />
 
-        {/* Color particles */}
+        <motion.path d="M 37,51 L 45.5,60 L 64,40" fill="none" stroke="#FFFACD" strokeWidth={5.5}
+          strokeLinecap="round" strokeLinejoin="round" filter={`url(#rbck${uid})`}
+          animate={{ opacity: [0.85, 1, 0.85], strokeWidth: [5.5, 7, 5.5] }}
+          transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }} />
+
         {colorParticles.map((p, i) => (
           <motion.circle key={i} cx={p.x} cy={p.baseY} r={p.sz} fill={p.color}
             initial={{ cy: p.baseY, r: p.sz }}
-            animate={{ cy: [p.baseY, p.baseY - 32, p.baseY - 58], opacity: [0, 1, 0], r: [p.sz, p.sz * 0.85, 0.4] }}
+            animate={{ cy: [p.baseY, p.baseY - 32, p.baseY - 58], opacity: [0, 1, 0], r: [p.sz, p.sz * 0.85, 0.5] }}
             transition={{ duration: 2.0, delay: p.delay, repeat: Infinity, ease: 'easeOut' }} />
         ))}
       </svg>
@@ -589,25 +491,38 @@ export const RainbowBadge = React.memo(function RainbowBadge({ size = 20, showGl
 });
 
 /* ══════════════════════════════════════════════════════════════════════════
-   ChatBadge — badge with tight drop-shadow glow for use inside chat messages
-   Legendary = gold/pink glow · Cyberpunk = purple/cyan glow
+   ChatBadge — admin chat avatar; badge prop selects visual style
+   'legendary' → gold/rainbow look · 'cyberpunk' (default) → purple/cyan
 ══════════════════════════════════════════════════════════════════════════ */
-export const ChatBadge = React.memo(function ChatBadge({
-  badge,
-  size = 22,
-}: {
-  badge?: 'legendary' | 'cyberpunk';
-  size?: number;
-}) {
-  const isLegendary = badge === 'legendary';
-  const animKey = isLegendary ? 'leg' : 'cyb';
+export const ChatBadge = React.memo(function ChatBadge({ size = 20, badge = 'cyberpunk' }: { size?: number; badge?: string }) {
+  const uid = useId().replace(/:/g, 'x');
+  const cx = 50; const cy = 50;
+  const seal = sealPath(cx, cy, 40, 33, 10);
 
-  // Keyframes defined globally in index.css: @keyframes cbglow-leg / cbglow-cyb
+  const isLegendary = badge === 'legendary';
+  const gradStops = isLegendary
+    ? [['0%','#FFFBEB'],['30%','#FDE68A'],['65%','#F59E0B'],['100%','#78350F']]
+    : [['0%','#EDE9FE'],['30%','#C4B5FD'],['65%','#7C3AED'],['100%','#1E0040']];
+  const iconColor = isLegendary ? '#D97706' : '#7C3AED';
+
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'visible' }}>
-      <span style={{ display:'inline-flex', overflow:'visible', animation:`cbglow-${animKey} 2.0s ease-in-out infinite` }}>
-        {isLegendary ? <RainbowBadge size={size} showGlow={false} /> : <AdminBadge size={size} showGlow={false} />}
-      </span>
-    </span>
+    <motion.span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, width: size, height: size }}>
+      <svg width={size} height={size} viewBox="0 0 100 100" style={{ overflow: 'visible' }} aria-label="إدارة">
+        <defs>
+          <radialGradient id={`cb1${uid}`} cx="30%" cy="25%" r="70%">
+            {gradStops.map(([offset, color]) => (
+              <stop key={offset} offset={offset} stopColor={color} />
+            ))}
+          </radialGradient>
+        </defs>
+        <path d={seal} fill={`url(#cb1${uid})`} />
+        <circle cx={cx} cy={cy} r={22} fill="#0D0600" />
+        <path d="M36,46 Q36,38 50,38 Q64,38 64,46 Q64,54 57,56 L57,62 L50,56 Q36,56 36,46Z"
+          fill={iconColor} />
+        <circle cx="43" cy="47" r="2.2" fill="white" />
+        <circle cx="50" cy="47" r="2.2" fill="white" />
+        <circle cx="57" cy="47" r="2.2" fill="white" />
+      </svg>
+    </motion.span>
   );
 });

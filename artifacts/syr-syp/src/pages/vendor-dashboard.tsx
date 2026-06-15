@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useLocation } from 'wouter';
@@ -512,6 +512,16 @@ export default function VendorDashboard() {
   const prices   = dashData?.prices   ?? [];
   const notVendor = dashData?.notVendor ?? false;
 
+  // After vendor has seen suspension screen once, redirect to home on every subsequent visit
+  useEffect(() => {
+    if (profile && !profile.isActive) {
+      const key = `syp-vendor-suspended-${profile.id}`;
+      if (localStorage.getItem(key)) {
+        navigate('/');
+      }
+    }
+  }, [profile?.isActive, profile?.id, navigate]);
+
   const handleLogoUpload = async (file: File) => {
     if (!file.type.startsWith('image/')) { toast.error('يرجى اختيار ملف صورة'); return; }
     if (file.size > 5 * 1024 * 1024) { toast.error('الصورة كبيرة جداً (الحد 5MB)'); return; }
@@ -609,23 +619,49 @@ export default function VendorDashboard() {
     </div>
   );
 
-  if (profile && !profile.isActive) return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 px-6 text-center" dir="rtl">
-      <div className="w-16 h-16 rounded-2xl flex items-center justify-center bg-red-50 dark:bg-red-900/20">
-        <ShieldOff className="w-8 h-8 text-red-500" />
+  if (profile && !profile.isActive) {
+    const suspendKey = `syp-vendor-suspended-${profile.id}`;
+    if (localStorage.getItem(suspendKey)) {
+      // Already seen the notice — return null while useEffect redirects to home
+      return null;
+    }
+    // First time seeing suspension — show notice and set the flag
+    localStorage.setItem(suspendKey, '1');
+    return (
+      <div className="flex flex-col min-h-screen bg-background" dir="rtl">
+        {/* Back arrow */}
+        <div className="sticky top-14 z-40 bg-background/95 backdrop-blur-xl border-b border-border/60 px-4 py-3 flex items-center">
+          <button
+            onClick={() => navigate('/')}
+            className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <ChevronLeft className="w-5 h-5 rotate-180" />
+            <span className="text-sm font-medium">العودة للرئيسية</span>
+          </button>
+        </div>
+        <div className="flex flex-col items-center justify-center flex-1 gap-4 px-6 text-center">
+          <div className="w-16 h-16 rounded-2xl flex items-center justify-center bg-red-50 dark:bg-red-900/20">
+            <ShieldOff className="w-8 h-8 text-red-500" />
+          </div>
+          <h2 className="font-black text-lg text-red-600 dark:text-red-400">حسابك التجاري معطّل</h2>
+          <p className="text-muted-foreground text-sm leading-relaxed">
+            تم إيقاف حسابك التجاري مؤقتاً من قِبَل الإدارة.<br />
+            للاستفسار أو تقديم طلب استئناف، تواصل مع الدعم الفني.
+          </p>
+          <div className="flex flex-col gap-2 w-full max-w-xs">
+            <Link href="/app/support">
+              <Button variant="outline" className="w-full font-bold gap-2 rounded-2xl border-red-200 text-red-600 hover:bg-red-50">
+                <MessageCircle className="w-4 h-4" /> تواصل مع الدعم
+              </Button>
+            </Link>
+            <Button variant="ghost" onClick={() => navigate('/')} className="w-full font-bold gap-2 rounded-2xl text-muted-foreground">
+              <ChevronLeft className="w-4 h-4 rotate-180" /> الصفحة الرئيسية
+            </Button>
+          </div>
+        </div>
       </div>
-      <h2 className="font-black text-lg text-red-600 dark:text-red-400">حسابك التجاري معطّل</h2>
-      <p className="text-muted-foreground text-sm leading-relaxed">
-        تم إيقاف حسابك التجاري مؤقتاً من قِبَل الإدارة.<br />
-        للاستفسار أو تقديم طلب استئناف، تواصل مع الدعم الفني.
-      </p>
-      <Link href="/app/support">
-        <Button variant="outline" className="font-bold gap-2 rounded-2xl border-red-200 text-red-600 hover:bg-red-50">
-          <MessageCircle className="w-4 h-4" /> تواصل مع الدعم
-        </Button>
-      </Link>
-    </div>
-  );
+    );
+  }
 
   return (
     <div className="flex flex-col pb-28 min-h-screen bg-background" dir="rtl">

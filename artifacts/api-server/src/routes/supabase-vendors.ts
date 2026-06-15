@@ -228,20 +228,35 @@ router.patch("/admin/vendors/:id", async (req, res): Promise<void> => {
 
     res.json(data);
 
-    // Emit notification server-side if notification fields provided (e.g. on ban/activate)
+    // Write notification to local JSON (same pattern as /notifications/user endpoint)
     const notifyTitle = body.notifyTitle as string | undefined;
     const notifyBodyText = body.notifyBody as string | undefined;
+    const notifyType = (body.notifyType as string) ?? "info";
     if (notifyTitle && notifyBodyText && linkedUserId) {
-      void emitNotification({
-        title: notifyTitle,
-        body: notifyBodyText,
-        type: ((body.notifyType as string) ?? "info") as "info" | "success" | "warning" | "error",
-        icon: "bell",
-        recipientType: "user",
-        targetUserId: linkedUserId,
-        actionUrl: "/app/vendor",
-        category: (body.notifyCategory as string) ?? "vendors",
-      });
+      try {
+        const all = readUserNotifs();
+        if (!all[linkedUserId]) all[linkedUserId] = [];
+        const localEntry = {
+          id: Date.now(),
+          title: notifyTitle,
+          body: notifyBodyText,
+          type: notifyType,
+          icon: "store",
+          recipient: "specific",
+          targetWalletId: linkedUserId,
+          createdAt: new Date().toISOString(),
+        };
+        all[linkedUserId] = [localEntry, ...all[linkedUserId]].slice(0, 30);
+        saveUserNotifs(all);
+        // Also try Supabase (non-blocking)
+        void (async () => {
+          try {
+            await supabaseAdmin!
+              .from("notifications")
+              .insert({ user_id: linkedUserId, title: notifyTitle, body: notifyBodyText, type: notifyType, read: false });
+          } catch { /* ignore */ }
+        })();
+      } catch { /* notifications are non-critical */ }
     }
   } catch (err) {
     req.log.error({ err }, "vendor patch failed");
