@@ -34,6 +34,9 @@ export default defineConfig({
     "import.meta.env.VITE_SUPABASE_ANON_KEY": JSON.stringify(
       process.env.SUPABASE_ANON_KEY ?? "",
     ),
+    "import.meta.env.VITE_HCAPTCHA_SITE_KEY": JSON.stringify(
+      process.env.VITE_HCAPTCHA_SITE_KEY ?? "",
+    ),
   },
   plugins: [
     react(),
