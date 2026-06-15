@@ -18,5 +18,15 @@
     "sender": "فريق LiraPro",
     "recipient": "all",
     "createdAt": "2026-06-14T00:42:37.933Z"
+  },
+  {
+    "id": 1781550867748,
+    "title": "Hi",
+    "body": "Hi",
+    "type": "info",
+    "icon": "bell",
+    "sender": "LiraPro",
+    "recipient": "all",
+    "createdAt": "2026-06-15T19:14:27.748Z"
   }
 ]

@@ -6936,10 +6936,10 @@ export default function AdminPage() {
 
                 <div className="relative px-4 pt-6 pb-5" dir="rtl">
                   {/* Top bar */}
-                  <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center justify-between gap-2 mb-4">
                     <button type="button"
                       onClick={() => setVendorBanConfirm(vendorDetailEdit.isActive ? 'ban' : 'activate')}
-                      className={`flex items-center gap-2.5 px-3 py-2 rounded-full transition-all active:scale-[.96] ${vendorDetailEdit.isActive ? 'bg-green-400/20 hover:bg-green-400/30' : 'bg-red-400/20 hover:bg-red-400/30'}`}>
+                      className={`flex items-center gap-2 px-3 py-2 rounded-full transition-all active:scale-[.96] min-w-0 ${vendorDetailEdit.isActive ? 'bg-green-400/20 hover:bg-green-400/30' : 'bg-red-400/20 hover:bg-red-400/30'}`}>
                       <div dir="ltr" className={`relative w-9 h-5 rounded-full flex-shrink-0 overflow-hidden transition-colors duration-300 ${vendorDetailEdit.isActive ? 'bg-green-400' : 'bg-red-400/60'}`}>
                         <motion.div
                           className="absolute top-[4px] w-3 h-3 rounded-full bg-white shadow-md"
@@ -6947,12 +6947,12 @@ export default function AdminPage() {
                           transition={{ type: 'spring', stiffness: 500, damping: 30 }}
                         />
                       </div>
-                      <span className={`text-[11px] font-black leading-none ${vendorDetailEdit.isActive ? 'text-green-300' : 'text-red-300'}`}>
-                        {vendorDetailEdit.isActive ? 'حساب نشط' : 'حساب موقوف'}
+                      <span className={`text-[11px] font-black leading-none flex-shrink-0 ${vendorDetailEdit.isActive ? 'text-green-300' : 'text-red-300'}`}>
+                        {vendorDetailEdit.isActive ? 'نشط' : 'موقوف'}
                       </span>
                     </button>
                     <button type="button" onClick={() => setVendorDetail(null)}
-                      className="w-8 h-8 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 transition-colors">
+                      className="w-8 h-8 flex-shrink-0 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 transition-colors">
                       <X className="w-4 h-4 text-white" />
                     </button>
                   </div>
@@ -7042,17 +7042,17 @@ export default function AdminPage() {
                   <div className="flex gap-2 mt-4">
                     <button type="button"
                       onClick={() => setVendorPricesModalOpen(true)}
-                      className="flex-1 bg-white/10 hover:bg-white/18 rounded-xl px-2 py-1.5 text-center transition-colors active:scale-[.97]">
+                      className="flex-1 bg-white/10 hover:bg-white/18 rounded-xl px-2 py-2 text-center transition-colors active:scale-[.97] min-w-0">
                       <p className="font-black text-white text-xs leading-none mb-0.5">{vendorDetailPrices.length}</p>
-                      <p className="text-white/50 text-[9px]">الأسعار</p>
+                      <p className="text-white/50 text-[9px] truncate">الأسعار</p>
                     </button>
-                    <div className="flex-1 bg-white/10 rounded-xl px-2 py-1.5 text-center">
+                    <div className="flex-1 bg-white/10 rounded-xl px-2 py-2 text-center min-w-0">
                       <p className="font-black text-white text-xs leading-none mb-0.5">{vendorDetailEdit.trustScore}%</p>
-                      <p className="text-white/50 text-[9px]">الموثوقية</p>
+                      <p className="text-white/50 text-[9px] truncate">الموثوقية</p>
                     </div>
-                    <div className="flex-1 bg-white/10 rounded-xl px-2 py-1.5 text-center">
-                      <p className="font-black text-white text-xs leading-none mb-0.5">{(() => { const d = new Date(vendorDetail.createdAt); return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`; })()}</p>
-                      <p className="text-white/50 text-[9px]">تاريخ القبول</p>
+                    <div className="flex-1 bg-white/10 rounded-xl px-2 py-2 text-center min-w-0">
+                      <p className="font-black text-white text-[10px] leading-none mb-0.5 tabular-nums">{new Date(vendorDetail.createdAt).toLocaleDateString('ar-SY', { month: 'numeric', year: 'numeric' })}</p>
+                      <p className="text-white/50 text-[9px] truncate">تاريخ القبول</p>
                     </div>
                   </div>
                 </div>
@@ -7080,7 +7080,7 @@ export default function AdminPage() {
                     {
                       icon: <GoldenBadge size={16} showGlow={legendaryVendors.has(vendorDetail.id)} />,
                       iconBg: 'bg-amber-500/12',
-                      title: legendaryVendors.has(vendorDetail.id) ? 'Legendary مفعّل ✦' : 'Legendary معطّل',
+                      title: legendaryVendors.has(vendorDetail.id) ? 'Legendary مفعّل' : 'Legendary معطّل',
                       sub: 'توهج ذهبي نابض جانب الاسم',
                       checked: legendaryVendors.has(vendorDetail.id),
                       color: 'amber' as const,
@@ -7089,21 +7089,21 @@ export default function AdminPage() {
                     {
                       icon: <ShieldCheck className="w-4 h-4 text-amber-600" />,
                       iconBg: 'bg-amber-400/12',
-                      title: verifiedVendors.has(vendorDetail.id) ? 'شارة التوثيق مفعّلة ✓' : 'شارة التوثيق معطّلة',
+                      title: verifiedVendors.has(vendorDetail.id) ? 'شارة التوثيق مفعّلة' : 'شارة التوثيق معطّلة',
                       sub: 'تظهر جانب اسم التاجر في الأسعار',
                       checked: verifiedVendors.has(vendorDetail.id),
                       color: 'amber' as const,
                       onClick: () => toggleVerifiedVendor(vendorDetail.id),
                     },
                   ].map((item, idx) => (
-                    <div key={idx} className={`flex items-center justify-between px-3.5 py-3 ${idx < 2 ? 'border-b border-border/60' : ''}`}>
-                      <div className="flex items-center gap-3">
+                    <div key={idx} className={`flex items-center justify-between gap-3 px-3.5 py-3 ${idx < 2 ? 'border-b border-border/60' : ''}`}>
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
                         <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${item.iconBg}`}>
                           {item.icon}
                         </div>
-                        <div>
-                          <p className="text-xs font-black leading-tight">{item.title}</p>
-                          <p className="text-[9px] text-muted-foreground mt-0.5">{item.sub}</p>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-black leading-tight truncate">{item.title}</p>
+                          <p className="text-[9px] text-muted-foreground mt-0.5 truncate">{item.sub}</p>
                         </div>
                       </div>
                       {/* Modern pill toggle */}
@@ -7455,17 +7455,17 @@ export default function AdminPage() {
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button"
                     onClick={() => setVendorDrawerPanel(p => p === 'ratings' ? 'edit' : 'ratings')}
-                    className={`flex items-center justify-center gap-1.5 py-2.5 rounded-2xl border text-xs font-bold transition-all ${vendorDrawerPanel === 'ratings' ? 'bg-amber-500/10 border-amber-400/60 text-amber-700 dark:text-amber-400 shadow-sm' : 'border-border text-foreground/70 hover:bg-secondary/60'}`}>
-                    <Star className={`w-3.5 h-3.5 ${vendorDrawerPanel === 'ratings' ? 'text-amber-500' : 'text-muted-foreground'}`} />
-                    التقييمات
-                    <span className="text-[9px] bg-secondary/80 px-1.5 py-0.5 rounded-full">{(vendorRatings[vendorDetail.id] ?? []).length}</span>
+                    className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-2xl border text-xs font-bold transition-all min-w-0 ${vendorDrawerPanel === 'ratings' ? 'bg-amber-500/10 border-amber-400/60 text-amber-700 dark:text-amber-400 shadow-sm' : 'border-border text-foreground/70 hover:bg-secondary/60'}`}>
+                    <Star className={`w-3.5 h-3.5 flex-shrink-0 ${vendorDrawerPanel === 'ratings' ? 'text-amber-500' : 'text-muted-foreground'}`} />
+                    <span className="truncate">التقييمات</span>
+                    <span className="text-[9px] bg-secondary/80 px-1.5 py-0.5 rounded-full flex-shrink-0">{(vendorRatings[vendorDetail.id] ?? []).length}</span>
                   </button>
                   <button type="button"
                     onClick={() => setVendorDrawerPanel(p => p === 'reports' ? 'edit' : 'reports')}
-                    className={`flex items-center justify-center gap-1.5 py-2.5 rounded-2xl border text-xs font-bold transition-all ${vendorDrawerPanel === 'reports' ? 'bg-red-500/10 border-red-400/60 text-red-700 dark:text-red-400 shadow-sm' : 'border-border text-foreground/70 hover:bg-secondary/60'}`}>
-                    <Flag className={`w-3.5 h-3.5 ${vendorDrawerPanel === 'reports' ? 'text-red-500' : 'text-muted-foreground'}`} />
-                    البلاغات
-                    <span className="text-[9px] bg-secondary/80 px-1.5 py-0.5 rounded-full">{(vendorReports[vendorDetail.id] ?? []).length}</span>
+                    className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-2xl border text-xs font-bold transition-all min-w-0 ${vendorDrawerPanel === 'reports' ? 'bg-red-500/10 border-red-400/60 text-red-700 dark:text-red-400 shadow-sm' : 'border-border text-foreground/70 hover:bg-secondary/60'}`}>
+                    <Flag className={`w-3.5 h-3.5 flex-shrink-0 ${vendorDrawerPanel === 'reports' ? 'text-red-500' : 'text-muted-foreground'}`} />
+                    <span className="truncate">البلاغات</span>
+                    <span className="text-[9px] bg-secondary/80 px-1.5 py-0.5 rounded-full flex-shrink-0">{(vendorReports[vendorDetail.id] ?? []).length}</span>
                   </button>
                 </div>
 
