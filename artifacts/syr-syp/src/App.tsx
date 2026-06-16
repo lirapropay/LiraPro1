@@ -988,7 +988,23 @@ function VendorAwareRedirect() {
 
         const res = await fetch('/api/vendor/profile', { headers, credentials: 'include' });
         if (!cancelled && res.ok) {
-          navigate('/app/vendor');
+          // If the vendor account is suspended, go to home — not back to /app/vendor.
+          // Sending suspended vendors to /app/vendor creates an infinite redirect loop
+          // because the dashboard immediately redirects them away once they've seen the notice.
+          const profile = await res.json() as { isActive?: boolean; id?: number | string };
+          const suspendKey = profile?.id ? `syp-vendor-suspended-${profile.id}` : null;
+          const alreadySeenSuspension = suspendKey
+            ? (() => { try { return !!localStorage.getItem(suspendKey); } catch { return false; } })()
+            : false;
+
+          if (!cancelled) {
+            if (profile?.isActive === false && alreadySeenSuspension) {
+              // Suspension notice already shown — stay on home, don't loop back to vendor
+              navigate('/app/home');
+            } else {
+              navigate('/app/vendor');
+            }
+          }
           setChecked(true);
           return;
         }

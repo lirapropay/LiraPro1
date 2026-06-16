@@ -526,7 +526,9 @@ export default function VendorDashboard() {
     if (!profile.isActive) {
       try {
         if (localStorage.getItem(key)) {
-          navigate('/');
+          // Navigate to /app/home (not /) to avoid triggering VendorAwareRedirect
+          // which would loop them back to /app/vendor again.
+          navigate('/app/home');
         } else {
           localStorage.setItem(key, '1');
         }
