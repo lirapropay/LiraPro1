@@ -11,6 +11,24 @@ import { emitNotification, broadcastSSE } from "../services/notificationService.
 
 const __vendorsDir = dirname(fileURLToPath(import.meta.url));
 const USER_NOTIF_FILE = join(__vendorsDir, "../user-notifications.json");
+const VENDOR_RESTRICT_FILE = join(__vendorsDir, "../vendor-restrictions.json");
+
+interface VendorRestriction {
+  isRestricted: boolean;
+  restrictedUntil: string | null;
+  reason: string;
+}
+
+function readVendorRestrictions(): Record<string, VendorRestriction> {
+  try {
+    if (!existsSync(VENDOR_RESTRICT_FILE)) return {};
+    return JSON.parse(readFileSync(VENDOR_RESTRICT_FILE, "utf-8")) as Record<string, VendorRestriction>;
+  } catch { return {}; }
+}
+
+function saveVendorRestrictions(data: Record<string, VendorRestriction>): void {
+  try { writeFileSync(VENDOR_RESTRICT_FILE, JSON.stringify(data, null, 2), "utf-8"); } catch {}
+}
 
 function readUserNotifs(): Record<string, unknown[]> {
   try {
@@ -248,6 +266,17 @@ router.patch("/admin/vendors/:id", async (req, res): Promise<void> => {
         };
         all[linkedUserId] = [localEntry, ...all[linkedUserId]].slice(0, 30);
         saveUserNotifs(all);
+        // Send push notification + SSE — non-blocking
+        void emitNotification({
+          title: notifyTitle,
+          body: notifyBodyText,
+          type: notifyType as "success" | "warning" | "info" | "error",
+          icon: "store",
+          recipientType: "user",
+          targetUserId: linkedUserId,
+          actionUrl: "/app/vendor",
+          category: "vendors",
+        }).catch(() => {});
         // Also try Supabase (non-blocking)
         void (async () => {
           try {
@@ -767,6 +796,40 @@ router.patch("/admin/app-settings", async (req, res): Promise<void> => {
 });
 
 // GET /api/user/deletion-request — authenticated user checks their own deletion request status
+// ── Vendor restriction endpoints ──────────────────────────────────────────────
+
+router.get("/admin/vendors/:supabaseId/vendor-restriction-status", async (req, res): Promise<void> => {
+  if (!verifyAdmin(req, res)) return;
+  const restrictions = readVendorRestrictions();
+  const r = restrictions[req.params.supabaseId] ?? null;
+  if (!r) { res.json(null); return; }
+  const isActive = r.isRestricted && (!r.restrictedUntil || new Date(r.restrictedUntil) > new Date());
+  res.json({ ...r, isRestricted: isActive });
+});
+
+router.post("/admin/vendors/:supabaseId/vendor-restrict", async (req, res): Promise<void> => {
+  if (!verifyAdmin(req, res)) return;
+  const { days, reason = "" } = req.body as { days?: number; reason?: string };
+  const { supabaseId } = req.params;
+  const restrictedUntil = days && days > 0
+    ? new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString()
+    : null;
+  const restrictions = readVendorRestrictions();
+  restrictions[supabaseId] = { isRestricted: true, restrictedUntil, reason };
+  saveVendorRestrictions(restrictions);
+  req.log.info({ supabaseId, days, reason }, "vendor_restricted");
+  res.json({ ok: true, restrictedUntil, reason });
+});
+
+router.delete("/admin/vendors/:supabaseId/vendor-restrict", async (req, res): Promise<void> => {
+  if (!verifyAdmin(req, res)) return;
+  const restrictions = readVendorRestrictions();
+  delete restrictions[req.params.supabaseId];
+  saveVendorRestrictions(restrictions);
+  req.log.info({ supabaseId: req.params.supabaseId }, "vendor_unrestricted");
+  res.json({ ok: true });
+});
+
 router.get("/user/deletion-request", requireSupabaseAuth, async (req, res): Promise<void> => {
   const userId = req.supabaseUserId!;
   try {

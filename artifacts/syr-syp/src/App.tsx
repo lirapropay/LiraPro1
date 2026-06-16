@@ -4,7 +4,7 @@ import { QueryClientProvider, QueryClient, useQuery, useQueryClient } from "@tan
 import { Toaster } from "@/components/ui/sonner";
 import { toast } from 'sonner';
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Moon, Sun, Menu, User, ArrowLeftRight, Home as HomeIcon, Gem, Coins, Settings, Shield, Info, LogOut, BarChart2, Bell, Wallet, Bitcoin, RefreshCw, CreditCard, Building2, Landmark, Store, ShieldX, Clock, Trash2, HelpCircle, MessageSquare } from 'lucide-react';
+import { Moon, Sun, Menu, User, ArrowLeftRight, Home as HomeIcon, Gem, Coins, Settings, Shield, Info, LogOut, BarChart2, Bell, Wallet, Bitcoin, RefreshCw, CreditCard, Building2, Landmark, Store, ShieldX, Clock, Trash2, HelpCircle, MessageSquare, Timer } from 'lucide-react';
 import { LandingSimCard } from '@/components/landing-sim-card';
 import { useTheme } from "next-themes";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
@@ -213,7 +213,7 @@ function useVendorInfo() {
       const token = await getToken();
       if (!token) {
         localStorage.removeItem('syp-vendor-biz');
-        return { isVendor: false, businessName: '' };
+        return { isVendor: false as const, businessName: '', isVendorActive: true, isVendorRestricted: false, restrictedUntil: null as string | null };
       }
       try {
         const res = await fetch('/api/vendor/profile', {
@@ -221,11 +221,11 @@ function useVendorInfo() {
           credentials: 'include',
         });
         if (res.ok) {
-          const data = await res.json() as { businessName: string; isActive?: boolean };
+          const data = await res.json() as { businessName: string; isActive?: boolean; isRestricted?: boolean; restrictedUntil?: string | null };
           const biz = data.businessName ?? '';
           localStorage.setItem('syp-vendor-biz', biz);
           localStorage.setItem('syp-vendor-active', String(data.isActive !== false));
-          return { isVendor: true, businessName: biz, isVendorActive: data.isActive !== false };
+          return { isVendor: true as const, businessName: biz, isVendorActive: data.isActive !== false, isVendorRestricted: data.isRestricted ?? false, restrictedUntil: data.restrictedUntil ?? null };
         } else {
           // On 403 (role not vendor yet) or 404 (profile not found), try email-based linking
           // This handles vendors approved without a pre-linked user_id
@@ -236,27 +236,27 @@ function useVendorInfo() {
               credentials: 'include',
             });
             if (linkRes.ok) {
-              const linked = await linkRes.json() as { businessName?: string; isActive?: boolean };
+              const linked = await linkRes.json() as { businessName?: string; isActive?: boolean; isRestricted?: boolean; restrictedUntil?: string | null };
               const biz = linked.businessName ?? '';
               localStorage.setItem('syp-vendor-biz', biz);
               localStorage.setItem('syp-vendor-active', String(linked.isActive !== false));
-              return { isVendor: true, businessName: biz, isVendorActive: linked.isActive !== false };
+              return { isVendor: true as const, businessName: biz, isVendorActive: linked.isActive !== false, isVendorRestricted: linked.isRestricted ?? false, restrictedUntil: linked.restrictedUntil ?? null };
             }
           } catch { /* link failed */ }
           localStorage.removeItem('syp-vendor-biz');
-          return { isVendor: false, businessName: '' };
+          return { isVendor: false as const, businessName: '', isVendorActive: true, isVendorRestricted: false, restrictedUntil: null as string | null };
         }
       } catch {
         // Network error / server unreachable — never restore from localStorage here.
         // If vendor was deleted while the server was down, localStorage would be stale.
         // React Query's placeholderData keeps the previous UI state during transient restarts.
-        return { isVendor: false, businessName: '' };
+        return { isVendor: false as const, businessName: '', isVendorActive: true, isVendorRestricted: false, restrictedUntil: null as string | null };
       }
     },
     enabled: !!isSignedIn,
     refetchInterval: 3_000,
     refetchOnWindowFocus: true,
-    placeholderData: (prev: { isVendor: boolean; businessName: string; isVendorActive?: boolean } | undefined) => prev,
+    placeholderData: (prev) => prev,
   });
 
   useEffect(() => {
@@ -279,8 +279,10 @@ function useVendorInfo() {
   const isVendorActive = isSignedIn
     ? (vendorData?.isVendorActive ?? (localStorage.getItem('syp-vendor-active') !== 'false'))
     : true;
+  const isVendorRestricted = isSignedIn ? (vendorData?.isVendorRestricted ?? false) : false;
+  const restrictedUntil = isSignedIn ? (vendorData?.restrictedUntil ?? null) : null;
 
-  return { isVendor, businessName, isVendorActive };
+  return { isVendor, businessName, isVendorActive, isVendorRestricted, restrictedUntil };
 }
 
 function getUnreadAdminMsgCount(userId: string): number {
@@ -300,7 +302,7 @@ function Header() {
   const [location, navigate] = useLocation();
   const strippedLoc = stripBase(location);
   const { isSignedIn, user } = useUser();
-  const { isVendor, businessName, isVendorActive } = useVendorInfo();
+  const { isVendor, businessName, isVendorActive, isVendorRestricted, restrictedUntil } = useVendorInfo();
   const [showSuspendedModal, setShowSuspendedModal] = useState(false);
   const [hasPendingVendorApp, setHasPendingVendorApp] = useState(
     () => !!localStorage.getItem('syp-vendor-app-submitted')
@@ -397,11 +399,25 @@ function Header() {
                 <span>الأسواق والاقتصاد</span>
                 <span className="mr-auto text-[10px] font-bold text-amber-500 bg-amber-50 dark:bg-amber-900/30 px-1.5 py-0.5 rounded-full">قريباً</span>
               </div>
-              {isVendor && isVendorActive && (
+              {isVendor && isVendorActive && !isVendorRestricted && (
                 <DropdownMenuItem className={menuItemClass('/app/vendor')} onClick={() => navigate('/app/vendor')}>
                   <Store className="w-4 h-4 flex-shrink-0" />
                   <span className="whitespace-normal leading-tight flex-1">لوحة تحكم / {businessName}</span>
                   {isActivePath('/app/vendor') && <span className="w-1.5 h-1.5 rounded-full bg-[#D20073] flex-shrink-0" />}
+                </DropdownMenuItem>
+              )}
+              {isVendor && isVendorActive && isVendorRestricted && (
+                <DropdownMenuItem className="focus:bg-amber-50 dark:focus:bg-amber-900/20" onClick={() => navigate('/app/vendor')}>
+                  <Timer className="w-4 h-4 flex-shrink-0 text-amber-500" />
+                  <span className="whitespace-normal leading-tight flex-1 text-amber-600 dark:text-amber-400 font-bold text-xs">
+                    تم تقييد حساب النشاط الخاص بك مؤقتاً
+                    {restrictedUntil && (
+                      <span className="block text-[10px] font-normal text-amber-500/80 mt-0.5">
+                        حتى {new Date(restrictedUntil).toLocaleDateString('ar-SY')}
+                      </span>
+                    )}
+                  </span>
+                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse flex-shrink-0" />
                 </DropdownMenuItem>
               )}
               {isVendor && !isVendorActive && (

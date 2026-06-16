@@ -426,6 +426,19 @@ export const RainbowBadge = React.memo(function RainbowBadge({ size = 20, showGl
             <feComposite in="c" in2="b" operator="in" result="glow" />
             <feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>
           </filter>
+          <clipPath id={`rbSealClip${uid}`}>
+            <path d={seal} />
+          </clipPath>
+          <linearGradient id={`rbSwipe${uid}`} gradientUnits="userSpaceOnUse" x1="-100" y1="50" x2="200" y2="50">
+            <stop offset="0%"   stopColor="#FF4D4D" />
+            <stop offset="16%"  stopColor="#FF9500" />
+            <stop offset="33%"  stopColor="#FFD700" />
+            <stop offset="50%"  stopColor="#00CC55" />
+            <stop offset="66%"  stopColor="#0088FF" />
+            <stop offset="83%"  stopColor="#FF44CC" />
+            <stop offset="100%" stopColor="#FF4D4D" />
+            <animateTransform attributeName="gradientTransform" type="translate" from="100 0" to="-100 0" dur="4s" repeatCount="indefinite" />
+          </linearGradient>
         </defs>
 
         {showGlow && (
@@ -461,6 +474,8 @@ export const RainbowBadge = React.memo(function RainbowBadge({ size = 20, showGl
           animate={{ scale: [1, 1.05, 1] }}
           transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
           style={{ transformOrigin: `${cx}px ${cy}px` }} />
+
+        <rect x={8} y={8} width={84} height={84} fill={`url(#rbSwipe${uid})`} clipPath={`url(#rbSealClip${uid})`} />
 
         <circle cx={cx} cy={cy} r={23} fill="#0D0500" />
 

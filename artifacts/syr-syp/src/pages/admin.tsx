@@ -1738,6 +1738,19 @@ export default function AdminPage() {
     enabled: !!vendorDetail?.supabaseId && !!token,
     staleTime: 0,
   });
+  const { data: vendorRestriction, refetch: refetchVendorRestriction } = useQuery({
+    queryKey: ['vendor-restriction-status', vendorDetailEdit?.supabaseId, token],
+    queryFn: async () => {
+      if (!vendorDetailEdit?.supabaseId || !token) return null;
+      const res = await fetch(`/api/admin/vendors/${vendorDetailEdit.supabaseId}/vendor-restriction-status`, {
+        headers: { 'X-Admin-Token': token },
+      });
+      if (!res.ok) return null;
+      return res.json() as Promise<{ isRestricted: boolean; restrictedUntil: string | null; reason: string } | null>;
+    },
+    enabled: !!vendorDetailEdit?.supabaseId && !!token,
+    staleTime: 0,
+  });
 
   // Legendary glow vendors (localStorage)
   const [legendaryVendors, setLegendaryVendors] = useState<Set<number>>(() => {
@@ -7158,7 +7171,7 @@ export default function AdminPage() {
                           </div>
                           <div className="text-right">
                             <p className="text-xs font-black">معلومات الحساب</p>
-                            <p className="text-[9px] text-muted-foreground mt-0.5">{vUser?.walletId ? `${vUser.walletId.slice(0, 8)}…` : 'Super ID'}</p>
+                            <p className="text-[9px] text-muted-foreground mt-0.5">{vUser?.walletId ? `${vUser.walletId.slice(0, 8)}…` : 'Supabase ID'}</p>
                           </div>
                         </div>
                         <motion.div animate={{ rotate: vendorAccountInfoOpen ? 180 : 0 }} transition={{ duration: 0.2 }}>
@@ -7168,7 +7181,7 @@ export default function AdminPage() {
                       {vendorAccountInfoOpen && (
                         <div className="border-t border-border/50 bg-primary/5 p-3 flex flex-col gap-1.5 rounded-b-2xl">
                           <div className="flex items-start justify-between gap-2 pb-1.5 border-b border-border/40">
-                            <span className="text-[10px] text-muted-foreground">Super ID</span>
+                            <span className="text-[10px] text-muted-foreground">Supabase ID</span>
                             <span className="text-[9px] font-mono font-bold text-primary break-all text-right" dir="ltr">{vUser?.walletId ?? vendorDetail.supabaseId ?? '—'}</span>
                           </div>
                           <Row label="اسم النشاط" value={vendorDetail.businessName} />
@@ -7419,6 +7432,28 @@ export default function AdminPage() {
                   </button>
                   {vendorRestrictOpen && (
                     <div className="flex flex-col gap-2 p-3 border-t border-amber-200 dark:border-amber-900/40 rounded-b-2xl">
+                      {vendorRestriction?.isRestricted && (
+                        <div className="rounded-xl bg-amber-100 dark:bg-amber-900/30 px-3 py-2.5 flex flex-col gap-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-black text-amber-700 dark:text-amber-400">الحساب مقيّد حالياً</span>
+                            <span className="text-[9px] text-amber-600/70">
+                              {vendorRestriction.restrictedUntil ? `حتى ${new Date(vendorRestriction.restrictedUntil).toLocaleDateString('ar-SY')}` : 'دائم'}
+                            </span>
+                          </div>
+                          {vendorRestriction.reason && <p className="text-[10px] text-amber-600 dark:text-amber-400">{vendorRestriction.reason}</p>}
+                          <button type="button"
+                            onClick={async () => {
+                              await fetch(`/api/admin/vendors/${vendorDetailEdit?.supabaseId}/vendor-restrict`, {
+                                method: 'DELETE',
+                                headers: { 'X-Admin-Token': token ?? '' },
+                              }).catch(() => {});
+                              void refetchVendorRestriction();
+                            }}
+                            className="h-8 rounded-xl bg-green-500 text-white text-xs font-black flex items-center justify-center gap-1.5 mt-0.5">
+                            <CheckCircle2 className="w-3.5 h-3.5" /> رفع التقييد الآن
+                          </button>
+                        </div>
+                      )}
                       <input type="number" min="1" max="365" placeholder="عدد الأيام"
                         value={vendorRestrictDays}
                         onChange={e => setVendorRestrictDays(e.target.value)}
@@ -7433,16 +7468,17 @@ export default function AdminPage() {
                         onClick={async () => {
                           const walletId = users.find(u => u.supabaseId === vendorDetailEdit?.supabaseId)?.walletId;
                           const days = parseInt(vendorRestrictDays);
-                          if (walletId && days > 0) {
-                            await fetch(`/api/admin/users/${walletId}/restrict`, {
+                          if (vendorDetailEdit?.supabaseId && days > 0) {
+                            await fetch(`/api/admin/vendors/${vendorDetailEdit.supabaseId}/vendor-restrict`, {
                               method: 'POST',
                               headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token ?? '' },
                               body: JSON.stringify({ reason: vendorRestrictMsg || `تقييد حساب ${vendorDetailEdit?.businessName}`, days }),
                             }).catch(() => {});
                           }
+                          void refetchVendorRestriction();
                           setActionNotif({
                             visible: true, walletId, targetName: vendorDetailEdit?.businessName,
-                            title: `تم تقييد حسابك لمدة ${vendorRestrictDays} يوم`,
+                            title: `تم تقييد حسابك التجاري لمدة ${vendorRestrictDays} يوم`,
                             body: vendorRestrictMsg || `تم تقييد حساب ${vendorDetailEdit?.businessName} مؤقتاً لمدة ${vendorRestrictDays} يوماً من قِبَل إدارة المنصة.`,
                             type: 'warning', sender: (badgeAssignedSender || 'LiraPro') as 'LiraPro' | 'فريق LiraPro',
                             sending: false, msg: '',

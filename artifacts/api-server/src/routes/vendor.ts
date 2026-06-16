@@ -4,6 +4,23 @@ import { db, vendorProfilesTable, vendorPricesTable, usersTable } from "@workspa
 import { requireSupabaseAuth } from "../middlewares/requireSupabaseAuth.js";
 import { updateVendorPriceSchema } from "@workspace/db";
 import { supabaseAdmin } from "../lib/supabase-admin.js";
+import { readFileSync, existsSync } from "fs";
+import { join, dirname } from "path";
+import { fileURLToPath } from "url";
+
+const __vendorRouteDir = dirname(fileURLToPath(import.meta.url));
+const VENDOR_RESTRICT_FILE_V = join(__vendorRouteDir, "../vendor-restrictions.json");
+
+function getVendorRestriction(supabaseId: string): { isRestricted: boolean; restrictedUntil: string | null; reason: string } | null {
+  try {
+    if (!existsSync(VENDOR_RESTRICT_FILE_V)) return null;
+    const all = JSON.parse(readFileSync(VENDOR_RESTRICT_FILE_V, "utf-8")) as Record<string, { isRestricted: boolean; restrictedUntil: string | null; reason: string }>;
+    const r = all[supabaseId];
+    if (!r) return null;
+    const isActive = r.isRestricted && (!r.restrictedUntil || new Date(r.restrictedUntil) > new Date());
+    return { ...r, isRestricted: isActive };
+  } catch { return null; }
+}
 
 // Transform DB row → frontend-compatible shape (keeps legacy field names)
 function toFrontendPrice(p: typeof vendorPricesTable.$inferSelect) {
@@ -99,7 +116,14 @@ router.get("/vendor/profile", requireSupabaseAuth, requireVendor, async (req, re
           .where(eq(vendorProfilesTable.supabaseId, userId))
           .catch(() => {/* non-fatal */});
       }
-      res.json({ ...profile, isActive: supaIsActive });
+      const restriction1 = getVendorRestriction(userId);
+      res.json({
+        ...profile,
+        isActive: supaIsActive,
+        isRestricted: restriction1?.isRestricted ?? false,
+        restrictedUntil: restriction1?.restrictedUntil ?? null,
+        restrictReason: restriction1?.reason ?? "",
+      });
       return;
     }
 
@@ -112,6 +136,7 @@ router.get("/vendor/profile", requireSupabaseAuth, requireVendor, async (req, re
 
     if (vendor) {
       const v = vendor as Record<string, unknown>;
+      const restriction2 = getVendorRestriction(userId);
       res.json({
         id: v.id,
         supabaseId: userId,
@@ -130,6 +155,9 @@ router.get("/vendor/profile", requireSupabaseAuth, requireVendor, async (req, re
         isActive: v.is_active ?? true,
         isGolden: (v.is_golden ?? false) as boolean,
         logoUrl: v.logo_url ?? null,
+        isRestricted: restriction2?.isRestricted ?? false,
+        restrictedUntil: restriction2?.restrictedUntil ?? null,
+        restrictReason: restriction2?.reason ?? "",
       });
       return;
     }

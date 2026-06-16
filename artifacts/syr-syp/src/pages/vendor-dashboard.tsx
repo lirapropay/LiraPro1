@@ -5,7 +5,7 @@ import { Link, useLocation } from 'wouter';
 import {
   ChevronLeft, Plus, Edit3, Trash2, Eye, TrendingUp, Star, BarChart2,
   MapPin, Loader2, CheckCircle, X, AlertCircle, Package, RefreshCw,
-  Building2, Shield, ShieldOff, ChevronDown, DollarSign, Camera, MessageCircle
+  Building2, Shield, ShieldOff, ChevronDown, DollarSign, Camera, MessageCircle, Timer
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -56,6 +56,9 @@ interface VendorProfile {
   isActive: boolean;
   isGolden?: boolean;
   logoUrl?: string;
+  isRestricted?: boolean;
+  restrictedUntil?: string | null;
+  restrictReason?: string;
 }
 
 interface VendorPrice {
@@ -635,6 +638,63 @@ export default function VendorDashboard() {
       </Link>
     </div>
   );
+
+  if (profile && profile.isActive && profile.isRestricted) {
+    const handleSupportContactRestricted = () => {
+      try {
+        localStorage.setItem('syp-support-prefill', 'استفسار عن تقييد الحساب التجاري');
+        localStorage.setItem('syp-support-disable-ai', '1');
+      } catch { /**/ }
+      navigate('/app/support');
+    };
+    const untilDate = profile.restrictedUntil ? new Date(profile.restrictedUntil).toLocaleDateString('ar-SY') : null;
+
+    return (
+      <div className="flex flex-col min-h-screen bg-background" dir="rtl">
+        <div className="sticky top-14 z-40 bg-background/95 backdrop-blur-xl border-b border-border/60 px-4 py-3 flex items-center">
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <ChevronLeft className="w-5 h-5 rotate-180" />
+            <span className="text-sm font-medium">العودة للرئيسية</span>
+          </button>
+        </div>
+        <div className="flex flex-col items-center justify-center flex-1 gap-4 px-6 text-center">
+          <motion.div
+            animate={{ scale: [1, 1.05, 1] }}
+            transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
+            className="w-16 h-16 rounded-2xl flex items-center justify-center bg-amber-50 dark:bg-amber-900/20"
+          >
+            <Timer className="w-8 h-8 text-amber-500" />
+          </motion.div>
+          <h2 className="font-black text-lg text-amber-600 dark:text-amber-400">حسابك التجاري مقيّد مؤقتاً</h2>
+          <p className="text-muted-foreground text-sm leading-relaxed max-w-xs">
+            {profile.restrictReason
+              ? <>السبب: <span className="font-bold text-foreground">{profile.restrictReason}</span><br /></>
+              : null}
+            {untilDate
+              ? <>تم تقييد حسابك حتى تاريخ <span className="font-bold text-amber-600">{untilDate}</span>.<br /></>
+              : 'تم تقييد حسابك التجاري مؤقتاً من قِبَل الإدارة.'}
+            <span className="block mt-1">للاستفسار أو تقديم طلب استئناف، تواصل مع الدعم الفني.</span>
+          </p>
+          <div className="flex flex-col gap-2 w-full max-w-xs">
+            <Button
+              variant="outline"
+              onClick={handleSupportContactRestricted}
+              className="w-full font-bold gap-2 rounded-2xl border-amber-200 text-amber-600 hover:bg-amber-50"
+            >
+              <MessageCircle className="w-4 h-4" /> تواصل مع الدعم
+            </Button>
+            <Button variant="ghost" onClick={() => navigate('/')} className="w-full font-bold gap-2 rounded-2xl text-muted-foreground">
+              <ChevronLeft className="w-4 h-4 rotate-180" /> الصفحة الرئيسية
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (profile && !profile.isActive) {
     const suspendKey = `syp-vendor-suspended-${profile.id}`;
