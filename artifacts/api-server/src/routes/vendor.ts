@@ -83,7 +83,25 @@ router.get("/vendor/profile", requireSupabaseAuth, requireVendor, async (req, re
     const userId = req.supabaseUserId!;
 
     const [profile] = await db.select().from(vendorProfilesTable).where(eq(vendorProfilesTable.supabaseId, userId));
-    if (profile) { res.json(profile); return; }
+    if (profile) {
+      // Always verify ban status from Supabase — it is the authoritative source.
+      // Drizzle isActive can be stale if admin banned via panel without Drizzle syncing.
+      const { data: supaVendor } = await supabaseAdmin!
+        .from("vendors")
+        .select("is_active")
+        .eq("user_id", userId)
+        .maybeSingle();
+      const supaIsActive = supaVendor ? Boolean(supaVendor.is_active) : profile.isActive;
+      if (supaIsActive !== profile.isActive) {
+        // Sync Drizzle silently in the background
+        db.update(vendorProfilesTable)
+          .set({ isActive: supaIsActive })
+          .where(eq(vendorProfilesTable.supabaseId, userId))
+          .catch(() => {/* non-fatal */});
+      }
+      res.json({ ...profile, isActive: supaIsActive });
+      return;
+    }
 
     // Fallback: admin-created vendors stored in Supabase vendors table
     const { data: vendor } = await supabaseAdmin!

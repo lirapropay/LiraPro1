@@ -517,18 +517,23 @@ export default function VendorDashboard() {
   const notVendor = dashData?.notVendor ?? false;
 
   // Manage suspension flag:
-  // - First time suspended → mark as seen (no redirect)
-  // - Subsequent visits while still suspended → redirect to home
+  // - When suspended and first time → mark as seen, show notice
+  // - When suspended and already seen → redirect to home
+  // - When re-activated → clear the flag so the notice shows again if banned in future
   useEffect(() => {
-    if (profile && !profile.isActive) {
-      const key = `syp-vendor-suspended-${profile.id}`;
-      if (localStorage.getItem(key)) {
-        // Already seen the notice before — redirect away
-        navigate('/');
-      } else {
-        // First time seeing it — record that it was shown
-        localStorage.setItem(key, '1');
-      }
+    if (!profile) return;
+    const key = `syp-vendor-suspended-${profile.id}`;
+    if (!profile.isActive) {
+      try {
+        if (localStorage.getItem(key)) {
+          navigate('/');
+        } else {
+          localStorage.setItem(key, '1');
+        }
+      } catch { /**/ }
+    } else {
+      // Account is active — clear any stale suspension flag
+      try { localStorage.removeItem(key); } catch { /**/ }
     }
   }, [profile?.isActive, profile?.id, navigate]);
 
@@ -631,16 +636,33 @@ export default function VendorDashboard() {
 
   if (profile && !profile.isActive) {
     const suspendKey = `syp-vendor-suspended-${profile.id}`;
-    if (localStorage.getItem(suspendKey)) {
-      // Already seen the notice — return null while useEffect redirects to home
-      return null;
+    let alreadySeen = false;
+    try { alreadySeen = !!localStorage.getItem(suspendKey); } catch { /**/ }
+
+    if (alreadySeen) {
+      // useEffect will redirect — show a brief redirecting state rather than blank
+      return (
+        <div className="flex items-center justify-center min-h-screen bg-background">
+          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+        </div>
+      );
     }
+
+    const handleSupportContact = () => {
+      try {
+        localStorage.setItem('syp-support-prefill', 'فتح تذكرة دعم');
+        localStorage.setItem('syp-support-disable-ai', '1');
+      } catch { /**/ }
+      navigate('/app/support');
+    };
+
     // First time — show the notice (useEffect will record this visit)
     return (
       <div className="flex flex-col min-h-screen bg-background" dir="rtl">
         {/* Back arrow */}
         <div className="sticky top-14 z-40 bg-background/95 backdrop-blur-xl border-b border-border/60 px-4 py-3 flex items-center">
           <button
+            type="button"
             onClick={() => navigate('/')}
             className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
           >
@@ -658,11 +680,13 @@ export default function VendorDashboard() {
             للاستفسار أو تقديم طلب استئناف، تواصل مع الدعم الفني.
           </p>
           <div className="flex flex-col gap-2 w-full max-w-xs">
-            <Link href="/app/support">
-              <Button variant="outline" className="w-full font-bold gap-2 rounded-2xl border-red-200 text-red-600 hover:bg-red-50">
-                <MessageCircle className="w-4 h-4" /> تواصل مع الدعم
-              </Button>
-            </Link>
+            <Button
+              variant="outline"
+              onClick={handleSupportContact}
+              className="w-full font-bold gap-2 rounded-2xl border-red-200 text-red-600 hover:bg-red-50"
+            >
+              <MessageCircle className="w-4 h-4" /> تواصل مع الدعم
+            </Button>
             <Button variant="ghost" onClick={() => navigate('/')} className="w-full font-bold gap-2 rounded-2xl text-muted-foreground">
               <ChevronLeft className="w-4 h-4 rotate-180" /> الصفحة الرئيسية
             </Button>

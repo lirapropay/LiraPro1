@@ -419,7 +419,15 @@ export default function SupportPage() {
   });
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
-  const [botEnabled, setBotEnabled] = useState(true);
+  const [botEnabled, setBotEnabled] = useState(() => {
+    try {
+      if (localStorage.getItem('syp-support-disable-ai') === '1') {
+        localStorage.removeItem('syp-support-disable-ai');
+        return false;
+      }
+    } catch { /**/ }
+    return true;
+  });
   const [showAIBanner, setShowAIBanner] = useState(() => {
     try { return localStorage.getItem('syp-ai-banner-dismissed') !== 'true'; } catch { return true; }
   });
