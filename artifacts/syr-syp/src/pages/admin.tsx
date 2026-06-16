@@ -218,6 +218,8 @@ interface AutoNotifTemplates {
   supportReply: NotifTemplate;
   vendorBanned: NotifTemplate;
   vendorActivated: NotifTemplate;
+  vendorRestrict: NotifTemplate;
+  vendorUnrestrict: NotifTemplate;
 }
 
 const DEFAULT_NOTIF_TEMPLATES: NotifTemplates = {
@@ -288,6 +290,14 @@ const DEFAULT_AUTO_TEMPLATES: AutoNotifTemplates = {
   vendorActivated: {
     title: 'تم تفعيل حسابك التجاري ✓',
     body: 'أهلاً! تم إعادة تفعيل حساب {businessName} على منصة LiraPro. يمكنك الآن رفع أسعارك ومزاولة نشاطك التجاري بشكل طبيعي.',
+  },
+  vendorRestrict: {
+    title: 'تم تقييد حسابك التجاري لمدة {days} يوم',
+    body: 'تم تقييد حساب {businessName} على منصة LiraPro مؤقتاً لمدة {days} يوماً. {reason}للاستفسار تواصل مع فريق الدعم.',
+  },
+  vendorUnrestrict: {
+    title: 'تم رفع التقييد عن حسابك التجاري ✓',
+    body: 'تم رفع التقييد عن حساب {businessName} على منصة LiraPro. يمكنك الآن مزاولة نشاطك التجاري بشكل طبيعي.',
   },
 };
 
@@ -1452,7 +1462,7 @@ interface VendorProfileAdmin {
   id: number; supabaseId: string; businessName: string; fullName: string;
   email: string; phone: string; governorate: string; city: string;
   address?: string; category: string; trustScore: number; isActive: boolean;
-  isGolden?: boolean; logoUrl?: string; createdAt: string;
+  isGolden?: boolean; isRestricted?: boolean; logoUrl?: string; createdAt: string;
 }
 interface VendorApplication {
   id: string; businessName: string; fullName: string; email: string;
@@ -1529,6 +1539,7 @@ async function adminFetchVendors(token: string): Promise<VendorProfileAdmin[]> {
       trustScore: ((v.trust_score ?? v.trustScore ?? 5) as number) * (typeof v.trust_score === 'number' && v.trust_score <= 10 ? 10 : 1),
       isActive: (v.is_active ?? v.isActive ?? true) as boolean,
       isGolden: (v.is_golden ?? v.isGolden ?? false) as boolean,
+      isRestricted: (v.isRestricted ?? false) as boolean,
       logoUrl: (v.logo_url ?? v.logoUrl) as string | undefined,
       createdAt: (v.created_at ?? v.createdAt) as string,
     }));
@@ -1865,6 +1876,21 @@ export default function AdminPage() {
   const [rejectingApp, setRejectingApp] = useState<VendorApplication | null>(null);
   const [rejectSaving, setRejectSaving] = useState(false);
   const [rejectMsg, setRejectMsg] = useState('');
+
+  // Bulk selection state
+  const [selectedApps, setSelectedApps] = useState<Set<string>>(new Set());
+  const [selectedDeletionReqs, setSelectedDeletionReqs] = useState<Set<string>>(new Set());
+  const [selectedPermUsers, setSelectedPermUsers] = useState<Set<string>>(new Set());
+  const [bulkDeletingApps, setBulkDeletingApps] = useState(false);
+  const [bulkDeletingReqs, setBulkDeletingReqs] = useState(false);
+  const [bulkDeletingPermUsers, setBulkDeletingPermUsers] = useState(false);
+
+  // Admin toast feedback
+  const [adminToast, setAdminToast] = useState<{ text: string; ok: boolean } | null>(null);
+  const showAdminToast = useCallback((text: string, ok = true) => {
+    setAdminToast({ text, ok });
+    setTimeout(() => setAdminToast(null), 3000);
+  }, []);
 
   // Karat gold overrides (derived from metalRatesRaw)
   const karatOverrides = useMemo(() => {
@@ -2377,7 +2403,7 @@ export default function AdminPage() {
     const days = parseInt(restrictDays);
     if (!days || days < 1) return;
     try {
-      await fetch(`/api/admin/users/${walletId}/restrict`, {
+      const res = await fetch(`/api/admin/users/${walletId}/restrict`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token ?? '' },
         body: JSON.stringify({ reason: restrictReason || 'تم التقييد من قبل المدير', days }),
@@ -2386,18 +2412,22 @@ export default function AdminPage() {
       setRestrictDays('');
       setRestrictingUser(null);
       await queryClient.invalidateQueries({ queryKey: ['admin-users', token] });
-    } catch {}
+      if (res.ok) showAdminToast(`تم تقييد ${u?.fullName || u?.businessName || walletId} لمدة ${days} يوم`);
+      else showAdminToast('فشل تطبيق التقييد', false);
+    } catch { showAdminToast('خطأ في الاتصال', false); }
   };
 
   const handleUnrestrictUser = async (walletId: string) => {
     const u = users.find(u => u.walletId === walletId);
     try {
-      await fetch(`/api/admin/users/${walletId}/unrestrict`, {
+      const res = await fetch(`/api/admin/users/${walletId}/unrestrict`, {
         method: 'POST',
         headers: { 'X-Admin-Token': token ?? '' },
       });
       await queryClient.invalidateQueries({ queryKey: ['admin-users', token] });
-    } catch {}
+      if (res.ok) showAdminToast(`تم رفع التقييد عن ${u?.fullName || u?.businessName || walletId}`);
+      else showAdminToast('فشل رفع التقييد', false);
+    } catch { showAdminToast('خطأ في الاتصال', false); }
   };
 
   const handleSoftDeleteUser = async (walletId: string) => {
@@ -2436,14 +2466,16 @@ export default function AdminPage() {
       confirmLabel: 'حذف نهائياً',
       onConfirm: async () => {
         try {
-          await fetch(`/api/admin/users/${walletId}`, {
+          const res = await fetch(`/api/admin/users/${walletId}`, {
             method: 'DELETE',
             headers: { 'X-Admin-Token': token ?? '' },
           });
           setExpandedUser(null);
           await queryClient.invalidateQueries({ queryKey: ['admin-users', token] });
           await queryClient.invalidateQueries({ queryKey: ['admin-stats', token] });
-        } catch {}
+          if (res.ok) showAdminToast(`تم حذف ${u?.fullName || u?.email || walletId} نهائياً`);
+          else showAdminToast('فشل حذف المستخدم', false);
+        } catch { showAdminToast('خطأ في الاتصال', false); }
       },
     });
   };
@@ -2999,8 +3031,29 @@ export default function AdminPage() {
     }
   };
 
+  const deleteError = async (errorId: string) => {
+    if (!token) return;
+    try {
+      const res = await fetch(`/api/admin/errors/${errorId}`, {
+        method: 'DELETE',
+        headers: { 'X-Admin-Token': token },
+      });
+      if (res.ok) {
+        queryClient.setQueryData<LoggedError[]>(['admin-errors', token], prev => prev?.filter(e => e.id !== errorId) ?? []);
+        showAdminToast('تم حذف الخطأ');
+      }
+    } catch {}
+  };
+
   return (
     <div className="min-h-screen bg-[#f1f5f9] dark:bg-background" dir="rtl">
+
+      {/* Admin toast feedback */}
+      {adminToast && (
+        <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-[9999] px-4 py-2.5 rounded-2xl shadow-xl text-sm font-bold transition-all ${adminToast.ok ? 'bg-green-600 text-white' : 'bg-red-600 text-white'}`}>
+          {adminToast.ok ? '✓ ' : '✕ '}{adminToast.text}
+        </div>
+      )}
 
       {/* ── Header ──────────────────────────────────────────────────────────── */}
       <header className="sticky top-0 z-50 shadow-md bg-gradient-to-l from-primary to-primary/70">
@@ -3105,11 +3158,15 @@ export default function AdminPage() {
               {/* Main stats 2x2 — clickable */}
               <div className="grid grid-cols-2 gap-3">
                 <StatCard label="إجمالي المستخدمين" value={stats?.totalUsers ?? '—'}
-                  icon={Users} color="#003C32" sub="اضغط لعرض المستخدمين"
+                  icon={Users} color="#0284c7" sub="اضغط لعرض المستخدمين"
                   onClick={() => setActiveTab('users')} />
-                <StatCard label="نشطون اليوم" value={stats?.activeUsers ?? '—'}
-                  icon={Activity} color="#0284c7" sub="اضغط للنظام"
-                  onClick={() => setActiveTab('system')} />
+                <StatCard label="متصل الان" value={(() => {
+                    const fiveMin = 5 * 60 * 1000;
+                    const count = users.filter(u => u.lastSeen && (Date.now() - new Date(u.lastSeen).getTime()) < fiveMin && !u.softDeleted && !u.permanentlyDeleted).length;
+                    return count > 0 ? `● ${count}` : '—';
+                  })()}
+                  icon={Activity} color="#16a34a" sub="نشط خلال آخر 5 دقائق"
+                  onClick={() => setActiveTab('users')} />
                 <StatCard label="زيارات اليوم" value={stats?.todayVisits ?? '—'}
                   icon={Globe} color="#D20073" sub={`إجمالي: ${stats?.totalVisits ?? '—'}`}
                   onClick={() => setActiveTab('system')} />
@@ -3386,20 +3443,72 @@ export default function AdminPage() {
                 </div>
               ) : (
                 <div className="flex flex-col gap-2">
-                  <p className="text-xs text-muted-foreground px-1">
-                    عرض {visibleUsers.length} من {users.length} مستخدم
-                  </p>
+                  <div className="flex items-center gap-2 px-1">
+                    <p className="text-xs text-muted-foreground flex-1">
+                      عرض {visibleUsers.length} من {users.length} مستخدم
+                    </p>
+                    {userFilter === 'deleted' && deletedSubTab === 'permanent' && visibleUsers.length > 0 && (
+                      <>
+                        <button type="button"
+                          onClick={() => {
+                            const allIds = new Set(visibleUsers.map(u => u.walletId ?? u.supabaseId ?? '').filter(Boolean));
+                            const allSel = visibleUsers.every(u => selectedPermUsers.has(u.walletId ?? u.supabaseId ?? ''));
+                            setSelectedPermUsers(allSel ? new Set() : allIds);
+                          }}
+                          className={`flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-xl transition-colors border ${
+                            visibleUsers.every(u => selectedPermUsers.has(u.walletId ?? u.supabaseId ?? ''))
+                              ? 'bg-primary text-white border-primary' : 'bg-secondary border-border'}`}>
+                          {visibleUsers.every(u => selectedPermUsers.has(u.walletId ?? u.supabaseId ?? '')) ? 'إلغاء الكل' : `تحديد الكل`}
+                        </button>
+                        {selectedPermUsers.size > 0 && (
+                          <button type="button"
+                            disabled={bulkDeletingPermUsers}
+                            onClick={() => openConfirm({
+                              title: 'حذف المستخدمين المحددين نهائياً',
+                              body: `هل أنت متأكد من الحذف النهائي لـ ${selectedPermUsers.size} مستخدم؟ لا يمكن التراجع.`,
+                              destructive: true,
+                              confirmLabel: 'حذف نهائياً',
+                              onConfirm: async () => {
+                                setBulkDeletingPermUsers(true);
+                                await Promise.all([...selectedPermUsers].map(walletId =>
+                                  fetch(`/api/admin/users/${walletId}`, {
+                                    method: 'DELETE',
+                                    headers: { 'X-Admin-Token': token ?? '' },
+                                  }).catch(() => {})
+                                ));
+                                setSelectedPermUsers(new Set());
+                                setBulkDeletingPermUsers(false);
+                                await queryClient.invalidateQueries({ queryKey: ['admin-users', token] });
+                                showAdminToast('تم الحذف النهائي للمستخدمين المحددين');
+                              },
+                            })}
+                            className="flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-xl bg-red-600 text-white disabled:opacity-50">
+                            <Trash2 className="w-3 h-3" /> حذف ({selectedPermUsers.size})
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
                   {visibleUsers.map(u => {
                     const isExpanded = expandedUser === u.id;
                     const isProvider = u.accountType === 'provider';
                     // isVendorRecord: user has a vendor account (vendors table) — drives label/avatar.
                     // Separate from isProvider (badge) — a vendor can exist without golden badge.
                     const isVendorRecord = u.isVendor ?? isProvider;
+                    const permKey = u.walletId ?? u.supabaseId ?? '';
+                    const isPermSelected = userFilter === 'deleted' && deletedSubTab === 'permanent' && permKey && selectedPermUsers.has(permKey);
                     return (
-                      <Card key={u.id} className={`border-border shadow-sm overflow-hidden ${u.softDeleted || u.permanentlyDeleted ? 'opacity-75' : ''}`}>
+                      <Card key={u.id} className={`border-border shadow-sm overflow-hidden ${u.softDeleted || u.permanentlyDeleted ? 'opacity-75' : ''} ${isPermSelected ? 'ring-2 ring-primary/50' : ''}`}>
                         {/* Collapsed header */}
                         <button type="button" className="w-full p-3 flex items-center gap-3 text-right"
                           onClick={() => setExpandedUser(isExpanded ? null : u.id)}>
+                          {userFilter === 'deleted' && deletedSubTab === 'permanent' && permKey && (
+                            <div className="flex-shrink-0" onClick={e => { e.stopPropagation(); setSelectedPermUsers(prev => { const s = new Set(prev); isPermSelected ? s.delete(permKey) : s.add(permKey); return s; }); }}>
+                              <div className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-colors ${isPermSelected ? 'bg-primary border-primary' : 'border-border hover:border-primary'}`}>
+                                {isPermSelected && <CheckCircle2 className="w-2.5 h-2.5 text-white" />}
+                              </div>
+                            </div>
+                          )}
                           <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 font-black text-base overflow-hidden"
                             style={{
                               background: u.permanentlyDeleted ? '#ef444420' : u.softDeleted ? '#6b728020' : isVendorRecord ? '#D2007320' : '#003C3220',
@@ -4405,12 +4514,58 @@ export default function AdminPage() {
                         حذف جميع طلبات المجهولين ({deletionRequests.filter(r => !r.fullName).length})
                       </button>
                     )}
+                    {/* Pending bulk-select toolbar */}
+                    {(() => {
+                      const pendingIds = deletionRequests.filter(r => r.status === 'pending').map(r => r.id);
+                      const allSelDel = pendingIds.length > 0 && pendingIds.every(id => selectedDeletionReqs.has(id));
+                      return pendingIds.length > 0 ? (
+                        <div className="flex items-center gap-2 px-1">
+                          <button type="button"
+                            onClick={() => setSelectedDeletionReqs(allSelDel ? new Set() : new Set(pendingIds))}
+                            className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl transition-colors border ${allSelDel ? 'bg-primary text-white border-primary' : 'bg-secondary border-border'}`}>
+                            {allSelDel ? 'إلغاء الكل' : `تحديد الكل (${pendingIds.length})`}
+                          </button>
+                          {selectedDeletionReqs.size > 0 && (
+                            <button type="button"
+                              disabled={bulkDeletingReqs}
+                              onClick={() => openConfirm({
+                                title: 'حذف الطلبات المحددة',
+                                body: `حذف ${selectedDeletionReqs.size} طلب معلّق نهائياً؟`,
+                                destructive: true,
+                                confirmLabel: 'حذف',
+                                onConfirm: async () => {
+                                  setBulkDeletingReqs(true);
+                                  await Promise.all([...selectedDeletionReqs].map(id =>
+                                    fetch(`/api/admin/deletion-requests/${id}`, {
+                                      method: 'DELETE',
+                                      headers: { 'X-Admin-Token': token ?? '' },
+                                    }).catch(() => {})
+                                  ));
+                                  queryClient.setQueryData<DeletionRequest[]>(['admin-deletion-reqs', token], prev =>
+                                    prev?.filter(r => !selectedDeletionReqs.has(r.id)) ?? []);
+                                  setSelectedDeletionReqs(new Set());
+                                  setBulkDeletingReqs(false);
+                                  showAdminToast('تم حذف الطلبات المحددة');
+                                },
+                              })}
+                              className="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-red-600 text-white disabled:opacity-50">
+                              <Trash2 className="w-3.5 h-3.5" /> حذف المحدد ({selectedDeletionReqs.size})
+                            </button>
+                          )}
+                        </div>
+                      ) : null;
+                    })()}
                     {/* Pending first */}
                     {deletionRequests.filter(r => r.status === 'pending').map(req => (
-                      <Card key={req.id} className="border-red-200 dark:border-red-900/40 shadow-sm overflow-hidden">
+                      <Card key={req.id} className={`border-red-200 dark:border-red-900/40 shadow-sm overflow-hidden ${selectedDeletionReqs.has(req.id) ? 'ring-2 ring-primary/50' : ''}`}>
                         <div className="bg-red-50 dark:bg-red-900/10 p-3 flex flex-col gap-2">
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex items-center gap-2">
+                              <div className="flex-shrink-0" onClick={e => { e.stopPropagation(); setSelectedDeletionReqs(prev => { const s = new Set(prev); selectedDeletionReqs.has(req.id) ? s.delete(req.id) : s.add(req.id); return s; }); }}>
+                                <div className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-colors cursor-pointer ${selectedDeletionReqs.has(req.id) ? 'bg-primary border-primary' : 'border-red-300 hover:border-primary'}`}>
+                                  {selectedDeletionReqs.has(req.id) && <CheckCircle2 className="w-2.5 h-2.5 text-white" />}
+                                </div>
+                              </div>
                               <div className="w-8 h-8 rounded-xl bg-red-100 dark:bg-red-900/30 flex items-center justify-center flex-shrink-0">
                                 <XCircle className="w-4 h-4 text-red-500" />
                               </div>
@@ -4730,7 +4885,7 @@ export default function AdminPage() {
                             )}
                           </CardContent>
                           <CardFooter className="px-4 py-3 bg-slate-50 dark:bg-slate-900/40">
-                            <div className="flex flex-wrap gap-2 text-[11px] text-muted-foreground">
+                            <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground w-full">
                               <span>عدد الوقائع: {error.occurrences.length}</span>
                               <span>حدثت لأول مرة: {new Date(error.createdAt).toLocaleDateString('ar-SY', { month: 'short', day: 'numeric' })}</span>
                               {error.autoResolved && error.resolvedAt && (
@@ -4739,6 +4894,17 @@ export default function AdminPage() {
                                 </span>
                               )}
                               <span className="text-xs">{error.occurrences.length > 0 ? `آخر سياق: ${error.occurrences[0].context ?? 'غير متوفر'}` : ''}</span>
+                              <button type="button"
+                                onClick={() => openConfirm({
+                                  title: 'حذف الخطأ',
+                                  body: 'هل أنت متأكد من حذف هذا الخطأ من السجل؟',
+                                  destructive: true,
+                                  confirmLabel: 'حذف',
+                                  onConfirm: () => deleteError(error.id),
+                                })}
+                                className="mr-auto flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
+                                <Trash2 className="w-3 h-3" /> حذف
+                              </button>
                             </div>
                           </CardFooter>
                         </Card>
@@ -4906,7 +5072,9 @@ export default function AdminPage() {
                         <div className="border border-border rounded-xl overflow-hidden max-h-40 overflow-y-auto">
                           {filteredUsers.filter(u =>
                             (u.fullName ?? '').toLowerCase().includes(notifUserSearch.toLowerCase()) ||
-                            (u.walletId ?? '').toLowerCase().includes(notifUserSearch.toLowerCase())
+                            (u.walletId ?? '').toLowerCase().includes(notifUserSearch.toLowerCase()) ||
+                            (u.phone ?? '').toLowerCase().includes(notifUserSearch.toLowerCase()) ||
+                            (u.email ?? '').toLowerCase().includes(notifUserSearch.toLowerCase())
                           ).slice(0, 8).map(u => (
                             <button type="button" key={u.id} onClick={() => { setNotifSelectedWallet(u.walletId); setNotifSelectedName(u.fullName || u.businessName || u.walletId || ''); setNotifUserSearch(''); }}
                               className="w-full flex items-center gap-2 px-3 py-2 hover:bg-secondary text-right border-b border-border/40 last:border-0">
@@ -5582,6 +5750,22 @@ export default function AdminPage() {
                     icon: <CheckCircle2 className="w-3.5 h-3.5 text-green-500" />,
                     vars: ['{businessName}'],
                   },
+                  {
+                    key: 'vendorRestrict' as keyof AutoNotifTemplates,
+                    label: 'تقييد التاجر',
+                    desc: 'يُرسَل تلقائياً للتاجر عند تقييد حسابه التجاري مؤقتاً',
+                    color: 'text-amber-600 dark:text-amber-400',
+                    icon: <Timer className="w-3.5 h-3.5 text-amber-500" />,
+                    vars: ['{businessName}', '{days}', '{reason}'],
+                  },
+                  {
+                    key: 'vendorUnrestrict' as keyof AutoNotifTemplates,
+                    label: 'رفع تقييد التاجر',
+                    desc: 'يُرسَل تلقائياً للتاجر عند رفع التقييد عن حسابه التجاري',
+                    color: 'text-emerald-600 dark:text-emerald-400',
+                    icon: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />,
+                    vars: ['{businessName}'],
+                  },
                 ];
                 const saveAutoTemplates = async () => {
                   setAutoTemplatesSaving(true);
@@ -5948,11 +6132,13 @@ export default function AdminPage() {
                                   </div>
                                   <div className="flex items-center gap-1 flex-shrink-0">
                                     <span className={`text-[8px] px-1.5 py-[2px] rounded-full font-black ${
-                                      v.isActive
-                                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
-                                        : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+                                      v.isRestricted
+                                        ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
+                                        : v.isActive
+                                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
+                                          : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
                                     }`}>
-                                      {v.isActive ? '● نشط' : '● معطل'}
+                                      {v.isRestricted ? '● مقيد' : v.isActive ? '● نشط' : '● معطل'}
                                     </span>
                                   </div>
                                 </div>
@@ -6077,8 +6263,8 @@ export default function AdminPage() {
                                 <p className="font-bold text-sm truncate">{v.businessName}</p>
                                 <p className="text-[10px] text-muted-foreground">{v.fullName} · {v.governorate}</p>
                               </div>
-                              <span className={`text-[9px] px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${v.isActive ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400'}`}>
-                                {v.isActive ? 'نشط' : 'موقوف'}
+                              <span className={`text-[9px] px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${v.isRestricted ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400' : v.isActive ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400'}`}>
+                                {v.isRestricted ? 'مقيد' : v.isActive ? 'نشط' : 'موقوف'}
                               </span>
                             </div>
                           </CardContent>
@@ -6271,18 +6457,68 @@ export default function AdminPage() {
                 </div>
               ) : (
                 <div className="flex flex-col gap-3">
+                  {/* Bulk selection toolbar */}
+                  {(() => {
+                    const visibleIds = vendorApplications
+                      .filter(a => vendorAppFilter === 'all' || a.status === vendorAppFilter)
+                      .map(a => String(a.id));
+                    const allSelected = visibleIds.length > 0 && visibleIds.every(id => selectedApps.has(id));
+                    return (
+                      <div className="flex items-center gap-2 px-1">
+                        <button type="button"
+                          onClick={() => setSelectedApps(allSelected ? new Set() : new Set(visibleIds))}
+                          className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl transition-colors border ${allSelected ? 'bg-primary text-white border-primary' : 'bg-secondary border-border'}`}>
+                          {allSelected ? <CheckCircle2 className="w-3.5 h-3.5" /> : <></>}
+                          {allSelected ? 'إلغاء الكل' : `تحديد الكل (${visibleIds.length})`}
+                        </button>
+                        {selectedApps.size > 0 && (
+                          <button type="button"
+                            disabled={bulkDeletingApps}
+                            onClick={() => openConfirm({
+                              title: 'حذف الطلبات المحددة',
+                              body: `هل أنت متأكد من حذف ${selectedApps.size} طلب؟`,
+                              destructive: true,
+                              confirmLabel: 'حذف',
+                              onConfirm: async () => {
+                                setBulkDeletingApps(true);
+                                await Promise.all([...selectedApps].map(id =>
+                                  fetch(`/api/admin/vendor-applications/${id}`, {
+                                    method: 'DELETE',
+                                    headers: { 'X-Admin-Token': token ?? '' },
+                                  }).catch(() => {})
+                                ));
+                                setSelectedApps(new Set());
+                                setBulkDeletingApps(false);
+                                void queryClient.invalidateQueries({ queryKey: ['vendor-applications', token] });
+                                showAdminToast(`تم حذف الطلبات المحددة`);
+                              },
+                            })}
+                            className="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-red-600 text-white transition-colors disabled:opacity-50">
+                            <Trash2 className="w-3.5 h-3.5" />
+                            حذف المحدد ({selectedApps.size})
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })()}
                   {vendorApplications
                     .filter(a => vendorAppFilter === 'all' || a.status === vendorAppFilter)
                     .map(app => {
                       const appKey = String(app.id);
                       const isAppExpanded = expandedAppId === appKey;
+                      const isAppSelected = selectedApps.has(appKey);
                       return (
-                        <Card key={app.id} className="border-none shadow-sm overflow-hidden">
+                        <Card key={app.id} className={`border-none shadow-sm overflow-hidden ${isAppSelected ? 'ring-2 ring-primary/50' : ''}`}>
                           {/* Clickable header */}
                           <button type="button"
                             className="w-full p-3 flex items-start gap-2 text-right hover:bg-secondary/20 transition-colors"
                             onClick={() => setExpandedAppId(isAppExpanded ? null : appKey)}
                           >
+                            <div className="flex-shrink-0 pt-0.5" onClick={e => { e.stopPropagation(); setSelectedApps(prev => { const s = new Set(prev); isAppSelected ? s.delete(appKey) : s.add(appKey); return s; }); }}>
+                              <div className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-colors ${isAppSelected ? 'bg-primary border-primary' : 'border-border hover:border-primary'}`}>
+                                {isAppSelected && <CheckCircle2 className="w-2.5 h-2.5 text-white" />}
+                              </div>
+                            </div>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
                                 <p className="font-bold text-sm truncate">{app.businessName}</p>
@@ -7443,11 +7679,22 @@ export default function AdminPage() {
                           {vendorRestriction.reason && <p className="text-[10px] text-amber-600 dark:text-amber-400">{vendorRestriction.reason}</p>}
                           <button type="button"
                             onClick={async () => {
-                              await fetch(`/api/admin/vendors/${vendorDetailEdit?.supabaseId}/vendor-restrict`, {
-                                method: 'DELETE',
-                                headers: { 'X-Admin-Token': token ?? '' },
-                              }).catch(() => {});
+                              const supabaseId = vendorDetailEdit?.supabaseId;
+                              if (supabaseId) {
+                                await fetch(`/api/admin/vendors/${supabaseId}/vendor-restrict`, {
+                                  method: 'DELETE',
+                                  headers: { 'X-Admin-Token': token ?? '' },
+                                }).catch(() => {});
+                                const tmpl = autoTemplatesDraft.vendorUnrestrict;
+                                const fillV = (s: string) => s.replace(/{businessName}/g, vendorDetailEdit?.businessName ?? '');
+                                await fetch('/api/notifications/user', {
+                                  method: 'POST',
+                                  headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token ?? '' },
+                                  body: JSON.stringify({ walletId: supabaseId, title: fillV(tmpl.title), body: fillV(tmpl.body), type: 'success' }),
+                                }).catch(() => {});
+                              }
                               void refetchVendorRestriction();
+                              showAdminToast(`تم رفع التقييد عن ${vendorDetailEdit?.businessName ?? ''}`);
                             }}
                             className="h-8 rounded-xl bg-green-500 text-white text-xs font-black flex items-center justify-center gap-1.5 mt-0.5">
                             <CheckCircle2 className="w-3.5 h-3.5" /> رفع التقييد الآن
@@ -7466,26 +7713,30 @@ export default function AdminPage() {
                       />
                       <button type="button"
                         onClick={async () => {
-                          const walletId = users.find(u => u.supabaseId === vendorDetailEdit?.supabaseId)?.walletId;
+                          const supabaseId = vendorDetailEdit?.supabaseId;
                           const days = parseInt(vendorRestrictDays);
-                          if (vendorDetailEdit?.supabaseId && days > 0) {
-                            await fetch(`/api/admin/vendors/${vendorDetailEdit.supabaseId}/vendor-restrict`, {
+                          if (supabaseId && days > 0) {
+                            await fetch(`/api/admin/vendors/${supabaseId}/vendor-restrict`, {
                               method: 'POST',
                               headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token ?? '' },
                               body: JSON.stringify({ reason: vendorRestrictMsg || `تقييد حساب ${vendorDetailEdit?.businessName}`, days }),
                             }).catch(() => {});
+                            const tmpl = autoTemplatesDraft.vendorRestrict;
+                            const fillV = (s: string) => s
+                              .replace(/{businessName}/g, vendorDetailEdit?.businessName ?? '')
+                              .replace(/{days}/g, vendorRestrictDays)
+                              .replace(/{reason}/g, vendorRestrictMsg ? `${vendorRestrictMsg}. ` : '');
+                            await fetch('/api/notifications/user', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token ?? '' },
+                              body: JSON.stringify({ walletId: supabaseId, title: fillV(tmpl.title), body: fillV(tmpl.body), type: 'warning' }),
+                            }).catch(() => {});
                           }
                           void refetchVendorRestriction();
-                          setActionNotif({
-                            visible: true, walletId, targetName: vendorDetailEdit?.businessName,
-                            title: `تم تقييد حسابك التجاري لمدة ${vendorRestrictDays} يوم`,
-                            body: vendorRestrictMsg || `تم تقييد حساب ${vendorDetailEdit?.businessName} مؤقتاً لمدة ${vendorRestrictDays} يوماً من قِبَل إدارة المنصة.`,
-                            type: 'warning', sender: (badgeAssignedSender || 'LiraPro') as 'LiraPro' | 'فريق LiraPro',
-                            sending: false, msg: '',
-                          });
                           setVendorRestrictDays('');
                           setVendorRestrictMsg('');
                           setVendorRestrictOpen(false);
+                          showAdminToast(`تم تقييد ${vendorDetailEdit?.businessName ?? ''} لمدة ${vendorRestrictDays} يوم`);
                         }}
                         disabled={!vendorRestrictDays}
                         className="h-9 rounded-xl bg-amber-500 text-white text-xs font-black disabled:opacity-40 flex items-center justify-center gap-1.5">

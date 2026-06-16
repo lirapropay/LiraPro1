@@ -62,7 +62,14 @@ router.get("/admin/vendors", async (req, res): Promise<void> => {
       .select("*, profiles(email, first_name, last_name, phone, governorate, city)")
       .order("created_at", { ascending: false });
     if (error) throw error;
-    res.json(data ?? []);
+    const restrictions = readVendorRestrictions();
+    const now = new Date();
+    const enriched = (data ?? []).map((v: Record<string, unknown>) => {
+      const r = restrictions[v.user_id as string];
+      const isRestricted = r?.isRestricted && (!r.restrictedUntil || new Date(r.restrictedUntil) > now);
+      return { ...v, isRestricted: !!isRestricted };
+    });
+    res.json(enriched);
   } catch {
     res.status(500).json({ error: "Failed to load vendors" });
   }

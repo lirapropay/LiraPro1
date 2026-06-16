@@ -204,4 +204,14 @@ router.patch("/admin/errors/:id", (req: Request, res: Response): void => {
   res.json({ success: true, error: errors[idx] });
 });
 
+router.delete("/admin/errors/:id", (req: Request, res: Response): void => {
+  if (!verifyAdmin(req, res)) return;
+  const errors = readErrors();
+  const idx = errors.findIndex(err => err.id === req.params.id);
+  if (idx === -1) { res.status(404).json({ error: "not_found" }); return; }
+  errors.splice(idx, 1);
+  saveErrors(errors);
+  res.json({ success: true });
+});
+
 export default router;

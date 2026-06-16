@@ -642,7 +642,7 @@ export default function VendorDashboard() {
   if (profile && profile.isActive && profile.isRestricted) {
     const handleSupportContactRestricted = () => {
       try {
-        localStorage.setItem('syp-support-prefill', 'استفسار عن تقييد الحساب التجاري');
+        localStorage.setItem('syp-support-prefill', 'فتح تذكرة دعم');
         localStorage.setItem('syp-support-disable-ai', '1');
       } catch { /**/ }
       navigate('/app/support');
@@ -651,16 +651,6 @@ export default function VendorDashboard() {
 
     return (
       <div className="flex flex-col min-h-screen bg-background" dir="rtl">
-        <div className="sticky top-14 z-40 bg-background/95 backdrop-blur-xl border-b border-border/60 px-4 py-3 flex items-center">
-          <button
-            type="button"
-            onClick={() => navigate('/')}
-            className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <ChevronLeft className="w-5 h-5 rotate-180" />
-            <span className="text-sm font-medium">العودة للرئيسية</span>
-          </button>
-        </div>
         <div className="flex flex-col items-center justify-center flex-1 gap-4 px-6 text-center">
           <motion.div
             animate={{ scale: [1, 1.05, 1] }}
@@ -686,9 +676,6 @@ export default function VendorDashboard() {
               className="w-full font-bold gap-2 rounded-2xl border-amber-200 text-amber-600 hover:bg-amber-50"
             >
               <MessageCircle className="w-4 h-4" /> تواصل مع الدعم
-            </Button>
-            <Button variant="ghost" onClick={() => navigate('/')} className="w-full font-bold gap-2 rounded-2xl text-muted-foreground">
-              <ChevronLeft className="w-4 h-4 rotate-180" /> الصفحة الرئيسية
             </Button>
           </div>
         </div>
@@ -721,17 +708,6 @@ export default function VendorDashboard() {
     // First time — show the notice (useEffect will record this visit)
     return (
       <div className="flex flex-col min-h-screen bg-background" dir="rtl">
-        {/* Back arrow */}
-        <div className="sticky top-14 z-40 bg-background/95 backdrop-blur-xl border-b border-border/60 px-4 py-3 flex items-center">
-          <button
-            type="button"
-            onClick={() => navigate('/')}
-            className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <ChevronLeft className="w-5 h-5 rotate-180" />
-            <span className="text-sm font-medium">العودة للرئيسية</span>
-          </button>
-        </div>
         <div className="flex flex-col items-center justify-center flex-1 gap-4 px-6 text-center">
           <div className="w-16 h-16 rounded-2xl flex items-center justify-center bg-red-50 dark:bg-red-900/20">
             <ShieldOff className="w-8 h-8 text-red-500" />
@@ -748,9 +724,6 @@ export default function VendorDashboard() {
               className="w-full font-bold gap-2 rounded-2xl border-red-200 text-red-600 hover:bg-red-50"
             >
               <MessageCircle className="w-4 h-4" /> تواصل مع الدعم
-            </Button>
-            <Button variant="ghost" onClick={() => navigate('/')} className="w-full font-bold gap-2 rounded-2xl text-muted-foreground">
-              <ChevronLeft className="w-4 h-4 rotate-180" /> الصفحة الرئيسية
             </Button>
           </div>
         </div>
