@@ -475,7 +475,7 @@ export const RainbowBadge = React.memo(function RainbowBadge({ size = 20, showGl
           transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
           style={{ transformOrigin: `${cx}px ${cy}px` }} />
 
-        <rect x={8} y={8} width={84} height={84} fill={`url(#rbSwipe${uid})`} clipPath={`url(#rbSealClip${uid})`} opacity={0.45} />
+        
 
         <circle cx={cx} cy={cy} r={23} fill="#0D0500" />
 

@@ -1,1 +1,13 @@
-{}
+{
+  "t-1781652750638-bpqet": [
+    {
+      "id": "msg-1781652750639",
+      "ticketId": "t-1781652750638-bpqet",
+      "role": "user",
+      "text": "فتح تذكرة دعم",
+      "createdAt": "2026-06-16T23:32:30.638Z",
+      "readByAdmin": false,
+      "readByUser": true
+    }
+  ]
+}

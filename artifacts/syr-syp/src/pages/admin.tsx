@@ -12,7 +12,7 @@ import {
   Image as ImageIcon, Paperclip, LifeBuoy, TicketCheck, Flag,
   ThumbsUp, ThumbsDown, Sparkles, UserX, Smartphone,
   PersonStanding, Store, Inbox, ClipboardList, ClipboardCheck,
-  Megaphone, Radio, Camera,
+  Megaphone, Radio, Camera, CheckSquare,
 } from 'lucide-react';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -1881,9 +1881,18 @@ export default function AdminPage() {
   const [selectedApps, setSelectedApps] = useState<Set<string>>(new Set());
   const [selectedDeletionReqs, setSelectedDeletionReqs] = useState<Set<string>>(new Set());
   const [selectedPermUsers, setSelectedPermUsers] = useState<Set<string>>(new Set());
+  const [selectedVerifyReqs, setSelectedVerifyReqs] = useState<Set<string>>(new Set());
   const [bulkDeletingApps, setBulkDeletingApps] = useState(false);
   const [bulkDeletingReqs, setBulkDeletingReqs] = useState(false);
   const [bulkDeletingPermUsers, setBulkDeletingPermUsers] = useState(false);
+  const [bulkDeletingVerifyReqs, setBulkDeletingVerifyReqs] = useState(false);
+
+  // Real-time clock for online user counter (updates every 2s)
+  const [nowTs, setNowTs] = useState(() => Date.now());
+  React.useEffect(() => {
+    const id = setInterval(() => setNowTs(Date.now()), 2000);
+    return () => clearInterval(id);
+  }, []);
 
   // Admin toast feedback
   const [adminToast, setAdminToast] = useState<{ text: string; ok: boolean } | null>(null);
@@ -3048,10 +3057,11 @@ export default function AdminPage() {
   return (
     <div className="min-h-screen bg-[#f1f5f9] dark:bg-background" dir="rtl">
 
-      {/* Admin toast feedback */}
+      {/* Admin toast feedback — center of screen */}
       {adminToast && (
-        <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-[9999] px-4 py-2.5 rounded-2xl shadow-xl text-sm font-bold transition-all ${adminToast.ok ? 'bg-green-600 text-white' : 'bg-red-600 text-white'}`}>
-          {adminToast.ok ? '✓ ' : '✕ '}{adminToast.text}
+        <div className={`fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[9999] px-6 py-4 rounded-2xl shadow-2xl text-sm font-bold text-center max-w-[80vw] pointer-events-none ${adminToast.ok ? 'bg-green-600 text-white' : 'bg-red-600 text-white'}`}>
+          <div className="text-2xl mb-1">{adminToast.ok ? '✓' : '✕'}</div>
+          {adminToast.text}
         </div>
       )}
 
@@ -3162,7 +3172,7 @@ export default function AdminPage() {
                   onClick={() => setActiveTab('users')} />
                 <StatCard label="متصل الان" value={(() => {
                     const fiveMin = 5 * 60 * 1000;
-                    const count = users.filter(u => u.lastSeen && (Date.now() - new Date(u.lastSeen).getTime()) < fiveMin && !u.softDeleted && !u.permanentlyDeleted).length;
+                    const count = users.filter(u => u.lastSeen && (nowTs - new Date(u.lastSeen).getTime()) < fiveMin && !u.softDeleted && !u.permanentlyDeleted).length;
                     return count > 0 ? `● ${count}` : '—';
                   })()}
                   icon={Activity} color="#16a34a" sub="نشط خلال آخر 5 دقائق"
@@ -4667,6 +4677,45 @@ export default function AdminPage() {
                 </div>
               ) : (
                 <div className="flex flex-col gap-2">
+                  {/* Bulk select toolbar for verify requests */}
+                  {(() => {
+                    const processedIds = verifyRequests.filter(r => r.status !== 'pending').map(r => r.id);
+                    const allSelVerify = processedIds.length > 0 && processedIds.every(id => selectedVerifyReqs.has(id));
+                    return processedIds.length > 0 ? (
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <button type="button"
+                          onClick={() => setSelectedVerifyReqs(allSelVerify ? new Set() : new Set(processedIds))}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-secondary hover:bg-secondary/70 transition-colors border border-border">
+                          <CheckSquare className="w-3.5 h-3.5" />
+                          {allSelVerify ? 'إلغاء الكل' : `تحديد المعالجة (${processedIds.length})`}
+                        </button>
+                        {selectedVerifyReqs.size > 0 && (
+                          <button type="button"
+                            onClick={() => {
+                              openConfirm({
+                                title: 'حذف الطلبات المحددة',
+                                body: `هل أنت متأكد من إخفاء ${selectedVerifyReqs.size} طلب توثيق؟`,
+                                destructive: true,
+                                confirmLabel: `حذف (${selectedVerifyReqs.size})`,
+                                onConfirm: async () => {
+                                  setBulkDeletingVerifyReqs(true);
+                                  const ids = [...selectedVerifyReqs];
+                                  queryClient.setQueryData<VerifyRequest[]>(['admin-verify-reqs', token], prev => prev?.filter(r => !ids.includes(r.id)) ?? []);
+                                  setSelectedVerifyReqs(new Set());
+                                  setBulkDeletingVerifyReqs(false);
+                                  showAdminToast(`تم إخفاء ${ids.length} طلب`, true);
+                                },
+                              });
+                            }}
+                            disabled={bulkDeletingVerifyReqs}
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:text-red-400 border border-red-200 dark:border-red-800/40 transition-colors disabled:opacity-50">
+                            <Trash2 className="w-3.5 h-3.5" />
+                            {bulkDeletingVerifyReqs ? 'جاري الحذف...' : `حذف (${selectedVerifyReqs.size})`}
+                          </button>
+                        )}
+                      </div>
+                    ) : null;
+                  })()}
                   {verifyRequests.map(req => {
                     const isProcessed = req.status !== 'pending';
                     const isExpanded = expandedVerifyReqId === req.id;
@@ -4681,6 +4730,13 @@ export default function AdminPage() {
                       <CardContent className="p-3 flex flex-col gap-2">
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-2 flex-1 min-w-0">
+                            {isProcessed && (
+                              <div className="flex-shrink-0" onClick={e => { e.stopPropagation(); setSelectedVerifyReqs(prev => { const s = new Set(prev); selectedVerifyReqs.has(req.id) ? s.delete(req.id) : s.add(req.id); return s; }); }}>
+                                <div className={`w-4 h-4 rounded border-2 flex items-center justify-center cursor-pointer transition-colors ${selectedVerifyReqs.has(req.id) ? 'bg-primary border-primary' : 'border-border bg-background'}`}>
+                                  {selectedVerifyReqs.has(req.id) && <Check className="w-2.5 h-2.5 text-primary-foreground" />}
+                                </div>
+                              </div>
+                            )}
                             <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${
                               req.status === 'pending' ? 'bg-blue-100 dark:bg-blue-900/20'
                               : req.status === 'approved' ? 'bg-green-100 dark:bg-green-900/20'
@@ -7174,9 +7230,11 @@ export default function AdminPage() {
 
               {/* ── HERO HEADER ── */}
               <div className="relative flex-shrink-0 overflow-hidden"
-                style={{ background: vendorDetailEdit.isActive
-                  ? 'linear-gradient(145deg, #003C32 0%, #005a4a 60%, #007a62 100%)'
-                  : 'linear-gradient(145deg, #1c1c2e 0%, #2d1b4e 100%)' }}>
+                style={{ background: vendorRestriction?.isRestricted
+                  ? 'linear-gradient(145deg, #78350f 0%, #b45309 60%, #d97706 100%)'
+                  : vendorDetailEdit.isActive
+                    ? 'linear-gradient(145deg, #003C32 0%, #005a4a 60%, #007a62 100%)'
+                    : 'linear-gradient(145deg, #1c1c2e 0%, #2d1b4e 100%)' }}>
                 <div className="absolute -top-10 -right-10 w-36 h-36 rounded-full bg-white/5" />
                 <div className="absolute -bottom-8 -left-8 w-24 h-24 rounded-full bg-white/5" />
                 <div className="absolute top-4 left-1/2 -translate-x-1/2 w-10 h-1 rounded-full bg-white/20" />
@@ -7194,8 +7252,8 @@ export default function AdminPage() {
                           transition={{ type: 'spring', stiffness: 500, damping: 30 }}
                         />
                       </div>
-                      <span className={`text-[11px] font-black leading-none flex-shrink-0 ${vendorDetailEdit.isActive ? 'text-green-300' : 'text-red-300'}`}>
-                        {vendorDetailEdit.isActive ? 'نشط' : 'موقوف'}
+                      <span className={`text-[11px] font-black leading-none flex-shrink-0 ${vendorRestriction?.isRestricted ? 'text-amber-300' : vendorDetailEdit.isActive ? 'text-green-300' : 'text-red-300'}`}>
+                        {vendorRestriction?.isRestricted ? 'مقيد' : vendorDetailEdit.isActive ? 'نشط' : 'موقوف'}
                       </span>
                     </button>
                     <button type="button" onClick={() => setVendorDetail(null)}
@@ -7749,7 +7807,7 @@ export default function AdminPage() {
                 {/* Send custom notification */}
                 <button type="button"
                   onClick={() => {
-                    const walletId = users.find(u => u.supabaseId === vendorDetailEdit?.supabaseId)?.walletId;
+                    const walletId = users.find(u => u.supabaseId === vendorDetailEdit?.supabaseId)?.walletId ?? vendorDetailEdit?.supabaseId;
                     setActionNotif({
                       visible: true, walletId, targetName: vendorDetailEdit?.businessName,
                       title: '', body: '', type: 'info',

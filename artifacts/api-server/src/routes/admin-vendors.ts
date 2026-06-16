@@ -103,4 +103,17 @@ router.patch("/admin/vendor-applications/:id", async (req, res): Promise<void> =
   }
 });
 
+// ── Delete vendor application ──────────────────────────────────────────────────
+router.delete("/admin/vendor-applications/:id", async (req, res): Promise<void> => {
+  if (!checkAdmin(req, res)) return;
+  try {
+    const { id } = req.params as { id: string };
+    await db.delete(vendorApplicationsTable).where(eq(vendorApplicationsTable.id, id));
+    res.json({ success: true });
+  } catch (err) {
+    req.log.error({ err }, "Failed to delete application");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 export default router;
