@@ -230,6 +230,7 @@ function LocalMarketSection() {
   const { user, getToken } = useAuth();
   const [followingMap, setFollowingMap] = useState<Record<string, boolean>>({});
   const [followLoading, setFollowLoading] = useState(false);
+  const [unfollowConfirmId, setUnfollowConfirmId] = useState<string | null>(null);
   const [expandedVendors, setExpandedVendors] = useState<Set<string>>(new Set());
   const [, navigate] = useLocation();
   const { formatNum } = useApp();
@@ -585,7 +586,7 @@ function LocalMarketSection() {
                                       </div>
                                       <span className="text-white/50 text-[9px]">{p.sourceCount} {p.sourceCount === 1 ? 'مصدر' : 'مصادر'}</span>
                                     </div>
-                                    <p className="text-white/60 text-xs mt-1 truncate">{p.productNameAr}</p>
+                                    <p className="text-white font-bold text-xs mt-1 truncate">{p.productNameAr}</p>
                                     <div className="flex items-baseline gap-2">
                                       <span className="text-white font-bold text-2xl">{formatNum(mainPrice, { decimals: 0 })}</span>
                                       <span className="text-white/60 text-sm">ل.س</span>
@@ -634,7 +635,7 @@ function LocalMarketSection() {
                                 </div>
                                 <div className="flex items-center gap-2">
                                   <div className="text-right">
-                                    <p className="text-white/60 text-xs">{p.productNameAr}</p>
+                                    <p className="text-white font-bold text-xs">{p.productNameAr}</p>
                                     <p className="font-bold text-base text-white">{formatNum(mainPrice, { decimals: 0 })}<span className="text-xs font-normal text-white/60"> ل.س</span></p>
                                   </div>
                                   <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
@@ -725,16 +726,18 @@ function LocalMarketSection() {
                     disabled={followLoading}
                     onClick={async () => {
                       if (!vendorPopup.vendorId) return;
+                      if (followingMap[vendorPopup.vendorId]) {
+                        setUnfollowConfirmId(vendorPopup.vendorId);
+                        return;
+                      }
                       setFollowLoading(true);
                       try {
                         const t = await getToken();
-                        const isFollowing = followingMap[vendorPopup.vendorId];
-                        const method = isFollowing ? 'DELETE' : 'POST';
                         const res = await fetch(`/api/vendor/follow/${vendorPopup.vendorId}`, {
-                          method, headers: { Authorization: `Bearer ${t}` },
+                          method: 'POST', headers: { Authorization: `Bearer ${t}` },
                         });
                         if (res.ok) {
-                          setFollowingMap(prev => ({ ...prev, [vendorPopup.vendorId!]: !isFollowing }));
+                          setFollowingMap(prev => ({ ...prev, [vendorPopup.vendorId!]: true }));
                         }
                       } catch { /**/ }
                       setFollowLoading(false);
@@ -761,6 +764,56 @@ function LocalMarketSection() {
                   </Link>
                 )
               )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Unfollow confirmation modal */}
+      <AnimatePresence>
+        {unfollowConfirmId && (
+          <motion.div
+            className="fixed inset-0 z-[300] flex items-center justify-center px-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setUnfollowConfirmId(null)}
+          >
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+            <motion.div
+              className="relative z-10 w-full max-w-sm bg-card rounded-2xl p-6 shadow-2xl border border-border"
+              dir="rtl"
+              initial={{ scale: 0.92, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.92, opacity: 0, y: 20 }}
+              transition={{ type: 'spring', damping: 20 }}
+              onClick={e => e.stopPropagation()}
+            >
+              <h3 className="font-black text-base mb-2">إلغاء المتابعة</h3>
+              <p className="text-sm text-muted-foreground mb-5 leading-relaxed">هل تريد إلغاء متابعة هذا النشاط؟</p>
+              <div className="flex gap-2">
+                <button type="button"
+                  onClick={() => setUnfollowConfirmId(null)}
+                  className="flex-1 py-2.5 rounded-2xl bg-secondary text-foreground font-bold text-sm">
+                  تراجع
+                </button>
+                <button type="button"
+                  disabled={followLoading}
+                  onClick={async () => {
+                    const vid = unfollowConfirmId;
+                    setUnfollowConfirmId(null);
+                    setFollowLoading(true);
+                    try {
+                      const t = await getToken();
+                      const res = await fetch(`/api/vendor/follow/${vid}`, { method: 'DELETE', headers: { Authorization: `Bearer ${t}` } });
+                      if (res.ok) setFollowingMap(prev => ({ ...prev, [vid]: false }));
+                    } catch { /**/ }
+                    setFollowLoading(false);
+                  }}
+                  className="flex-1 py-2.5 rounded-2xl bg-red-500 text-white font-black text-sm disabled:opacity-60">
+                  إلغاء المتابعة
+                </button>
+              </div>
             </motion.div>
           </motion.div>
         )}
@@ -878,98 +931,6 @@ interface BroadcastData {
   speed?: 'slow' | 'normal' | 'fast';
 }
 
-function MerchantCurrencySection() {
-  const { formatNum } = useApp();
-  const { data: prices = [], isLoading } = useQuery<MarketPrice[]>({
-    queryKey: ['merchant-currency-prices'],
-    queryFn: async () => {
-      const res = await fetch('/api/market/prices?category=currency');
-      if (res.ok) return res.json() as Promise<MarketPrice[]>;
-      return [];
-    },
-    staleTime: 60_000,
-  });
-
-  if (isLoading || prices.length === 0) return null;
-
-  return (
-    <section>
-      <div className="flex items-center gap-3 mb-4" style={{ marginBottom: '0.5rem' }}>
-        <div className="flex-1 h-[2.5px] rounded-full" style={{ background: '#0284c7' }} />
-      </div>
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-base font-bold flex items-center gap-2">
-          <Store className="w-4 h-4 text-blue-500" /> أسعار التجار المحليين (صرافة)
-        </h2>
-        <span className="text-[10px] bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-2 py-0.5 rounded-full font-bold">
-          {prices.length} سعر
-        </span>
-      </div>
-      <div className="flex flex-col gap-3">
-        {prices.slice(0, 6).map((p) => {
-          const parts = p.productNameAr.split(' / ');
-          const fromCode = parts[0]?.match(/\(([A-Z]+)\)/)?.[1] ?? '';
-          const toCode = parts[1]?.match(/\(([A-Z]+)\)/)?.[1] ?? 'SYP';
-          const flagMap: Record<string, string> = {
-            USD:'🇺🇸',EUR:'🇪🇺',TRY:'🇹🇷',GBP:'🇬🇧',SAR:'🇸🇦',AED:'🇦🇪',
-            CAD:'🇨🇦',CHF:'🇨🇭',JPY:'🇯🇵',JOD:'🇯🇴',EGP:'🇪🇬',IQD:'🇮🇶',
-            KWD:'🇰🇼',QAR:'🇶🇦',LBP:'🇱🇧',SYP:'🇸🇾',
-          };
-          const fromFlag = fromCode === 'SYP' ? undefined : flagMap[fromCode];
-          const fromLabel = parts[0]?.replace(/\s*\([A-Z]+\)/, '') ?? p.productNameAr;
-          return (
-            <Card key={p.productNameAr} className="bg-gradient-to-br from-blue-600 to-blue-700 text-white border-none shadow-md overflow-hidden relative">
-              <div className="absolute -right-4 -top-4 w-20 h-20 bg-white/10 rounded-full blur-2xl" />
-              <CardContent className="p-4 relative z-10">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    {fromCode === 'SYP'
-                      ? <img src="/syria-flag.png" alt="SY" className="w-6 h-6 rounded-full object-cover flex-shrink-0" />
-                      : <span className="text-xl leading-none">{fromFlag ?? '🌍'}</span>}
-                    <div>
-                      <p className="text-white/70 text-xs">{fromLabel} {fromCode ? `(${fromCode})` : ''}</p>
-                      <p className="font-bold text-base">{formatNum(p.weightedAvg, { decimals: 0 })} <span className="text-xs font-normal text-white/60">{toCode}</span></p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[9px] text-white/50">{p.sourceCount} تاجر</p>
-                  </div>
-                </div>
-                {(p.minPrice !== p.maxPrice || p.sources.some(s => s.priceBuy || s.priceSell)) && (
-                  <div className="flex gap-4 border-t border-white/20 pt-2">
-                    {p.sources[0]?.priceBuy ? (
-                      <>
-                        <div>
-                          <p className="text-[9px] text-white/50">شراء</p>
-                          <p className="font-bold text-xs">{formatNum(p.sources[0].priceBuy!, { decimals: 0 })}</p>
-                        </div>
-                        <div>
-                          <p className="text-[9px] text-white/50">بيع</p>
-                          <p className="font-bold text-xs">{formatNum(p.sources[0].priceSell ?? p.weightedAvg, { decimals: 0 })}</p>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div>
-                          <p className="text-[9px] text-white/50">أدنى</p>
-                          <p className="font-bold text-xs">{formatNum(p.minPrice, { decimals: 0 })}</p>
-                        </div>
-                        <div>
-                          <p className="text-[9px] text-white/50">أعلى</p>
-                          <p className="font-bold text-xs">{formatNum(p.maxPrice, { decimals: 0 })}</p>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
 
 export default function HomePage() {
   const { data: ratesData, isLoading: loadingRates } = useGetExchangeRates();
@@ -1341,8 +1302,6 @@ export default function HomePage() {
         ) : null}
       </section>
 
-      {/* Merchant Currency Prices */}
-      <MerchantCurrencySection />
 
       {/* Gold Prices */}
       <section>

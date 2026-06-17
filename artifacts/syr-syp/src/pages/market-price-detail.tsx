@@ -6,7 +6,7 @@ import {
   ChevronLeft, MapPin, Phone, Building2, TrendingUp, TrendingDown,
   Bell, ChevronDown, ChevronUp, AlertCircle, X,
   Gem, Zap, ShoppingBag, ShoppingCart, Leaf, Sprout, Wrench, Truck, Smartphone, Bitcoin, Store,
-  ThumbsUp, ThumbsDown, Flag, CheckCircle
+  Star, Flag, CheckCircle, UserPlus, UserCheck, Loader2
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,7 @@ import { GoldenBadge } from '@/components/golden-badge';
 import { useMarketOpen } from '@/components/live-badge';
 import { GuestModal } from '@/components/guest-modal';
 import { useApp } from '@/context/app-context';
-import { useUser } from '@/context/auth-context';
+import { useUser, useAuth } from '@/context/auth-context';
 import {
   LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid
 } from 'recharts';
@@ -39,10 +39,12 @@ function generateHistory(basePrice: number, period: Period) {
 }
 
 interface PriceSource {
+  vendorId?: string;
   businessName: string;
   phone: string;
   address: string;
   logoUrl: string | null;
+  isGolden?: boolean;
   price: number;
   priceBuy: number | null;
   priceSell: number | null;
@@ -111,20 +113,22 @@ const RANK_COLORS = ['#f59e0b', '#94a3b8', '#cd7c3a'];
 const RATINGS_KEY = 'syp-vendor-ratings';
 const REPORTS_KEY = 'syp-vendor-reports';
 
-type VoteType = 'up' | 'down';
+type VoteType = 1 | 2 | 3 | 4 | 5;
 
 function getVote(businessName: string): VoteType | null {
-  try { return (JSON.parse(localStorage.getItem(RATINGS_KEY) ?? '{}') as Record<string, VoteType>)[businessName] ?? null; }
-  catch { return null; }
+  try {
+    const val = (JSON.parse(localStorage.getItem(RATINGS_KEY) ?? '{}') as Record<string, number>)[businessName];
+    return val >= 1 && val <= 5 ? (val as VoteType) : null;
+  } catch { return null; }
 }
 
 function setVote(businessName: string, vote: VoteType | null) {
   try {
-    const data: Record<string, VoteType> = JSON.parse(localStorage.getItem(RATINGS_KEY) ?? '{}');
+    const data: Record<string, number> = JSON.parse(localStorage.getItem(RATINGS_KEY) ?? '{}');
     if (vote === null) delete data[businessName]; else data[businessName] = vote;
     localStorage.setItem(RATINGS_KEY, JSON.stringify(data));
   } catch {}
-  syncVendorRating(businessName, vote);
+  syncVendorRating(businessName, vote ? (vote >= 4 ? 'up' : vote <= 2 ? 'down' : null) : null);
 }
 
 function hasReported(businessName: string): boolean {
@@ -284,6 +288,47 @@ function AlertModal({ onClose, productName, currentPrice, currentBuy, currentSel
 }
 
 function VendorPopup({ source, onClose, formatNum: _formatNum }: { source: PriceSource; onClose: () => void; formatNum: (v: number, o?: { decimals?: number }) => string }) {
+  const { isSignedIn } = useUser();
+  const { getToken } = useAuth();
+  const [following, setFollowing] = React.useState<boolean | null>(null);
+  const [followLoading, setFollowLoading] = React.useState(false);
+  const [unfollowConfirm, setUnfollowConfirm] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!source.vendorId || !isSignedIn) return;
+    const t = async () => {
+      try {
+        const token = await getToken();
+        const res = await fetch(`/api/vendor/follow/${source.vendorId}/status`, { headers: { Authorization: `Bearer ${token}` } });
+        if (res.ok) { const d = await res.json() as { following: boolean }; setFollowing(d.following); }
+      } catch { /**/ }
+    };
+    void t();
+  }, [source.vendorId, isSignedIn, getToken]);
+
+  const doFollow = async () => {
+    if (!source.vendorId) return;
+    setFollowLoading(true);
+    try {
+      const token = await getToken();
+      const res = await fetch(`/api/vendor/follow/${source.vendorId}`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+      if (res.ok) setFollowing(true);
+    } catch { /**/ }
+    setFollowLoading(false);
+  };
+
+  const doUnfollow = async () => {
+    if (!source.vendorId) return;
+    setFollowLoading(true);
+    try {
+      const token = await getToken();
+      const res = await fetch(`/api/vendor/follow/${source.vendorId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+      if (res.ok) setFollowing(false);
+    } catch { /**/ }
+    setFollowLoading(false);
+    setUnfollowConfirm(false);
+  };
+
   return (
     <AnimatePresence>
       <motion.div
@@ -305,7 +350,7 @@ function VendorPopup({ source, onClose, formatNum: _formatNum }: { source: Price
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <h3 className="font-black text-base text-blue-600 dark:text-blue-400">{source.businessName}</h3>
-              <GoldenBadge size={22} />
+              {source.isGolden && <GoldenBadge size={22} />}
             </div>
             <button type="button" onClick={onClose} className="p-1.5 hover:bg-secondary rounded-xl">
               <X className="w-4 h-4" />
@@ -339,6 +384,34 @@ function VendorPopup({ source, onClose, formatNum: _formatNum }: { source: Price
               </div>
             </div>
           </div>
+
+          {/* Follow button */}
+          {source.vendorId && (
+            isSignedIn ? (
+              unfollowConfirm ? (
+                <div className="mt-4 flex gap-2">
+                  <button type="button" onClick={() => setUnfollowConfirm(false)}
+                    className="flex-1 py-2.5 rounded-2xl bg-secondary text-foreground font-bold text-sm">تراجع</button>
+                  <button type="button" disabled={followLoading} onClick={() => void doUnfollow()}
+                    className="flex-1 py-2.5 rounded-2xl bg-red-500 text-white font-black text-sm disabled:opacity-60 flex items-center justify-center gap-2">
+                    {followLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserCheck className="w-4 h-4" />}
+                    تأكيد الإلغاء
+                  </button>
+                </div>
+              ) : (
+                <button type="button" disabled={followLoading || following === null}
+                  onClick={() => { if (following) setUnfollowConfirm(true); else void doFollow(); }}
+                  className={`w-full mt-4 py-2.5 rounded-2xl font-black text-sm flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-60 ${following ? 'bg-secondary text-muted-foreground border border-border' : 'bg-primary text-primary-foreground'}`}>
+                  {followLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : following ? <><UserCheck className="w-4 h-4" /> متابَع</> : <><UserPlus className="w-4 h-4" /> متابعة</>}
+                </button>
+              )
+            ) : (
+              <button type="button" onClick={onClose}
+                className="w-full mt-4 py-2.5 rounded-2xl font-black text-sm bg-primary/10 text-primary flex items-center justify-center gap-2 transition-all active:scale-95">
+                <UserPlus className="w-4 h-4" /> سجل دخول للمتابعة
+              </button>
+            )
+          )}
         </motion.div>
       </motion.div>
     </AnimatePresence>
@@ -411,7 +484,7 @@ function SourceCard({
   const handleVote = (v: VoteType) => {
     const next = vote === v ? null : v;
     setVote(source.businessName, next);
-    setVoteState(next);
+    setVoteState(next as VoteType | null);
   };
 
   return (
@@ -438,7 +511,7 @@ function SourceCard({
       <div className="flex-1 min-w-0">
         <button type="button" onClick={onInfoClick} className="flex items-center gap-1.5 mb-1 w-full text-right focus:outline-none">
           <p className="font-black text-sm break-words text-blue-600 dark:text-blue-400">{source.businessName}</p>
-          <GoldenBadge size={20} />
+          {source.isGolden && <GoldenBadge size={20} />}
         </button>
 
         {source.phone && (
@@ -472,20 +545,21 @@ function SourceCard({
           <p className="text-[10px] text-muted-foreground mt-1 leading-relaxed line-clamp-2">{source.notes}</p>
         )}
 
-        {/* Rating + Report row */}
-        <div className="flex items-center gap-1.5 mt-2">
-          <button type="button"
-            onClick={() => handleVote('up')}
-            className={`flex items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-bold transition-all ${vote === 'up' ? 'bg-green-100 dark:bg-green-900/30 text-green-600' : 'bg-secondary/60 text-muted-foreground hover:text-green-600'}`}
-          >
-            <ThumbsUp className="w-3 h-3" />
-          </button>
-          <button type="button"
-            onClick={() => handleVote('down')}
-            className={`flex items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-bold transition-all ${vote === 'down' ? 'bg-red-100 dark:bg-red-900/30 text-red-600' : 'bg-secondary/60 text-muted-foreground hover:text-red-600'}`}
-          >
-            <ThumbsDown className="w-3 h-3" />
-          </button>
+        {/* Star Rating + Report row */}
+        <div className="flex items-center gap-2 mt-2">
+          <div className="flex items-center gap-0.5">
+            {([1, 2, 3, 4, 5] as VoteType[]).map(star => (
+              <button key={star} type="button"
+                onClick={() => handleVote(star)}
+                className={`p-0.5 rounded transition-all active:scale-90 ${(vote ?? 0) >= star ? 'text-amber-400' : 'text-muted-foreground/25 hover:text-amber-300'}`}
+              >
+                <Star className={`w-3.5 h-3.5 ${(vote ?? 0) >= star ? 'fill-amber-400' : ''}`} />
+              </button>
+            ))}
+          </div>
+          {vote !== null && (
+            <span className="text-[9px] text-amber-500 font-bold">{vote}/5</span>
+          )}
           <button type="button"
             onClick={() => !reported && setShowReport(true)}
             className={`flex items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-bold transition-all mr-auto ${reported ? 'text-orange-500 bg-orange-50 dark:bg-orange-900/20' : 'bg-secondary/60 text-muted-foreground hover:text-orange-500'}`}

@@ -515,6 +515,10 @@ export default function VendorDashboard() {
     setFollowersLoading(false);
   }, [authFetch]);
 
+  useEffect(() => {
+    if (userId) void fetchFollowers();
+  }, [userId, fetchFollowers]);
+
   const { data: dashData, isLoading: loading, refetch: loadAll } = useQuery({
     queryKey: ['vendor-dashboard', userId],
     queryFn: async () => {
@@ -690,7 +694,7 @@ export default function VendorDashboard() {
       } catch { /**/ }
       navigate('/app/support');
     };
-    const untilDate = profile.restrictedUntil ? new Date(profile.restrictedUntil).toLocaleDateString('ar-SY') : null;
+    const untilDate = profile.restrictedUntil ? (() => { const d = new Date(profile.restrictedUntil!); return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`; })() : null;
 
     try { localStorage.setItem(restrictKey, '1'); } catch { /**/ }
 
@@ -881,7 +885,7 @@ export default function VendorDashboard() {
                           {f.isVerified && <BadgeCheck className="w-4 h-4 text-blue-500 flex-shrink-0" />}
                         </div>
                         <span className="text-[10px] text-muted-foreground">
-                          {new Date(f.followedAt).toLocaleDateString('ar-SY', { year: 'numeric', month: 'short', day: 'numeric' })}
+                          {(() => { const d = new Date(f.followedAt); return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`; })()}
                         </span>
                       </div>
                     </div>

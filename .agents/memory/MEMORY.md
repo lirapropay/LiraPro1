@@ -1,5 +1,3 @@
-- [Expo startup port fix](expo-startup-port.md) — Replit workflow health check requires port to open immediately; Expo takes ~20s; use a proxy wrapper script.
-- [VAPID key format](vapid-keys.md) — Must use web-push library generateVAPIDKeys(), NOT WebCrypto. Keys must be 65-byte EC point format.
-- [Expo artifact bootstrap workaround](expo-bootstrap.md) — createArtifact() fails for expo because bootstrap.js is CJS but workspace has "type":"module". Use bootstrap-legacy.js manually.
-- [Drizzle non-TTY](drizzle-nontty.md) — drizzle-kit push fails in non-TTY (prompts interactively). Use direct SQL via Supabase client or executeSql() instead.
-- [Admin Panel Access](admin-panel.md) — Default admin token is hardcoded in artifacts/syr-syp/src/pages/admin.tsx line 28 as DEFAULT_TOKEN
+- [DB table creation](db-table-creation.md) — use pg@8.20.0 from pnpm store path to run raw SQL against Supabase.
+- [VendorPopup follow flow](vendor-popup-follow.md) — unfollow requires confirmation modal; market-price-detail VendorPopup uses useUser+useAuth hooks directly.
+- [Star rating system](star-rating.md) — VoteType changed from 'up'|'down' to 1|2|3|4|5; syncVendorRating maps stars ≥4→'up', ≤2→'down', else null.

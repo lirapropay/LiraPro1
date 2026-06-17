@@ -4,7 +4,7 @@ import { QueryClientProvider, QueryClient, useQuery, useQueryClient } from "@tan
 import { Toaster } from "@/components/ui/sonner";
 import { toast } from 'sonner';
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Moon, Sun, Menu, User, ArrowLeftRight, Home as HomeIcon, Gem, Coins, Settings, Shield, Info, LogOut, BarChart2, Bell, Wallet, Bitcoin, RefreshCw, CreditCard, Building2, Landmark, Store, ShieldX, Clock, Trash2, HelpCircle, MessageSquare, Timer } from 'lucide-react';
+import { Moon, Sun, Menu, User, ArrowLeftRight, Home as HomeIcon, Gem, Coins, Settings, Shield, Info, LogOut, BarChart2, Bell, Wallet, Bitcoin, RefreshCw, CreditCard, Building2, Landmark, Store, ShieldX, Clock, Trash2, HelpCircle, MessageSquare, Timer, Heart } from 'lucide-react';
 import { LandingSimCard } from '@/components/landing-sim-card';
 import { useTheme } from "next-themes";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
@@ -96,6 +96,7 @@ const SupportPage = lazy(() => import('./pages/support'));
 const VendorDashboardPage = lazy(() => import('./pages/vendor-dashboard'));
 const BusinessProfilePage = lazy(() => import('./pages/business-profile'));
 const MarketPriceDetailPage = lazy(() => import('./pages/market-price-detail'));
+const FollowingPage = lazy(() => import('./pages/following'));
 const SignInPageLazy = lazy(() => import('./pages/sign-in'));
 const SignUpPageLazy = lazy(() => import('./pages/sign-up'));
 const ForgotPasswordPageLazy = lazy(() => import('./pages/forgot-password'));
@@ -451,6 +452,13 @@ function Header() {
                 <span className="flex-1">{t('priceAlerts')}</span>
                 {isActivePath('/app/alerts') && <span className="w-1.5 h-1.5 rounded-full bg-[#D20073] flex-shrink-0" />}
               </DropdownMenuItem>
+              {isSignedIn && (
+                <DropdownMenuItem className={menuItemClass('/app/following')} onClick={() => navigate('/app/following')}>
+                  <Heart className="w-4 h-4 flex-shrink-0" />
+                  <span className="flex-1">المتابعات</span>
+                  {isActivePath('/app/following') && <span className="w-1.5 h-1.5 rounded-full bg-[#D20073] flex-shrink-0" />}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem className={menuItemClass('/app/wallet')} onClick={() => guardedNavigate('/app/wallet', t('wallet'))}>
                 <Wallet className="w-4 h-4 flex-shrink-0" />
                 <span className="flex-1">{t('wallet')}</span>
@@ -1389,6 +1397,7 @@ function AppRoutes() {
                 <Route path="/app/market-economy" component={MarketEconomyPage} />
                 <Route path="/app/market-price/:category/:product" component={MarketPriceDetailPage} />
                 <Route path="/app/alerts" component={AlertsPage} />
+                <Route path="/app/following" component={FollowingPage} />
                 <Route path="/app/crypto" component={CryptoPage} />
                 <Route path="/app/privacy" component={PrivacyPage} />
                 <Route path="/app/about" component={AboutPage} />

@@ -1333,6 +1333,27 @@ function AdminSupportPanel({ initUserId, onImageClick, openConfirm, token, suppo
 }
 
 
+// ─── AdminVendorFollowersCount: shows followers count for a vendor in mini-stat style ─
+function AdminVendorFollowersCount({ supabaseId, token }: { supabaseId: string; token: string | null }) {
+  const { data: count } = useQuery<number>({
+    queryKey: ['admin-vendor-followers', supabaseId, token],
+    queryFn: async () => {
+      const res = await fetch(`/api/admin/vendors/${supabaseId}/followers-count`, { headers: { 'X-Admin-Token': token! } });
+      if (!res.ok) return 0;
+      const d = await res.json() as { count: number };
+      return d.count ?? 0;
+    },
+    enabled: !!supabaseId && !!token,
+    staleTime: 60_000,
+  });
+  return (
+    <div className="flex-1 bg-white/10 rounded-xl px-1.5 py-1.5 text-center min-w-0">
+      <p className="font-black text-white text-xs leading-none mb-0.5">{count ?? '—'}</p>
+      <p className="text-white/50 text-[8px]">متابع</p>
+    </div>
+  );
+}
+
 // ─── AdminSessionCity: fetches geo city from IP on first render ───────────────
 function AdminSessionCity({ ip }: { ip: string }) {
   const [info, setInfo] = useState<string | null>(null);
@@ -7383,6 +7404,7 @@ export default function AdminPage() {
                       <p className="font-black text-white text-xs leading-none mb-0.5">{vendorDetailEdit.trustScore}%</p>
                       <p className="text-white/50 text-[8px]">الموثوقية</p>
                     </div>
+                    <AdminVendorFollowersCount supabaseId={vendorDetail.supabaseId} token={token} />
                     <div className="flex-1 bg-white/10 rounded-xl px-1.5 py-1.5 text-center min-w-0">
                       <p className="font-black text-white text-[10px] leading-none mb-0.5 tabular-nums" dir="ltr">{(() => { const d = new Date(vendorDetail.createdAt); return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`; })()}</p>
                       <p className="text-white/50 text-[8px]">الانضمام</p>

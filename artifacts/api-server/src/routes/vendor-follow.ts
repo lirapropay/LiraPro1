@@ -159,4 +159,51 @@ router.get("/vendor/my-followers", requireSupabaseAuth, async (req, res): Promis
   }
 });
 
+// ── GET /vendor/my-followings ─────────────────────────────────────────────────
+// List vendors that the authenticated user is following
+router.get("/vendor/my-followings", requireSupabaseAuth, async (req, res): Promise<void> => {
+  try {
+    const userId = req.supabaseUserId!;
+
+    const { data: followings, error } = await supabaseAdmin!
+      .from("vendor_followers")
+      .select("vendor_id, created_at")
+      .eq("follower_user_id", userId)
+      .order("created_at", { ascending: false });
+
+    if (error) { res.status(500).json({ error: "Internal server error" }); return; }
+    if (!followings || followings.length === 0) { res.json([]); return; }
+
+    const vendorIds = (followings as Record<string, unknown>[]).map(f => f.vendor_id as string);
+
+    const { data: vendors } = await supabaseAdmin!
+      .from("vendors")
+      .select("id, business_name, category, logo_url, governorate, is_golden")
+      .in("id", vendorIds);
+
+    const vendorMap = new Map<string, Record<string, unknown>>();
+    for (const v of (vendors ?? []) as Record<string, unknown>[]) {
+      vendorMap.set(v.id as string, v);
+    }
+
+    const result = (followings as Record<string, unknown>[]).map(f => {
+      const v = vendorMap.get(f.vendor_id as string);
+      return {
+        vendorId: f.vendor_id,
+        businessName: (v?.business_name as string) ?? "تاجر",
+        category: (v?.category as string) ?? "",
+        logoUrl: (v?.logo_url as string) ?? null,
+        governorate: (v?.governorate as string) ?? null,
+        isGolden: !!(v?.is_golden),
+        followedAt: f.created_at,
+      };
+    });
+
+    res.json(result);
+  } catch (err) {
+    req.log.error({ err }, "Failed to get user followings");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 export default router;

@@ -11,6 +11,7 @@ interface VendorRow {
   business_name: string;
   logo_url: string | null;
   is_active: boolean;
+  is_golden: boolean | null;
   governorate: string | null;
   city: string | null;
   phone: string | null;
@@ -52,6 +53,7 @@ interface AggregatedPrice {
     phone: string | null;
     address: string | null;
     logoUrl: string | null;
+    isGolden: boolean;
     price: number;
     priceBuy: number | null;
     priceSell: number | null;
@@ -132,6 +134,7 @@ router.get("/market/prices", async (req, res): Promise<void> => {
         phone: vendor.phone ?? null,
         address: vendor.address ?? null,
         logoUrl: vendor.logo_url ?? null,
+        isGolden: vendor.is_golden ?? false,
         price,
         priceBuy: row.buy_price,
         priceSell: row.sell_price,
