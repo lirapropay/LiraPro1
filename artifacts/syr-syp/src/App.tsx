@@ -101,6 +101,7 @@ const SignInPageLazy = lazy(() => import('./pages/sign-in'));
 const SignUpPageLazy = lazy(() => import('./pages/sign-up'));
 const ForgotPasswordPageLazy = lazy(() => import('./pages/forgot-password'));
 const FaqPage = lazy(() => import('./pages/faq'));
+const VendorPublicPage = lazy(() => import('./pages/vendor-public'));
 
 function DarkModeToggle() {
   const { theme, setTheme } = useTheme();
@@ -1405,6 +1406,7 @@ function AppRoutes() {
                 <Route path="/app/membership" component={MembershipPage} />
                 <Route path="/app/vendor" component={VendorDashboardPage} />
                 <Route path="/app/vendor/profile" component={BusinessProfilePage} />
+                <Route path="/app/vendor-profile/:vendorId" component={VendorPublicPage} />
                 <Route path="/app/faq" component={FaqPage} />
                 <Route path="/app/support" component={SupportPage} />
                 <Route><Redirect to="/app/home" /></Route>

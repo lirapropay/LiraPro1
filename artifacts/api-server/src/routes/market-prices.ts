@@ -54,6 +54,8 @@ interface AggregatedPrice {
     address: string | null;
     logoUrl: string | null;
     isGolden: boolean;
+    avgRating: number | null;
+    ratingCount: number;
     price: number;
     priceBuy: number | null;
     priceSell: number | null;
@@ -75,10 +77,11 @@ router.get("/market/prices", async (req, res): Promise<void> => {
   try {
     const { category, governorate } = req.query as { category?: string; governorate?: string };
 
-    // Fetch active vendor_prices and active vendors in parallel, join in JS
-    const [pricesResult, vendorsResult] = await Promise.all([
+    // Fetch active vendor_prices, vendors, and ratings in parallel
+    const [pricesResult, vendorsResult, ratingsResult] = await Promise.all([
       supabaseAdmin!.from("vendor_prices").select("*").eq("is_active", true),
-      supabaseAdmin!.from("vendors").select("id, user_id, business_name, logo_url, is_active, governorate, city, phone, address, trust_score").eq("is_active", true),
+      supabaseAdmin!.from("vendors").select("id, user_id, business_name, logo_url, is_active, is_golden, governorate, city, phone, address, trust_score").eq("is_active", true),
+      supabaseAdmin!.from("vendor_ratings").select("vendor_id, rating"),
     ]);
 
     if (pricesResult.error || vendorsResult.error) {
@@ -91,6 +94,14 @@ router.get("/market/prices", async (req, res): Promise<void> => {
     const vendorMap = new Map<string, VendorRow>();
     for (const v of (vendorsResult.data ?? []) as VendorRow[]) {
       vendorMap.set(v.id, v);
+    }
+
+    // Build rating aggregates: vendorId → {sum, count}
+    const ratingAgg = new Map<string, { sum: number; count: number }>();
+    for (const r of (ratingsResult.data ?? []) as { vendor_id: string; rating: number }[]) {
+      const cur = ratingAgg.get(r.vendor_id) ?? { sum: 0, count: 0 };
+      cur.sum += r.rating; cur.count += 1;
+      ratingAgg.set(r.vendor_id, cur);
     }
 
     // Apply category filter
@@ -135,6 +146,8 @@ router.get("/market/prices", async (req, res): Promise<void> => {
         address: vendor.address ?? null,
         logoUrl: vendor.logo_url ?? null,
         isGolden: vendor.is_golden ?? false,
+        avgRating: (() => { const r = ratingAgg.get(vendor.id); return r && r.count > 0 ? Math.round((r.sum / r.count) * 10) / 10 : null; })(),
+        ratingCount: ratingAgg.get(vendor.id)?.count ?? 0,
         price,
         priceBuy: row.buy_price,
         priceSell: row.sell_price,

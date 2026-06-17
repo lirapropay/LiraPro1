@@ -5,7 +5,7 @@ import { useAlertChecker } from '@/components/notifications-panel';
 import { motion, AnimatePresence } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
-import { TrendingUp, Newspaper, Search, ExternalLink, Gem, CreditCard, Clock, Stethoscope, ShoppingCart, Zap, Smartphone, MapPin, Building2, ChevronDown, X, RefreshCw, Store, Navigation, Loader2, Phone, ShoppingBag, Leaf, Sprout, Wrench, Truck, Bitcoin, Car, UserPlus, UserCheck } from "lucide-react";
+import { TrendingUp, Newspaper, Search, ExternalLink, Gem, CreditCard, Clock, Stethoscope, ShoppingCart, Zap, Smartphone, MapPin, Building2, ChevronDown, X, RefreshCw, Store, Navigation, Loader2, Phone, ShoppingBag, Leaf, Sprout, Wrench, Truck, Bitcoin, Car, UserPlus, UserCheck, Share2, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Link, useLocation, useSearch } from 'wouter';
@@ -74,6 +74,7 @@ interface VendorPopupData {
   vendorId: string;
   name: string; phone: string; address: string;
   governorate: string | null; city: string | null; logoUrl: string | null;
+  isGolden?: boolean; avgRating?: number | null; ratingCount?: number;
 }
 
 function _formatRelativeAr(dateStr: string): string {
@@ -231,6 +232,7 @@ function LocalMarketSection() {
   const [followingMap, setFollowingMap] = useState<Record<string, boolean>>({});
   const [followLoading, setFollowLoading] = useState(false);
   const [unfollowConfirmId, setUnfollowConfirmId] = useState<string | null>(null);
+  const [shareCopied, setShareCopied] = useState(false);
   const [expandedVendors, setExpandedVendors] = useState<Set<string>>(new Set());
   const [, navigate] = useLocation();
   const { formatNum } = useApp();
@@ -527,6 +529,9 @@ function LocalMarketSection() {
                                     name: src.businessName, logoUrl: src.logoUrl,
                                     phone: src.phone, address: src.address,
                                     governorate: src.governorate, city: src.city,
+                                    isGolden: (src as unknown as Record<string, unknown>).isGolden as boolean ?? false,
+                                    avgRating: (src as unknown as Record<string, unknown>).avgRating as number | null ?? null,
+                                    ratingCount: (src as unknown as Record<string, unknown>).ratingCount as number ?? 0,
                                   });
                                   if (vid && user) {
                                     getToken().then(t =>
@@ -679,12 +684,39 @@ function LocalMarketSection() {
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <h3 className="font-black text-base text-blue-600 dark:text-blue-400">{vendorPopup.name}</h3>
-                  <GoldenBadge size={22} />
+                  {vendorPopup.isGolden && <GoldenBadge size={22} />}
                 </div>
-                <button type="button" onClick={() => setVendorPopup(null)} className="p-1.5 hover:bg-secondary rounded-xl">
-                  <X className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const url = `${window.location.origin}/app/vendor-profile/${vendorPopup.vendorId}`;
+                      if (navigator.share) {
+                        void navigator.share({ title: vendorPopup.name, url });
+                      } else {
+                        void navigator.clipboard.writeText(url).then(() => {
+                          setShareCopied(true);
+                          setTimeout(() => setShareCopied(false), 2000);
+                        });
+                      }
+                    }}
+                    className="p-1.5 hover:bg-secondary rounded-xl text-muted-foreground hover:text-primary transition-colors"
+                    title="مشاركة"
+                  >
+                    <Share2 className="w-4 h-4" />
+                  </button>
+                  <button type="button" onClick={() => setVendorPopup(null)} className="p-1.5 hover:bg-secondary rounded-xl">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
+
+              {shareCopied && (
+                <div className="mb-3 text-center text-xs font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 rounded-xl py-1.5">
+                  ✓ تم نسخ رابط التاجر
+                </div>
+              )}
+
               <div className="flex gap-3 items-start">
                 {vendorPopup.logoUrl ? (
                   <img src={vendorPopup.logoUrl} className="w-14 h-14 rounded-xl object-cover border border-border flex-shrink-0" alt="" />
@@ -695,6 +727,17 @@ function LocalMarketSection() {
                   </div>
                 )}
                 <div className="flex flex-col gap-1.5 flex-1">
+                  {vendorPopup.avgRating !== undefined && vendorPopup.avgRating !== null && (
+                    <div className="flex items-center gap-1.5">
+                      <div className="flex gap-0.5">
+                        {[1, 2, 3, 4, 5].map(s => (
+                          <Star key={s} className={`w-3 h-3 ${s <= Math.round(vendorPopup.avgRating!) ? 'text-amber-400 fill-amber-400' : 'text-muted-foreground/30 fill-muted-foreground/10'}`} />
+                        ))}
+                      </div>
+                      <span className="text-xs font-bold text-amber-600">{vendorPopup.avgRating.toFixed(1)}</span>
+                      <span className="text-xs text-muted-foreground">({vendorPopup.ratingCount ?? 0})</span>
+                    </div>
+                  )}
                   {vendorPopup.phone && (
                     <a href={`tel:${vendorPopup.phone}`} className="flex items-center gap-2">
                       <Phone className="w-3.5 h-3.5 text-primary flex-shrink-0" />
@@ -763,6 +806,15 @@ function LocalMarketSection() {
                     </button>
                   </Link>
                 )
+              )}
+
+              {/* View profile button */}
+              {vendorPopup.vendorId && (
+                <Link href={`/app/vendor-profile/${vendorPopup.vendorId}`} onClick={() => setVendorPopup(null)}>
+                  <button type="button" className="w-full mt-2 py-2 rounded-2xl font-bold text-sm bg-secondary text-muted-foreground border border-border flex items-center justify-center gap-2 transition-all active:scale-95 hover:bg-secondary/80">
+                    عرض الملف الكامل
+                  </button>
+                </Link>
               )}
             </motion.div>
           </motion.div>

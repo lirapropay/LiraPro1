@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useRoute, useLocation } from 'wouter';
+import { useRoute, useLocation, Link } from 'wouter';
 import {
   ChevronLeft, MapPin, Phone, Building2, TrendingUp, TrendingDown,
   Bell, ChevronDown, ChevronUp, AlertCircle, X,
   Gem, Zap, ShoppingBag, ShoppingCart, Leaf, Sprout, Wrench, Truck, Smartphone, Bitcoin, Store,
-  Star, Flag, CheckCircle, UserPlus, UserCheck, Loader2
+  Star, Flag, CheckCircle, UserPlus, UserCheck, Loader2, Share2
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -45,6 +45,8 @@ interface PriceSource {
   address: string;
   logoUrl: string | null;
   isGolden?: boolean;
+  avgRating?: number | null;
+  ratingCount?: number;
   price: number;
   priceBuy: number | null;
   priceSell: number | null;
@@ -293,6 +295,7 @@ function VendorPopup({ source, onClose, formatNum: _formatNum }: { source: Price
   const [following, setFollowing] = React.useState<boolean | null>(null);
   const [followLoading, setFollowLoading] = React.useState(false);
   const [unfollowConfirm, setUnfollowConfirm] = React.useState(false);
+  const [shareCopied, setShareCopied] = React.useState(false);
 
   React.useEffect(() => {
     if (!source.vendorId || !isSignedIn) return;
@@ -352,10 +355,37 @@ function VendorPopup({ source, onClose, formatNum: _formatNum }: { source: Price
               <h3 className="font-black text-base text-blue-600 dark:text-blue-400">{source.businessName}</h3>
               {source.isGolden && <GoldenBadge size={22} />}
             </div>
-            <button type="button" onClick={onClose} className="p-1.5 hover:bg-secondary rounded-xl">
-              <X className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  const url = `${window.location.origin}/app/vendor-profile/${source.vendorId}`;
+                  if (navigator.share) {
+                    void navigator.share({ title: source.businessName, url });
+                  } else {
+                    void navigator.clipboard.writeText(url).then(() => {
+                      setShareCopied(true);
+                      setTimeout(() => setShareCopied(false), 2000);
+                    });
+                  }
+                }}
+                className="p-1.5 hover:bg-secondary rounded-xl text-muted-foreground hover:text-primary transition-colors"
+                title="مشاركة"
+              >
+                <Share2 className="w-4 h-4" />
+              </button>
+              <button type="button" onClick={onClose} className="p-1.5 hover:bg-secondary rounded-xl">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
+
+          {shareCopied && (
+            <div className="mb-3 text-center text-xs font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 rounded-xl py-1.5">
+              ✓ تم نسخ رابط التاجر
+            </div>
+          )}
+
           <div className="flex gap-3 items-start">
             {source.logoUrl ? (
               <img src={source.logoUrl} className="w-14 h-14 rounded-xl object-cover border border-border flex-shrink-0" alt="" />
@@ -366,6 +396,17 @@ function VendorPopup({ source, onClose, formatNum: _formatNum }: { source: Price
               </div>
             )}
             <div className="flex flex-col gap-1.5 flex-1">
+              {source.avgRating != null && (
+                <div className="flex items-center gap-1.5">
+                  <div className="flex gap-0.5">
+                    {[1, 2, 3, 4, 5].map(s => (
+                      <Star key={s} className={`w-3 h-3 ${s <= Math.round(source.avgRating!) ? 'text-amber-400 fill-amber-400' : 'text-muted-foreground/30 fill-muted-foreground/10'}`} />
+                    ))}
+                  </div>
+                  <span className="text-xs font-bold text-amber-600">{source.avgRating.toFixed(1)}</span>
+                  <span className="text-xs text-muted-foreground">({source.ratingCount ?? 0})</span>
+                </div>
+              )}
               {source.phone && (
                 <a href={`tel:${source.phone}`} className="flex items-center gap-2">
                   <Phone className="w-3.5 h-3.5 text-primary flex-shrink-0" />
@@ -411,6 +452,15 @@ function VendorPopup({ source, onClose, formatNum: _formatNum }: { source: Price
                 <UserPlus className="w-4 h-4" /> سجل دخول للمتابعة
               </button>
             )
+          )}
+
+          {/* View full profile */}
+          {source.vendorId && (
+            <Link href={`/app/vendor-profile/${source.vendorId}`} onClick={onClose}>
+              <button type="button" className="w-full mt-2 py-2 rounded-2xl font-bold text-sm bg-secondary text-muted-foreground border border-border flex items-center justify-center gap-2 transition-all active:scale-95 hover:bg-secondary/80">
+                عرض الملف الكامل
+              </button>
+            </Link>
           )}
         </motion.div>
       </motion.div>
@@ -509,10 +559,19 @@ function SourceCard({
       </button>
 
       <div className="flex-1 min-w-0">
-        <button type="button" onClick={onInfoClick} className="flex items-center gap-1.5 mb-1 w-full text-right focus:outline-none">
+        <button type="button" onClick={onInfoClick} className="flex items-center gap-1.5 mb-0.5 w-full text-right focus:outline-none">
           <p className="font-black text-sm break-words text-blue-600 dark:text-blue-400">{source.businessName}</p>
           {source.isGolden && <GoldenBadge size={20} />}
         </button>
+
+        {source.avgRating != null && (
+          <div className="flex items-center gap-1 mb-1">
+            {[1, 2, 3, 4, 5].map(s => (
+              <Star key={s} className={`w-2.5 h-2.5 ${s <= Math.round(source.avgRating!) ? 'text-amber-400 fill-amber-400' : 'text-muted-foreground/20 fill-muted-foreground/10'}`} />
+            ))}
+            <span className="text-[9px] font-bold text-amber-600 ml-0.5">{source.avgRating.toFixed(1)}</span>
+          </div>
+        )}
 
         {source.phone && (
           <a href={`tel:${source.phone}`} className="flex items-center gap-1.5 mb-0.5">
