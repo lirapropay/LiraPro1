@@ -1,8 +1,7 @@
 import { Router, type IRouter } from "express";
-import { eq, desc, sql } from "drizzle-orm";
-import { db, vendorProfilesTable, vendorPricesTable, usersTable } from "@workspace/db";
+import { eq, sql } from "drizzle-orm";
+import { db, vendorProfilesTable, usersTable } from "@workspace/db";
 import { requireSupabaseAuth } from "../middlewares/requireSupabaseAuth.js";
-import { updateVendorPriceSchema } from "@workspace/db";
 import { supabaseAdmin } from "../lib/supabase-admin.js";
 import { readFileSync, existsSync } from "fs";
 import { join, dirname } from "path";
@@ -22,26 +21,27 @@ function getVendorRestriction(supabaseId: string): { isRestricted: boolean; rest
   } catch { return null; }
 }
 
-// Transform DB row → frontend-compatible shape (keeps legacy field names)
-function toFrontendPrice(p: typeof vendorPricesTable.$inferSelect) {
-  const price = p.sellPrice ?? p.buyPrice ?? 0;
+// Transform Supabase raw row → frontend-compatible shape
+function toFrontendPriceRaw(p: Record<string, unknown>) {
+  const price = (p.sell_price as number) ?? (p.buy_price as number) ?? 0;
   return {
-    id: p.id,
-    productNameAr: p.itemName,
-    productName: p.itemNameEn ?? p.itemName,
+    id: p.id as string,
+    productNameAr: p.item_name as string,
+    productName: (p.item_name_en as string) ?? (p.item_name as string),
     price,
-    priceBuy: p.buyPrice ?? null,
-    priceSell: p.sellPrice ?? null,
-    unit: p.unit,
+    priceBuy: (p.buy_price as number) ?? null,
+    priceSell: (p.sell_price as number) ?? null,
+    unit: (p.unit as string) ?? "وحدة",
     currency: "SYP",
-    governorate: p.governorate,
-    city: p.city,
-    notes: p.notes,
+    governorate: (p.governorate as string) ?? null,
+    city: (p.city as string) ?? null,
+    notes: (p.notes as string) ?? null,
     quantity: null,
     views: 0,
-    isActive: p.isActive,
-    createdAt: p.createdAt,
-    updatedAt: p.updatedAt,
+    isActive: (p.is_active as boolean) ?? true,
+    expiresAt: (p.expires_at as string) ?? null,
+    createdAt: p.created_at as string,
+    updatedAt: p.updated_at as string,
   };
 }
 
@@ -68,7 +68,9 @@ async function requireVendor(
     if (user?.role === "admin") { next(); return; }
 
     if (supaVendor) {
-      // Vendor record confirmed in Supabase — ensure Drizzle role is in sync
+      // Vendor record confirmed in Supabase — save DB id for use in route handlers
+      (req as unknown as Record<string, unknown>).vendorDbId = supaVendor.id as string;
+      // Ensure Drizzle role is in sync
       if (!user) {
         const { data: supaUser } = await supabaseAdmin!.auth.admin.getUserById(userId);
         await db.insert(usersTable).values({
@@ -285,13 +287,15 @@ router.post("/vendor/link-by-email", requireSupabaseAuth, async (req, res): Prom
 // ── GET /vendor/prices ────────────────────────────────────────────────────────
 router.get("/vendor/prices", requireSupabaseAuth, requireVendor, async (req, res): Promise<void> => {
   try {
-    const userId = req.supabaseUserId!;
-    const prices = await db
-      .select()
-      .from(vendorPricesTable)
-      .where(eq(vendorPricesTable.vendorId, userId))
-      .orderBy(desc(vendorPricesTable.updatedAt));
-    res.json(prices.map(toFrontendPrice));
+    const vendorDbId = (req as unknown as Record<string, unknown>).vendorDbId as string | undefined;
+    if (!vendorDbId) { res.status(403).json({ error: "Vendor DB ID not found" }); return; }
+    const { data: prices, error } = await supabaseAdmin!
+      .from("vendor_prices")
+      .select("*")
+      .eq("vendor_id", vendorDbId)
+      .order("updated_at", { ascending: false });
+    if (error) { req.log.error({ error }, "Failed to get vendor prices"); res.status(500).json({ error: "Internal server error" }); return; }
+    res.json((prices ?? []).map(p => toFrontendPriceRaw(p as Record<string, unknown>)));
   } catch (err) {
     req.log.error({ err }, "Failed to get vendor prices");
     res.status(500).json({ error: "Internal server error" });
@@ -363,20 +367,28 @@ router.post("/vendor/prices", requireSupabaseAuth, requireVendor, async (req, re
       return;
     }
 
-    const [newPrice] = await db.insert(vendorPricesTable).values({
-      vendorId: userId,
-      categoryId: (body.category as string) || vendorCategory,
-      itemName: body.productNameAr as string,
-      itemNameEn: (body.productName as string) || null,
-      buyPrice,
-      sellPrice,
-      unit: (body.unit as string) || "وحدة",
-      governorate: (body.governorate as string) || vendorGov || null,
-      city: (body.city as string) || vendorCity || null,
-      notes: (body.notes as string) || null,
-    }).returning();
+    const vendorDbId = (req as unknown as Record<string, unknown>).vendorDbId as string | undefined;
+    if (!vendorDbId) { res.status(403).json({ error: "Vendor DB ID not found" }); return; }
 
-    res.status(201).json(toFrontendPrice(newPrice));
+    const { data: newPrice, error: insertErr } = await supabaseAdmin!
+      .from("vendor_prices")
+      .insert({
+        vendor_id: vendorDbId,
+        category_id: (body.category as string) || vendorCategory,
+        item_name: body.productNameAr as string,
+        item_name_en: (body.productName as string) || null,
+        buy_price: buyPrice,
+        sell_price: sellPrice,
+        unit: (body.unit as string) || "وحدة",
+        governorate: (body.governorate as string) || vendorGov || null,
+        city: (body.city as string) || vendorCity || null,
+        notes: (body.notes as string) || null,
+      })
+      .select()
+      .single();
+    if (insertErr) { req.log.error({ insertErr }, "Failed to create vendor price"); res.status(500).json({ error: "Internal server error" }); return; }
+
+    res.status(201).json(toFrontendPriceRaw(newPrice as Record<string, unknown>));
   } catch (err) {
     req.log.error({ err }, "Failed to create vendor price");
     res.status(500).json({ error: "Internal server error" });
@@ -386,37 +398,36 @@ router.post("/vendor/prices", requireSupabaseAuth, requireVendor, async (req, re
 // ── PUT /vendor/prices/:id ────────────────────────────────────────────────────
 router.put("/vendor/prices/:id", requireSupabaseAuth, requireVendor, async (req, res): Promise<void> => {
   try {
-    const userId = req.supabaseUserId!;
-    const id = Number(req.params.id);
-    // Map legacy frontend field names → new schema field names
+    const vendorDbId = (req as unknown as Record<string, unknown>).vendorDbId as string | undefined;
+    if (!vendorDbId) { res.status(403).json({ error: "Vendor DB ID not found" }); return; }
+    const id = req.params.id as string;
     const raw = req.body as Record<string, unknown>;
-    const mapped: Record<string, unknown> = {};
-    if (raw.productNameAr !== undefined) mapped.itemName = raw.productNameAr;
-    if (raw.productName   !== undefined) mapped.itemNameEn = raw.productName;
-    if (raw.price    !== undefined) mapped.sellPrice = Number(raw.price)    || undefined;
-    if (raw.priceBuy !== undefined) mapped.buyPrice  = raw.priceBuy  === null || raw.priceBuy  === '' ? null : Number(raw.priceBuy)  || null;
-    if (raw.priceSell!== undefined) mapped.sellPrice = raw.priceSell === null || raw.priceSell === '' ? null : Number(raw.priceSell) || null;
-    if (raw.unit     !== undefined) mapped.unit      = raw.unit;
-    if (raw.notes    !== undefined) mapped.notes     = raw.notes;
-    if (raw.governorate !== undefined) mapped.governorate = raw.governorate;
-    if (raw.city     !== undefined) mapped.city      = raw.city;
-    if (raw.isActive !== undefined) mapped.isActive  = raw.isActive;
-    const parsed = updateVendorPriceSchema.safeParse(mapped);
-    if (!parsed.success) { res.status(400).json({ error: "Invalid data", details: parsed.error.issues }); return; }
 
-    const [existing] = await db.select({ vendorId: vendorPricesTable.vendorId })
-      .from(vendorPricesTable).where(eq(vendorPricesTable.id, id));
-    if (!existing || existing.vendorId !== userId) {
-      res.status(403).json({ error: "Not authorized to edit this price" });
-      return;
+    // Verify ownership via Supabase
+    const { data: existing } = await supabaseAdmin!
+      .from("vendor_prices").select("vendor_id").eq("id", id).single();
+    if (!existing || existing.vendor_id !== vendorDbId) {
+      res.status(403).json({ error: "Not authorized to edit this price" }); return;
     }
 
-    const [updated] = await db
-      .update(vendorPricesTable)
-      .set({ ...parsed.data, updatedAt: new Date() })
-      .where(eq(vendorPricesTable.id, id))
-      .returning();
-    res.json(toFrontendPrice(updated));
+    // Map frontend field names → snake_case DB column names
+    const updateData: Record<string, unknown> = {};
+    if (raw.productNameAr !== undefined) updateData.item_name = raw.productNameAr;
+    if (raw.productName   !== undefined) updateData.item_name_en = raw.productName;
+    if (raw.price    !== undefined) updateData.sell_price = Number(raw.price) || null;
+    if (raw.priceBuy !== undefined) updateData.buy_price  = raw.priceBuy  === null || raw.priceBuy  === '' ? null : Number(raw.priceBuy)  || null;
+    if (raw.priceSell!== undefined) updateData.sell_price = raw.priceSell === null || raw.priceSell === '' ? null : Number(raw.priceSell) || null;
+    if (raw.unit        !== undefined) updateData.unit        = raw.unit;
+    if (raw.notes       !== undefined) updateData.notes       = raw.notes;
+    if (raw.governorate !== undefined) updateData.governorate = raw.governorate;
+    if (raw.city        !== undefined) updateData.city        = raw.city;
+    if (raw.isActive    !== undefined) updateData.is_active   = raw.isActive;
+    updateData.updated_at = new Date().toISOString();
+
+    const { data: updated, error: updateErr } = await supabaseAdmin!
+      .from("vendor_prices").update(updateData).eq("id", id).select().single();
+    if (updateErr) { req.log.error({ updateErr }, "Failed to update vendor price"); res.status(500).json({ error: "Internal server error" }); return; }
+    res.json(toFrontendPriceRaw(updated as Record<string, unknown>));
   } catch (err) {
     req.log.error({ err }, "Failed to update vendor price");
     res.status(500).json({ error: "Internal server error" });
@@ -426,15 +437,18 @@ router.put("/vendor/prices/:id", requireSupabaseAuth, requireVendor, async (req,
 // ── DELETE /vendor/prices/:id ─────────────────────────────────────────────────
 router.delete("/vendor/prices/:id", requireSupabaseAuth, requireVendor, async (req, res): Promise<void> => {
   try {
-    const userId = req.supabaseUserId!;
-    const id = Number(req.params.id);
-    const [existing] = await db.select({ vendorId: vendorPricesTable.vendorId })
-      .from(vendorPricesTable).where(eq(vendorPricesTable.id, id));
-    if (!existing || existing.vendorId !== userId) {
-      res.status(403).json({ error: "Not authorized" });
-      return;
+    const vendorDbId = (req as unknown as Record<string, unknown>).vendorDbId as string | undefined;
+    if (!vendorDbId) { res.status(403).json({ error: "Vendor DB ID not found" }); return; }
+    const id = req.params.id as string;
+
+    const { data: existing } = await supabaseAdmin!
+      .from("vendor_prices").select("vendor_id").eq("id", id).single();
+    if (!existing || existing.vendor_id !== vendorDbId) {
+      res.status(403).json({ error: "Not authorized" }); return;
     }
-    await db.delete(vendorPricesTable).where(eq(vendorPricesTable.id, id));
+    const { error: deleteErr } = await supabaseAdmin!
+      .from("vendor_prices").delete().eq("id", id);
+    if (deleteErr) { req.log.error({ deleteErr }, "Failed to delete vendor price"); res.status(500).json({ error: "Internal server error" }); return; }
     res.json({ ok: true });
   } catch (err) {
     req.log.error({ err }, "Failed to delete vendor price");
@@ -445,8 +459,8 @@ router.delete("/vendor/prices/:id", requireSupabaseAuth, requireVendor, async (r
 // ── POST /vendor/prices/:id/view ──────────────────────────────────────────────
 router.post("/vendor/prices/:id/view", async (req, res): Promise<void> => {
   try {
-    const id = Number(req.params.id);
-    if (!id || isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
+    const id = req.params.id as string;
+    if (!id) { res.status(400).json({ error: "Invalid id" }); return; }
     res.json({ ok: true });
   } catch (err) {
     req.log.error({ err }, "Failed to increment vendor price view");
@@ -542,12 +556,15 @@ router.get("/vendor/stats", requireSupabaseAuth, requireVendor, async (req, res)
   try {
     const userId = req.supabaseUserId!;
     const [profile] = await db.select().from(vendorProfilesTable).where(eq(vendorProfilesTable.supabaseId, userId));
-    const prices = await db.select({ isActive: vendorPricesTable.isActive })
-      .from(vendorPricesTable).where(eq(vendorPricesTable.vendorId, userId));
-    const activePrices = prices.filter(p => p.isActive).length;
+    const vendorDbId = (req as unknown as Record<string, unknown>).vendorDbId as string | undefined;
+    const { data: pricesRaw } = vendorDbId
+      ? await supabaseAdmin!.from("vendor_prices").select("is_active").eq("vendor_id", vendorDbId)
+      : { data: [] };
+    const prices = pricesRaw ?? [];
+    const activePrices = prices.filter((p: Record<string, unknown>) => p.is_active).length;
     res.json({
       trustScore: profile?.trustScore ?? 50,
-      totalPrices: prices.length,
+      totalPrices: (prices as unknown[]).length,
       activePrices,
       totalViews: 0,
       businessName: profile?.businessName,

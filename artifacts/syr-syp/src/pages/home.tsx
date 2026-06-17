@@ -224,6 +224,7 @@ function LocalMarketSection() {
   const [geoLoading, setGeoLoading] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
   const [autoLocated, setAutoLocated] = useState(false);
+  const [locationModalMsg, setLocationModalMsg] = useState<string | null>(null);
   const [vendorPopup, setVendorPopup] = useState<VendorPopupData | null>(null);
   const [expandedVendors, setExpandedVendors] = useState<Set<string>>(new Set());
   const [, navigate] = useLocation();
@@ -236,6 +237,7 @@ function LocalMarketSection() {
     }
     setGeoLoading(true);
     setGeoError(null);
+    setLocationModalMsg('جارِ عرض الأسعار حسب موقعك الجغرافي يرجى الانتظار');
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         try {
@@ -267,9 +269,11 @@ function LocalMarketSection() {
           }
         } catch { setGeoError('خطأ في تحديد الموقع'); }
         setGeoLoading(false);
+        setLocationModalMsg(null);
       },
       (err) => {
         setGeoLoading(false);
+        setLocationModalMsg(null);
         if (err.code === 1) setGeoError('تم رفض الوصول للموقع — يرجى السماح من إعدادات المتصفح');
         else if (err.code === 2) setGeoError('تعذّر تحديد الموقع حاليًا، حاول مجددًا');
         else setGeoError('انتهت مهلة تحديد الموقع');
@@ -307,6 +311,32 @@ function LocalMarketSection() {
 
   return (
     <section>
+      {/* Location Loading Modal */}
+      {locationModalMsg && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 backdrop-blur-sm">
+          <div className="bg-card border border-border rounded-2xl shadow-2xl px-8 py-7 flex flex-col items-center gap-4 max-w-xs w-full mx-4">
+            <div className="flex gap-2 items-end h-8">
+              {[0, 1, 2].map(i => (
+                <span
+                  key={i}
+                  className="block w-3 h-3 rounded-full bg-amber-500"
+                  style={{
+                    animation: `locationDot 0.9s ease-in-out ${i * 0.2}s infinite`,
+                  }}
+                />
+              ))}
+            </div>
+            <p className="text-sm font-bold text-center leading-relaxed text-foreground">{locationModalMsg}</p>
+          </div>
+          <style>{`
+            @keyframes locationDot {
+              0%, 100% { transform: translateY(0); opacity: 1; }
+              40% { transform: translateY(-10px); opacity: 0.6; }
+            }
+          `}</style>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-base font-bold flex items-center gap-2">
@@ -366,7 +396,12 @@ function LocalMarketSection() {
                     {SYRIAN_GOVERNORATES.map(g => (
                       <button type="button"
                         key={g}
-                        onClick={() => { setGovernorate(g); setShowGovPicker(false); }}
+                        onClick={() => {
+                          setGovernorate(g);
+                          setShowGovPicker(false);
+                          setLocationModalMsg(`جارِ عرض الأسعار حسب محافظة ${g} يرجى الانتظار`);
+                          setTimeout(() => setLocationModalMsg(null), 1600);
+                        }}
                         className={`text-right px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
                           governorate === g ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary'
                         }`}

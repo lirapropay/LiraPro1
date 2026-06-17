@@ -95,6 +95,7 @@ router.patch("/admin/vendor-applications/:id", async (req, res): Promise<void> =
         targetUserId: body.notifyWalletId,
         actionUrl: "/app/profile",
         category: body.notifyCategory ?? "vendors",
+        skipDedup: true,
       });
     }
   } catch (err) {

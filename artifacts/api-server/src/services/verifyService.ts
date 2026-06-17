@@ -72,6 +72,15 @@ export function handleVerifyRequest(
   return true;
 }
 
+export function deleteVerifyRequest(id: string): boolean {
+  const data = readData();
+  const idx = data.requests.findIndex((r) => r.id === id);
+  if (idx === -1) return false;
+  data.requests.splice(idx, 1);
+  writeData(data);
+  return true;
+}
+
 /**
  * Directly set (upsert) a user's verify status by supabaseId.
  * Used by admin toggle in the user details modal — no pending→approve flow needed.

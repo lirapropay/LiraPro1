@@ -4,6 +4,7 @@ import {
   addVerifyRequest,
   handleVerifyRequest,
   setVerifyStatusForUser,
+  deleteVerifyRequest,
 } from "../services/verifyService.js";
 import { emitNotification, broadcastSSE } from "../services/notificationService.js";
 import { getAutoNotifTemplates } from "./supabase-admin.js";
@@ -76,6 +77,7 @@ router.patch("/admin/verify-requests/user/:supabaseId", (req, res): void => {
       targetUserId: req.params.supabaseId,
       actionUrl: "/app/profile",
       category: notifyCategory ?? "account",
+      skipDedup: true,
     });
   }
 });
@@ -110,11 +112,20 @@ router.patch("/admin/verify-requests/:id", (req, res): void => {
       targetUserId: entry.supabaseId,
       actionUrl: "/app/profile",
       category: "requests",
+      skipDedup: true,
     })).catch(() => {});
     // Push a profile_updated SSE so the user's profile page refetches immediately
     // and picks up the new verifyRequestStatus (approved/rejected) without polling delay.
     broadcastSSE("profile_updated", { userId: entry.supabaseId }, entry.supabaseId);
   }
+});
+
+// DELETE /api/admin/verify-requests/:id — admin permanently removes a verify request
+router.delete("/admin/verify-requests/:id", (req, res): void => {
+  const token = req.headers["x-admin-token"];
+  if (token !== ADMIN_TOKEN) { res.status(401).json({ error: "Unauthorized" }); return; }
+  const ok = deleteVerifyRequest(req.params.id ?? "");
+  res.json({ success: ok });
 });
 
 export default router;

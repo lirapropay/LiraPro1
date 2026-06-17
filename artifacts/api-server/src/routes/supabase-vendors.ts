@@ -185,6 +185,7 @@ router.post("/admin/vendors", async (req, res): Promise<void> => {
         recipientType: "user",
         targetUserId: body.user_id,
         actionUrl: "/app/vendor",
+        skipDedup: true,
       }).catch(() => {});
     }
   } catch (err) {
@@ -283,6 +284,7 @@ router.patch("/admin/vendors/:id", async (req, res): Promise<void> => {
           targetUserId: linkedUserId,
           actionUrl: "/app/vendor",
           category: "vendors",
+          skipDedup: true,
         }).catch(() => {});
         // Also try Supabase (non-blocking)
         void (async () => {
@@ -438,6 +440,7 @@ router.delete("/admin/vendors/:id", async (req, res): Promise<void> => {
         targetUserId: vendorUserId,
         actionUrl: "/app/home",
         category: notifyCategory ?? "account",
+        skipDedup: true,
       });
     }
   } catch {
@@ -547,6 +550,7 @@ router.patch("/admin/deletion-requests/:id", async (req, res): Promise<void> => 
       targetUserId: notifyWalletId,
       actionUrl: "/app/home",
       category: notifyCategory ?? "system",
+      skipDedup: true,
     });
   }
 });

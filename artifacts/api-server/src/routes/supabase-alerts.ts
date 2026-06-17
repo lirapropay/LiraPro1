@@ -115,6 +115,7 @@ router.post("/v2/alerts/check", requireSupabaseAuth, async (req, res): Promise<v
         recipientType: "user",
         targetUserId: userId,
         actionUrl: "/app/rates",
+        skipDedup: true,
       }).catch(() => {});
 
       triggered.push(alert.id);

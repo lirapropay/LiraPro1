@@ -4707,16 +4707,22 @@ export default function AdminPage() {
                             onClick={() => {
                               openConfirm({
                                 title: 'حذف الطلبات المحددة',
-                                body: `هل أنت متأكد من إخفاء ${selectedVerifyReqs.size} طلب توثيق؟`,
+                                body: `هل أنت متأكد من حذف ${selectedVerifyReqs.size} طلب توثيق نهائياً؟`,
                                 destructive: true,
                                 confirmLabel: `حذف (${selectedVerifyReqs.size})`,
                                 onConfirm: async () => {
                                   setBulkDeletingVerifyReqs(true);
                                   const ids = [...selectedVerifyReqs];
+                                  await Promise.all(ids.map(id =>
+                                    fetch(`/api/admin/verify-requests/${id}`, {
+                                      method: 'DELETE',
+                                      headers: { 'X-Admin-Token': token ?? '' },
+                                    }).catch(() => {})
+                                  ));
                                   queryClient.setQueryData<VerifyRequest[]>(['admin-verify-reqs', token], prev => prev?.filter(r => !ids.includes(r.id)) ?? []);
                                   setSelectedVerifyReqs(new Set());
                                   setBulkDeletingVerifyReqs(false);
-                                  showAdminToast(`تم إخفاء ${ids.length} طلب`, true);
+                                  showAdminToast(`تم حذف ${ids.length} طلب توثيق`, true);
                                 },
                               });
                             }}

@@ -288,6 +288,7 @@ router.patch("/admin/users/:userId", async (req, res): Promise<void> => {
       targetUserId: userId,
       actionUrl: "/app/profile",
       category: body.notifyCategory ?? "account",
+      skipDedup: true,
     });
   }
 });
@@ -370,6 +371,7 @@ router.post("/admin/users/:userId/restrict", async (req, res): Promise<void> => 
       actionUrl: "/app/home",
       category: "account",
       sender: "فريق LiraPro",
+      skipDedup: true,
     });
   }).catch(() => {});
 });
@@ -394,6 +396,7 @@ router.post("/admin/users/:userId/unrestrict", async (req, res): Promise<void> =
     actionUrl: "/app/home",
     category: "account",
     sender: "فريق LiraPro",
+    skipDedup: true,
   })).catch(() => {});
 });
 
@@ -420,6 +423,7 @@ router.post("/admin/users/:userId/soft-delete", async (req, res): Promise<void> 
       actionUrl: "/app/home",
       category: "account",
       sender: "فريق LiraPro",
+      skipDedup: true,
     });
   }).catch(() => {});
 });
@@ -446,6 +450,7 @@ router.post("/admin/users/:userId/undelete", async (req, res): Promise<void> => 
     actionUrl: "/app/home",
     category: "account",
     sender: "فريق LiraPro",
+    skipDedup: true,
   })).catch(() => {});
 });
 
