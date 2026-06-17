@@ -5,7 +5,8 @@ import { Link, useLocation } from 'wouter';
 import {
   ChevronLeft, Plus, Edit3, Trash2, Eye, TrendingUp, Star, BarChart2,
   MapPin, Loader2, CheckCircle, X, AlertCircle, Package, RefreshCw,
-  Building2, Shield, ShieldOff, ChevronDown, DollarSign, Camera, MessageCircle, Timer
+  Building2, Shield, ShieldOff, ChevronDown, DollarSign, Camera, MessageCircle, Timer,
+  Users, Megaphone, ArrowLeft, UserCheck, BadgeCheck
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -62,7 +63,7 @@ interface VendorProfile {
 }
 
 interface VendorPrice {
-  id: number;
+  id: string;
   productNameAr: string;
   price: number;
   priceBuy: number | null;
@@ -86,6 +87,16 @@ interface VendorStats {
   category: string;
   governorate: string;
 }
+
+interface FollowerItem {
+  id: string;
+  userId: string;
+  displayName: string;
+  avatarUrl: string | null;
+  isVerified: boolean;
+  followedAt: string;
+}
+
 
 function TrustMeter({ score }: { score: number }) {
   const color = score >= 80 ? '#22c55e' : score >= 60 ? '#f59e0b' : '#ef4444';
@@ -485,11 +496,24 @@ export default function VendorDashboard() {
   const [logoImgLoaded, setLogoImgLoaded] = useState(false);
   const [localLogoUrl, setLocalLogoUrl] = useState<string | null>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [activePage, setActivePage] = useState<'dashboard' | 'followers' | 'ads'>('dashboard');
+  const [followers, setFollowers] = useState<FollowerItem[]>([]);
+  const [followersLoading, setFollowersLoading] = useState(false);
 
   const authFetch = useCallback(async (url: string, opts?: RequestInit) => {
     const token = await getToken();
     return fetch(url, { ...opts, headers: { ...(opts?.headers as Record<string, string>), Authorization: `Bearer ${token}` } });
   }, [getToken]);
+
+  const fetchFollowers = useCallback(async () => {
+    setFollowersLoading(true);
+    try {
+      const res = await authFetch('/api/vendor/my-followers');
+      if (res.ok) setFollowers(await res.json() as FollowerItem[]);
+    } catch { /**/ }
+    setFollowersLoading(false);
+  }, [authFetch]);
 
   const { data: dashData, isLoading: loading, refetch: loadAll } = useQuery({
     queryKey: ['vendor-dashboard', userId],
@@ -612,11 +636,13 @@ export default function VendorDashboard() {
     } catch { toast.error('خطأ في الاتصال'); }
   };
 
-  const handleDelete = async (id: number) => {
-    if (!confirm('هل أنت متأكد من حذف هذا السعر؟')) return;
-    const res = await authFetch(`/api/vendor/prices/${id}`, { method: 'DELETE' });
-    if (res.ok) { toast.success('تم الحذف'); void loadAll(); }
+  const handleDelete = (id: string) => { setDeleteConfirmId(id); };
+  const confirmDelete = async () => {
+    if (!deleteConfirmId) return;
+    const res = await authFetch(`/api/vendor/prices/${deleteConfirmId}`, { method: 'DELETE' });
+    if (res.ok) { toast.success('تم الحذف بنجاح'); void loadAll(); }
     else toast.error('فشل الحذف');
+    setDeleteConfirmId(null);
   };
 
   if (loading) return (
@@ -754,15 +780,21 @@ export default function VendorDashboard() {
     <div className="flex flex-col pb-28 min-h-screen bg-background" dir="rtl">
       {/* Header */}
       <div className="sticky top-14 z-40 bg-background/95 backdrop-blur-xl border-b border-border/60 px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Link href="/app/home">
-            <button type="button" className="p-1.5 hover:bg-secondary rounded-lg transition-colors">
-              <ChevronLeft className="w-5 h-5 rotate-180" />
+        <div className="flex items-center gap-2">
+          {activePage !== 'dashboard' ? (
+            <button type="button" onClick={() => setActivePage('dashboard')} className="p-1.5 hover:bg-secondary rounded-lg transition-colors">
+              <ArrowLeft className="w-5 h-5" />
             </button>
-          </Link>
-          <div className="flex items-center gap-2">
-            <span className="font-black text-sm">{profile?.businessName ?? 'لوحة التاجر'}</span>
-          </div>
+          ) : (
+            <Link href="/app/home">
+              <button type="button" className="p-1.5 hover:bg-secondary rounded-lg transition-colors">
+                <ChevronLeft className="w-5 h-5 rotate-180" />
+              </button>
+            </Link>
+          )}
+          <span className="font-black text-sm">
+            {activePage === 'followers' ? 'المتابعون' : activePage === 'ads' ? 'الإعلانات' : 'لوحة التاجر'}
+          </span>
         </div>
         <button type="button"
           onClick={() => void handleRefresh()}
@@ -794,6 +826,87 @@ export default function VendorDashboard() {
             </Card>
           ))}
         </div>
+        {/* Second row: Followers + Ads */}
+        <div className="grid grid-cols-2 gap-3">
+          <Card className="border-none shadow-sm cursor-pointer active:scale-[0.98] transition-transform"
+            onClick={() => { setActivePage('followers'); void fetchFollowers(); }}>
+            <CardContent className="p-3 flex items-center gap-2">
+              <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: '#7c3aed18' }}>
+                <Users className="w-4 h-4" style={{ color: '#7c3aed' }} />
+              </div>
+              <div>
+                <p className="text-xl font-black" style={{ color: '#7c3aed' }}>{followers.length || 0}</p>
+                <p className="text-[10px] text-muted-foreground">المتابعون</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-none shadow-sm cursor-pointer active:scale-[0.98] transition-transform"
+            onClick={() => setActivePage('ads')}>
+            <CardContent className="p-3 flex items-center gap-2">
+              <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: '#d9770618' }}>
+                <Megaphone className="w-4 h-4" style={{ color: '#d97706' }} />
+              </div>
+              <div>
+                <p className="text-xl font-black" style={{ color: '#d97706' }}>—</p>
+                <p className="text-[10px] text-muted-foreground">الإعلانات</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* ── Followers page ──────────────────────────────────────────── */}
+        {activePage === 'followers' && (
+          <div className="flex flex-col gap-3">
+            {followersLoading ? (
+              <div className="flex items-center justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
+            ) : followers.length === 0 ? (
+              <div className="flex flex-col items-center gap-3 py-12 text-center">
+                <div className="w-16 h-16 rounded-2xl flex items-center justify-center bg-violet-50 dark:bg-violet-900/20">
+                  <Users className="w-8 h-8 text-violet-400" />
+                </div>
+                <p className="font-bold text-sm text-foreground">لا يوجد متابعون بعد</p>
+                <p className="text-xs text-muted-foreground">سيظهر المتابعون هنا بمجرد بدء الناس بمتابعتك</p>
+              </div>
+            ) : (
+              <Card className="border-none shadow-sm">
+                <CardContent className="p-0">
+                  {followers.map((f, i) => (
+                    <div key={f.id} className={`flex items-center gap-3 px-4 py-3 ${i < followers.length - 1 ? 'border-b border-border/40' : ''}`}>
+                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                        {f.avatarUrl ? <img src={f.avatarUrl} className="w-full h-full object-cover" alt="" /> : <Users className="w-5 h-5 text-primary/60" />}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-bold text-sm truncate">{f.displayName}</span>
+                          {f.isVerified && <BadgeCheck className="w-4 h-4 text-blue-500 flex-shrink-0" />}
+                        </div>
+                        <span className="text-[10px] text-muted-foreground">
+                          {new Date(f.followedAt).toLocaleDateString('ar-SY', { year: 'numeric', month: 'short', day: 'numeric' })}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        )}
+
+        {/* ── Ads page ────────────────────────────────────────────────── */}
+        {activePage === 'ads' && (
+          <div className="flex flex-col items-center gap-4 py-12 text-center px-4">
+            <motion.div animate={{ scale: [1, 1.04, 1] }} transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
+              className="w-16 h-16 rounded-2xl flex items-center justify-center bg-amber-50 dark:bg-amber-900/20">
+              <Megaphone className="w-8 h-8 text-amber-500" />
+            </motion.div>
+            <p className="font-black text-base">الإعلانات</p>
+            <p className="text-sm text-muted-foreground leading-relaxed">هذه الخاصية قيد التطوير<br />ستتمكن قريباً من نشر إعلاناتك هنا</p>
+            <span className="text-xs bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 px-3 py-1.5 rounded-full font-bold">قريباً</span>
+          </div>
+        )}
+
+        {/* ── Dashboard content ────────────────────────────────────────── */}
+        {activePage === 'dashboard' && (<>
 
         {/* Business profile card */}
         <Card className="border-none shadow-sm cursor-pointer active:scale-[0.99] transition-transform" onClick={() => navigate('/app/vendor/profile')}>
@@ -918,23 +1031,22 @@ export default function VendorDashboard() {
                               </button>
                             </div>
                           </div>
-                          <div className="flex items-end gap-2 flex-wrap">
-                            <div>
-                              <span className="text-2xl font-black text-primary">{formatNum(p.price, { decimals: 0 })}</span>
-                              <span className="text-xs text-muted-foreground mr-1">{p.currency} / {p.unit}</span>
-                            </div>
+                          <div className="flex flex-wrap gap-1.5 items-center">
+                            <span className="text-sm font-black bg-primary/10 text-primary px-2 py-0.5 rounded-lg">
+                              {formatNum(p.price, { decimals: 0 })} {p.unit}
+                            </span>
                             {p.priceBuy && (p.productNameAr.includes('ذهب') || p.productNameAr.includes('فضة')) && (
-                              <span className="text-sm font-bold text-green-600 dark:text-green-400">
+                              <span className="text-xs bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 px-2 py-0.5 rounded-lg">
                                 ${formatNum(p.priceBuy, { decimals: 3 })} / غ
                               </span>
                             )}
+                            {(p.priceBuy || p.priceSell) && !(p.productNameAr.includes('ذهب') || p.productNameAr.includes('فضة')) && (
+                              <>
+                                {p.priceBuy && <span className="text-xs bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 px-2 py-0.5 rounded-lg">شراء: {formatNum(p.priceBuy, { decimals: 0 })}</span>}
+                                {p.priceSell && <span className="text-xs bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 px-2 py-0.5 rounded-lg">بيع: {formatNum(p.priceSell, { decimals: 0 })}</span>}
+                              </>
+                            )}
                           </div>
-                          {(p.priceBuy || p.priceSell) && !(p.productNameAr.includes('ذهب') || p.productNameAr.includes('فضة')) && (
-                            <div className="flex gap-2">
-                              {p.priceBuy && <span className="text-xs bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 px-2 py-0.5 rounded-lg">شراء: {formatNum(p.priceBuy, { decimals: 0 })}</span>}
-                              {p.priceSell && <span className="text-xs bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 px-2 py-0.5 rounded-lg">بيع: {formatNum(p.priceSell, { decimals: 0 })}</span>}
-                            </div>
-                          )}
                           <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
                             <span className="flex items-center gap-1"><Eye className="w-3 h-3" />{p.views}</span>
                             {p.quantity && <span>الكمية: {p.quantity}</span>}
@@ -988,7 +1100,54 @@ export default function VendorDashboard() {
             </Card>
           </div>
         )}
+        </> )}
+        {/* End activePage === dashboard */}
       </div>
+
+      {/* Delete Confirm Modal */}
+      <AnimatePresence>
+        {deleteConfirmId && (
+          <motion.div
+            className="fixed inset-0 z-[200] flex items-end justify-center"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setDeleteConfirmId(null)} />
+            <motion.div
+              className="relative w-full max-w-sm bg-card rounded-t-3xl p-6 flex flex-col gap-4 shadow-2xl mx-auto"
+              initial={{ y: 80, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 80, opacity: 0 }}
+              transition={{ type: 'spring', damping: 26, stiffness: 380 }}
+            >
+              <div className="flex flex-col items-center gap-3 text-center">
+                <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-red-50 dark:bg-red-900/20">
+                  <Trash2 className="w-7 h-7 text-red-500" />
+                </div>
+                <h3 className="font-black text-base">حذف السعر</h3>
+                <p className="text-sm text-muted-foreground">هل أنت متأكد من حذف هذا السعر؟ لا يمكن التراجع عن هذه العملية.</p>
+              </div>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setDeleteConfirmId(null)}
+                  className="flex-1 py-3 rounded-2xl bg-secondary text-foreground font-bold text-sm active:scale-95 transition-transform"
+                >
+                  إلغاء
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void confirmDelete()}
+                  className="flex-1 py-3 rounded-2xl bg-red-500 text-white font-black text-sm active:scale-95 transition-transform"
+                >
+                  حذف
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Price Form Modal */}
       <AnimatePresence>

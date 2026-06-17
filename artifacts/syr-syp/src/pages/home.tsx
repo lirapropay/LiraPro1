@@ -5,12 +5,12 @@ import { useAlertChecker } from '@/components/notifications-panel';
 import { motion, AnimatePresence } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
-import { TrendingUp, Newspaper, Search, ExternalLink, Gem, CreditCard, Clock, Stethoscope, ShoppingCart, Zap, Smartphone, MapPin, Building2, ChevronDown, X, RefreshCw, Store, Navigation, Loader2, Phone, ShoppingBag, Leaf, Sprout, Wrench, Truck, Bitcoin, Car } from "lucide-react";
+import { TrendingUp, Newspaper, Search, ExternalLink, Gem, CreditCard, Clock, Stethoscope, ShoppingCart, Zap, Smartphone, MapPin, Building2, ChevronDown, X, RefreshCw, Store, Navigation, Loader2, Phone, ShoppingBag, Leaf, Sprout, Wrench, Truck, Bitcoin, Car, UserPlus, UserCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Link, useLocation, useSearch } from 'wouter';
 import { useApp } from '@/context/app-context';
-import { useUser } from '@/context/auth-context';
+import { useUser, useAuth } from '@/context/auth-context';
 import { AnimatedLogo } from '@/components/animated-logo';
 import { LiveBadge, useMarketOpen } from '@/components/live-badge';
 import { GoldenBadge } from '@/components/golden-badge';
@@ -71,6 +71,7 @@ const CAT_CONF: Record<string, { label: string; color: string }> = {
 };
 
 interface VendorPopupData {
+  vendorId: string;
   name: string; phone: string; address: string;
   governorate: string | null; city: string | null; logoUrl: string | null;
 }
@@ -226,6 +227,9 @@ function LocalMarketSection() {
   const [autoLocated, setAutoLocated] = useState(false);
   const [locationModalMsg, setLocationModalMsg] = useState<string | null>(null);
   const [vendorPopup, setVendorPopup] = useState<VendorPopupData | null>(null);
+  const { user, getToken } = useAuth();
+  const [followingMap, setFollowingMap] = useState<Record<string, boolean>>({});
+  const [followLoading, setFollowLoading] = useState(false);
   const [expandedVendors, setExpandedVendors] = useState<Set<string>>(new Set());
   const [, navigate] = useLocation();
   const { formatNum } = useApp();
@@ -515,11 +519,24 @@ function LocalMarketSection() {
                             {visibleSources.map((src, si) => (
                               <button type="button"
                                 key={si}
-                                onClick={() => setVendorPopup({
-                                  name: src.businessName, logoUrl: src.logoUrl,
-                                  phone: src.phone, address: src.address,
-                                  governorate: src.governorate, city: src.city,
-                                })}
+                                onClick={() => {
+                                  const vid = (src as unknown as Record<string, unknown>).vendorId as string | undefined;
+                                  setVendorPopup({
+                                    vendorId: vid ?? '',
+                                    name: src.businessName, logoUrl: src.logoUrl,
+                                    phone: src.phone, address: src.address,
+                                    governorate: src.governorate, city: src.city,
+                                  });
+                                  if (vid && user) {
+                                    getToken().then(t =>
+                                      fetch(`/api/vendor/follow/${vid}/status`, { headers: { Authorization: `Bearer ${t}` } })
+                                        .then(r => r.ok ? r.json() : null)
+                                        .then((d: { following?: boolean } | null) => {
+                                          if (d) setFollowingMap(prev => ({ ...prev, [vid]: !!d.following }));
+                                        }).catch(() => {})
+                                    );
+                                  }
+                                }}
                                 className="flex items-center gap-1 px-2 py-0.5 rounded-full border transition-all active:scale-95 bg-primary/[.08] border-primary/25"
                               >
                                 {src.logoUrl && (
@@ -699,6 +716,51 @@ function LocalMarketSection() {
                   </div>
                 </div>
               </div>
+
+              {/* Follow button */}
+              {vendorPopup.vendorId && (
+                user ? (
+                  <button
+                    type="button"
+                    disabled={followLoading}
+                    onClick={async () => {
+                      if (!vendorPopup.vendorId) return;
+                      setFollowLoading(true);
+                      try {
+                        const t = await getToken();
+                        const isFollowing = followingMap[vendorPopup.vendorId];
+                        const method = isFollowing ? 'DELETE' : 'POST';
+                        const res = await fetch(`/api/vendor/follow/${vendorPopup.vendorId}`, {
+                          method, headers: { Authorization: `Bearer ${t}` },
+                        });
+                        if (res.ok) {
+                          setFollowingMap(prev => ({ ...prev, [vendorPopup.vendorId!]: !isFollowing }));
+                        }
+                      } catch { /**/ }
+                      setFollowLoading(false);
+                    }}
+                    className={`w-full mt-4 py-2.5 rounded-2xl font-black text-sm flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-60 ${
+                      followingMap[vendorPopup.vendorId]
+                        ? 'bg-secondary text-muted-foreground border border-border'
+                        : 'bg-primary text-primary-foreground'
+                    }`}
+                  >
+                    {followLoading ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : followingMap[vendorPopup.vendorId] ? (
+                      <><UserCheck className="w-4 h-4" /> متابَع</>
+                    ) : (
+                      <><UserPlus className="w-4 h-4" /> متابعة</>
+                    )}
+                  </button>
+                ) : (
+                  <Link href="/app/sign-in">
+                    <button type="button" className="w-full mt-4 py-2.5 rounded-2xl font-black text-sm bg-primary/10 text-primary flex items-center justify-center gap-2 transition-all active:scale-95">
+                      <UserPlus className="w-4 h-4" /> سجل دخول للمتابعة
+                    </button>
+                  </Link>
+                )
+              )}
             </motion.div>
           </motion.div>
         )}

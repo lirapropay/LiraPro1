@@ -1,8 +1,38 @@
 import { Router, type IRouter } from "express";
 import { eq, and, desc } from "drizzle-orm";
-import { db, vendorPricesTable, vendorProfilesTable, type VendorCategory } from "@workspace/db";
+import { db, vendorProfilesTable, type VendorCategory } from "@workspace/db";
+import { supabaseAdmin } from "../lib/supabase-admin.js";
 
 const router: IRouter = Router();
+
+interface VendorRow {
+  id: string;
+  user_id: string;
+  business_name: string;
+  logo_url: string | null;
+  is_active: boolean;
+  governorate: string | null;
+  city: string | null;
+  phone: string | null;
+  address: string | null;
+  trust_score: number | null;
+}
+
+interface PriceRow {
+  id: string;
+  vendor_id: string;
+  category_id: string;
+  item_name: string;
+  item_name_en: string | null;
+  buy_price: number | null;
+  sell_price: number | null;
+  unit: string;
+  notes: string | null;
+  governorate: string | null;
+  city: string | null;
+  updated_at: string;
+  is_active: boolean;
+}
 
 interface AggregatedPrice {
   productNameAr: string;
@@ -17,9 +47,10 @@ interface AggregatedPrice {
   sourceCount: number;
   governorate: string | null;
   sources: Array<{
+    vendorId: string;
     businessName: string;
-    phone: string;
-    address: string;
+    phone: string | null;
+    address: string | null;
     logoUrl: string | null;
     price: number;
     priceBuy: number | null;
@@ -28,135 +59,134 @@ interface AggregatedPrice {
     governorate: string | null;
     city: string | null;
     notes: string | null;
-    updatedAt: Date;
+    updatedAt: string;
   }>;
 }
 
-function rowPrice(row: { buyPrice: number | null; sellPrice: number | null }): number {
-  return row.sellPrice ?? row.buyPrice ?? 0;
+function rowPrice(row: { buy_price: number | null; sell_price: number | null }): number {
+  return row.sell_price ?? row.buy_price ?? 0;
 }
 
 // ── GET /market/prices ────────────────────────────────────────────────────────
 // ?category=fuel&governorate=دمشق
 router.get("/market/prices", async (req, res): Promise<void> => {
   try {
-  const { category, governorate } = req.query as { category?: string; governorate?: string };
+    const { category, governorate } = req.query as { category?: string; governorate?: string };
 
-  // Fetch active prices joined with vendor profile
-  const rows = await db
-    .select({
-      priceId: vendorPricesTable.id,
-      vendorId: vendorPricesTable.vendorId,
-      categoryId: vendorPricesTable.categoryId,
-      itemName: vendorPricesTable.itemName,
-      itemNameEn: vendorPricesTable.itemNameEn,
-      buyPrice: vendorPricesTable.buyPrice,
-      sellPrice: vendorPricesTable.sellPrice,
-      unit: vendorPricesTable.unit,
-      notes: vendorPricesTable.notes,
-      priceGovernorate: vendorPricesTable.governorate,
-      city: vendorPricesTable.city,
-      updatedAt: vendorPricesTable.updatedAt,
-      businessName: vendorProfilesTable.businessName,
-      phone: vendorProfilesTable.phone,
-      address: vendorProfilesTable.address,
-      logoUrl: vendorProfilesTable.logoUrl,
-      trustScore: vendorProfilesTable.trustScore,
-      vendorGovernorate: vendorProfilesTable.governorate,
-      isVendorActive: vendorProfilesTable.isActive,
-    })
-    .from(vendorPricesTable)
-    .innerJoin(vendorProfilesTable, eq(vendorPricesTable.vendorId, vendorProfilesTable.supabaseId))
-    .where(
-      and(
-        eq(vendorPricesTable.isActive, true),
-        eq(vendorProfilesTable.isActive, true),
-        category ? eq(vendorPricesTable.categoryId, category) : undefined,
-        governorate
-          ? eq(vendorProfilesTable.governorate, governorate)
-          : undefined,
-      )
-    )
-    .orderBy(desc(vendorProfilesTable.trustScore));
+    // Fetch active vendor_prices and active vendors in parallel, join in JS
+    const [pricesResult, vendorsResult] = await Promise.all([
+      supabaseAdmin!.from("vendor_prices").select("*").eq("is_active", true),
+      supabaseAdmin!.from("vendors").select("id, user_id, business_name, logo_url, is_active, governorate, city, phone, address, trust_score").eq("is_active", true),
+    ]);
 
-  // Group by itemName + categoryId + unit
-  const grouped = new Map<string, AggregatedPrice>();
+    if (pricesResult.error || vendorsResult.error) {
+      req.log.error({ pe: pricesResult.error, ve: vendorsResult.error }, "Failed to fetch market prices from Supabase");
+      res.status(500).json({ error: "Internal server error" });
+      return;
+    }
 
-  for (const row of rows) {
-    const price = rowPrice(row);
-    const key = `${row.categoryId}::${row.itemName}::${row.unit}`;
-    if (!grouped.has(key)) {
-      grouped.set(key, {
-        productNameAr: row.itemName,
-        productName: row.itemNameEn ?? row.itemName,
-        category: row.categoryId,
-        unit: row.unit,
-        currency: "SYP",
-        avgPrice: 0,
-        minPrice: Infinity,
-        maxPrice: -Infinity,
-        weightedAvg: 0,
-        sourceCount: 0,
-        governorate: governorate ?? null,
-        sources: [],
+    // Build vendor map: vendors.id → vendor data
+    const vendorMap = new Map<string, VendorRow>();
+    for (const v of (vendorsResult.data ?? []) as VendorRow[]) {
+      vendorMap.set(v.id, v);
+    }
+
+    // Apply category filter
+    let prices = (pricesResult.data ?? []) as PriceRow[];
+    if (category) prices = prices.filter(p => p.category_id === category);
+
+    // Group by itemName + categoryId + unit
+    const grouped = new Map<string, AggregatedPrice>();
+
+    for (const row of prices) {
+      const vendor = vendorMap.get(row.vendor_id);
+      if (!vendor) continue; // orphaned price or inactive vendor
+
+      // Apply governorate filter on vendor's governorate
+      if (governorate && vendor.governorate !== governorate) continue;
+
+      const price = rowPrice(row);
+      if (price <= 0) continue;
+
+      const key = `${row.category_id}::${row.item_name}::${row.unit}`;
+      if (!grouped.has(key)) {
+        grouped.set(key, {
+          productNameAr: row.item_name,
+          productName: row.item_name_en ?? row.item_name,
+          category: row.category_id,
+          unit: row.unit,
+          currency: "SYP",
+          avgPrice: 0,
+          minPrice: Infinity,
+          maxPrice: -Infinity,
+          weightedAvg: 0,
+          sourceCount: 0,
+          governorate: governorate ?? null,
+          sources: [],
+        });
+      }
+      const entry = grouped.get(key)!;
+      entry.sources.push({
+        vendorId: vendor.id,
+        businessName: vendor.business_name,
+        phone: vendor.phone ?? null,
+        address: vendor.address ?? null,
+        logoUrl: vendor.logo_url ?? null,
+        price,
+        priceBuy: row.buy_price,
+        priceSell: row.sell_price,
+        trustScore: (vendor.trust_score ?? 5) * 10,
+        governorate: row.governorate ?? vendor.governorate,
+        city: row.city ?? vendor.city,
+        notes: row.notes,
+        updatedAt: row.updated_at,
       });
+      if (price < entry.minPrice) entry.minPrice = price;
+      if (price > entry.maxPrice) entry.maxPrice = price;
     }
-    const entry = grouped.get(key)!;
-    entry.sources.push({
-      businessName: row.businessName,
-      phone: row.phone,
-      address: row.address,
-      logoUrl: row.logoUrl,
-      price,
-      priceBuy: row.buyPrice,
-      priceSell: row.sellPrice,
-      trustScore: row.trustScore,
-      governorate: row.priceGovernorate ?? row.vendorGovernorate,
-      city: row.city,
-      notes: row.notes,
-      updatedAt: row.updatedAt,
+
+    // Compute averages with anomaly exclusion (IQR method)
+    for (const entry of grouped.values()) {
+      if (entry.sources.length === 0) continue;
+
+      let activeSources = entry.sources;
+      if (entry.sources.length >= 4) {
+        const sorted = [...entry.sources].sort((a, b) => a.price - b.price);
+        const q1 = sorted[Math.floor(sorted.length * 0.25)].price;
+        const q3 = sorted[Math.floor(sorted.length * 0.75)].price;
+        const iqr = q3 - q1;
+        const lower = q1 - 1.5 * iqr;
+        const upper = q3 + 1.5 * iqr;
+        const filtered = entry.sources.filter(s => s.price >= lower && s.price <= upper);
+        if (filtered.length > 0) activeSources = filtered;
+      }
+
+      const total = activeSources.reduce((s, src) => s + src.price, 0);
+      entry.avgPrice = total / activeSources.length;
+
+      let weightedSum = 0;
+      let weightTotal = 0;
+      for (const src of activeSources) {
+        const w = src.trustScore / 100;
+        weightedSum += src.price * w;
+        weightTotal += w;
+      }
+      entry.weightedAvg = weightTotal > 0 ? weightedSum / weightTotal : entry.avgPrice;
+      entry.sourceCount = activeSources.length;
+      entry.minPrice = Math.min(...activeSources.map(s => s.price));
+      entry.maxPrice = Math.max(...activeSources.map(s => s.price));
+      if (!isFinite(entry.minPrice)) entry.minPrice = entry.avgPrice;
+      if (!isFinite(entry.maxPrice)) entry.maxPrice = entry.avgPrice;
+    }
+
+    // Sort by highest trust score of first source
+    const result = Array.from(grouped.values()).sort((a, b) => {
+      const aScore = a.sources[0]?.trustScore ?? 0;
+      const bScore = b.sources[0]?.trustScore ?? 0;
+      return bScore - aScore;
     });
-    if (price < entry.minPrice) entry.minPrice = price;
-    if (price > entry.maxPrice) entry.maxPrice = price;
-  }
 
-  // Compute averages with anomaly exclusion (IQR method)
-  for (const entry of grouped.values()) {
-    if (entry.sources.length === 0) continue;
-
-    // IQR-based outlier removal (only when we have 4+ sources)
-    let activeSources = entry.sources;
-    if (entry.sources.length >= 4) {
-      const sorted = [...entry.sources].sort((a, b) => a.price - b.price);
-      const q1 = sorted[Math.floor(sorted.length * 0.25)].price;
-      const q3 = sorted[Math.floor(sorted.length * 0.75)].price;
-      const iqr = q3 - q1;
-      const lower = q1 - 1.5 * iqr;
-      const upper = q3 + 1.5 * iqr;
-      const filtered = entry.sources.filter(s => s.price >= lower && s.price <= upper);
-      if (filtered.length > 0) activeSources = filtered;
-    }
-
-    const total = activeSources.reduce((s, src) => s + src.price, 0);
-    entry.avgPrice = total / activeSources.length;
-
-    // Weighted average: weight = trustScore / 100
-    let weightedSum = 0;
-    let weightTotal = 0;
-    for (const src of activeSources) {
-      const w = src.trustScore / 100;
-      weightedSum += src.price * w;
-      weightTotal += w;
-    }
-    entry.weightedAvg = weightTotal > 0 ? weightedSum / weightTotal : entry.avgPrice;
-    entry.sourceCount = activeSources.length;
-    entry.minPrice = Math.min(...activeSources.map(s => s.price));
-    entry.maxPrice = Math.max(...activeSources.map(s => s.price));
-    if (!isFinite(entry.minPrice)) entry.minPrice = entry.avgPrice;
-    if (!isFinite(entry.maxPrice)) entry.maxPrice = entry.avgPrice;
-  }
-
-  res.json(Array.from(grouped.values()));
+    res.json(result);
   } catch (err) {
     req.log.error({ err }, "Failed to get market prices");
     res.status(500).json({ error: "Internal server error" });

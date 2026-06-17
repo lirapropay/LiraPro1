@@ -29,6 +29,7 @@ import pushRouter from "./push";
 import sessionsRouter from "./sessions";
 import walletRouter from "./wallet";
 import userPrefsRouter from "./user-prefs";
+import vendorFollowRouter from "./vendor-follow";
 
 const router: IRouter = Router();
 
@@ -81,5 +82,8 @@ router.use(walletRouter);
 
 // User preferences (notification read/dismissed state, vendor ratings)
 router.use(userPrefsRouter);
+
+// Vendor follow system
+router.use(vendorFollowRouter);
 
 export default router;

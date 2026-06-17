@@ -1,0 +1,162 @@
+import { Router, type IRouter } from "express";
+import { requireSupabaseAuth } from "../middlewares/requireSupabaseAuth.js";
+import { supabaseAdmin } from "../lib/supabase-admin.js";
+import { emitNotification } from "../services/notificationService.js";
+
+const router: IRouter = Router();
+
+// ── POST /vendor/follow/:vendorId ─────────────────────────────────────────────
+// Follow a vendor (auth required)
+router.post("/vendor/follow/:vendorId", requireSupabaseAuth, async (req, res): Promise<void> => {
+  try {
+    const followerUserId = req.supabaseUserId!;
+    const { vendorId } = req.params;
+
+    // Get vendor from vendors table to find their auth user_id
+    const { data: vendor, error: vendorErr } = await supabaseAdmin!
+      .from("vendors").select("id, user_id, business_name").eq("id", vendorId).single();
+    if (vendorErr || !vendor) { res.status(404).json({ error: "Vendor not found" }); return; }
+
+    // Prevent following yourself
+    if ((vendor as Record<string, unknown>).user_id === followerUserId) {
+      res.status(400).json({ error: "Cannot follow yourself" }); return;
+    }
+
+    // Get follower's display name from profiles
+    const { data: followerProfile } = await supabaseAdmin!
+      .from("profiles")
+      .select("full_name, username, email")
+      .eq("id", followerUserId)
+      .single();
+    const fp = followerProfile as Record<string, unknown> | null;
+    const followerName = (fp?.full_name as string) || (fp?.username as string) || (fp?.email as string)?.split("@")[0] || "مستخدم";
+
+    // Insert follow — upsert with ignoreDuplicates to avoid re-following error
+    const { error: insertErr } = await supabaseAdmin!
+      .from("vendor_followers")
+      .upsert(
+        { vendor_id: vendorId, follower_user_id: followerUserId, follower_display_name: followerName },
+        { onConflict: "vendor_id,follower_user_id", ignoreDuplicates: true }
+      );
+
+    if (insertErr) {
+      req.log.error({ insertErr }, "Failed to insert vendor follow");
+      res.status(500).json({ error: "Internal server error" }); return;
+    }
+
+    // Send notification to the vendor (their auth user_id)
+    const vendorAuthUserId = (vendor as Record<string, unknown>).user_id as string;
+    try {
+      await emitNotification({
+        recipientType: "user",
+        targetUserId: vendorAuthUserId,
+        type: "follow",
+        title: "متابع جديد",
+        body: `تابعك ${followerName}`,
+        category: "vendors",
+        skipDedup: true,
+      });
+    } catch (notifErr) {
+      req.log.warn({ notifErr }, "Follow notification failed (non-fatal)");
+    }
+
+    res.json({ following: true });
+  } catch (err) {
+    req.log.error({ err }, "Failed to follow vendor");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// ── DELETE /vendor/follow/:vendorId ───────────────────────────────────────────
+// Unfollow a vendor (auth required)
+router.delete("/vendor/follow/:vendorId", requireSupabaseAuth, async (req, res): Promise<void> => {
+  try {
+    const followerUserId = req.supabaseUserId!;
+    const { vendorId } = req.params;
+
+    await supabaseAdmin!
+      .from("vendor_followers")
+      .delete()
+      .eq("vendor_id", vendorId)
+      .eq("follower_user_id", followerUserId);
+
+    res.json({ following: false });
+  } catch (err) {
+    req.log.error({ err }, "Failed to unfollow vendor");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// ── GET /vendor/follow/:vendorId/status ───────────────────────────────────────
+// Check if authenticated user follows a vendor
+router.get("/vendor/follow/:vendorId/status", requireSupabaseAuth, async (req, res): Promise<void> => {
+  try {
+    const followerUserId = req.supabaseUserId!;
+    const { vendorId } = req.params;
+    const { data } = await supabaseAdmin!
+      .from("vendor_followers")
+      .select("id")
+      .eq("vendor_id", vendorId)
+      .eq("follower_user_id", followerUserId)
+      .maybeSingle();
+    res.json({ following: !!data });
+  } catch (err) {
+    req.log.error({ err }, "Failed to get follow status");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// ── GET /vendor/my-followers ──────────────────────────────────────────────────
+// Get followers list for the authenticated vendor
+router.get("/vendor/my-followers", requireSupabaseAuth, async (req, res): Promise<void> => {
+  try {
+    const userId = req.supabaseUserId!;
+
+    // Get vendor from vendors table
+    const { data: vendor } = await supabaseAdmin!
+      .from("vendors").select("id").eq("user_id", userId).single();
+    if (!vendor) { res.status(403).json({ error: "Vendor not found" }); return; }
+    const vendorDbId = (vendor as Record<string, unknown>).id as string;
+
+    // Get followers with profile info
+    const { data: followers, error } = await supabaseAdmin!
+      .from("vendor_followers")
+      .select("id, follower_user_id, follower_display_name, created_at")
+      .eq("vendor_id", vendorDbId)
+      .order("created_at", { ascending: false });
+
+    if (error) { res.status(500).json({ error: "Internal server error" }); return; }
+
+    // Enrich with profile data (verification badges etc.)
+    const followerIds = (followers ?? []).map((f: Record<string, unknown>) => f.follower_user_id as string);
+    let profileMap: Map<string, Record<string, unknown>> = new Map();
+    if (followerIds.length > 0) {
+      const { data: profiles } = await supabaseAdmin!
+        .from("profiles")
+        .select("id, full_name, username, avatar_url, is_verified")
+        .in("id", followerIds);
+      for (const p of (profiles ?? []) as Record<string, unknown>[]) {
+        profileMap.set(p.id as string, p);
+      }
+    }
+
+    const result = (followers ?? []).map((f: Record<string, unknown>) => {
+      const p = profileMap.get(f.follower_user_id as string);
+      return {
+        id: f.id,
+        userId: f.follower_user_id,
+        displayName: (p?.full_name as string) || (p?.username as string) || (f.follower_display_name as string) || "مستخدم",
+        avatarUrl: (p?.avatar_url as string) || null,
+        isVerified: !!(p?.is_verified),
+        followedAt: f.created_at,
+      };
+    });
+
+    res.json(result);
+  } catch (err) {
+    req.log.error({ err }, "Failed to get followers");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+export default router;
