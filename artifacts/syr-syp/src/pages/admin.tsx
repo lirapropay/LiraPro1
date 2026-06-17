@@ -12,7 +12,7 @@ import {
   Image as ImageIcon, Paperclip, LifeBuoy, TicketCheck, Flag,
   ThumbsUp, ThumbsDown, Sparkles, UserX, Smartphone,
   PersonStanding, Store, Inbox, ClipboardList, ClipboardCheck,
-  Megaphone, Radio, Camera, CheckSquare,
+  Megaphone, Radio, Camera, CheckSquare, Download,
 } from 'lucide-react';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -1333,10 +1333,13 @@ function AdminSupportPanel({ initUserId, onImageClick, openConfirm, token, suppo
 }
 
 
-// ─── AdminVendorFollowersCount: shows followers count for a vendor in mini-stat style ─
+// ─── AdminVendorFollowersCount: shows followers count + clickable modal with search + CSV ─
+interface AdminFollower { id: string; userId: string; displayName: string; followedAt: string; }
 function AdminVendorFollowersCount({ supabaseId, token }: { supabaseId: string; token: string | null }) {
+  const [modalOpen, setModalOpen] = React.useState(false);
+  const [search, setSearch] = React.useState('');
   const { data: count } = useQuery<number>({
-    queryKey: ['admin-vendor-followers', supabaseId, token],
+    queryKey: ['admin-vendor-followers-count', supabaseId, token],
     queryFn: async () => {
       const res = await fetch(`/api/admin/vendors/${supabaseId}/followers-count`, { headers: { 'X-Admin-Token': token! } });
       if (!res.ok) return 0;
@@ -1346,11 +1349,104 @@ function AdminVendorFollowersCount({ supabaseId, token }: { supabaseId: string; 
     enabled: !!supabaseId && !!token,
     staleTime: 60_000,
   });
+  const { data: followersList = [], isFetching: followersLoading } = useQuery<AdminFollower[]>({
+    queryKey: ['admin-vendor-followers-list', supabaseId, token],
+    queryFn: async () => {
+      const res = await fetch(`/api/admin/vendors/${supabaseId}/followers`, { headers: { 'X-Admin-Token': token! } });
+      if (!res.ok) return [];
+      return res.json() as Promise<AdminFollower[]>;
+    },
+    enabled: !!supabaseId && !!token && modalOpen,
+    staleTime: 30_000,
+  });
+
+  const filtered = followersList.filter(f =>
+    !search || f.displayName.includes(search) || f.userId.includes(search)
+  );
+
+  const exportCSV = () => {
+    const rows = [['الاسم', 'معرف المستخدم', 'تاريخ المتابعة']];
+    followersList.forEach(f => rows.push([f.displayName, f.userId, new Date(f.followedAt).toLocaleDateString('ar-SY')]));
+    const csv = rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    a.download = `followers-${supabaseId.slice(0,8)}.csv`; a.click();
+  };
+
   return (
-    <div className="flex-1 bg-white/10 rounded-xl px-1.5 py-1.5 text-center min-w-0">
-      <p className="font-black text-white text-xs leading-none mb-0.5">{count ?? '—'}</p>
-      <p className="text-white/50 text-[8px]">متابع</p>
-    </div>
+    <>
+      <button type="button" onClick={() => setModalOpen(true)}
+        className="flex-1 bg-white/10 hover:bg-white/20 rounded-xl px-1.5 py-1.5 text-center min-w-0 transition-colors active:scale-[.97]">
+        <p className="font-black text-white text-xs leading-none mb-0.5">{count ?? '—'}</p>
+        <p className="text-white/50 text-[8px]">متابع</p>
+      </button>
+
+      <AnimatePresence>
+        {modalOpen && (
+          <motion.div className="fixed inset-0 z-[500] flex items-end justify-center"
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setModalOpen(false)} />
+            <motion.div className="relative w-full max-w-sm bg-card rounded-t-3xl flex flex-col shadow-2xl mx-auto" dir="rtl"
+              style={{ maxHeight: '80vh' }}
+              initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 80, opacity: 0 }}
+              transition={{ type: 'spring', damping: 26, stiffness: 380 }}
+              onClick={e => e.stopPropagation()}>
+              <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+                <div>
+                  <p className="font-black text-sm">المتابعون</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">{count ?? 0} متابع</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {followersList.length > 0 && (
+                    <button type="button" onClick={exportCSV}
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/40 transition-colors">
+                      <Download className="w-3 h-3" /> CSV
+                    </button>
+                  )}
+                  <button type="button" onClick={() => setModalOpen(false)}
+                    className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-secondary">
+                    <XCircle className="w-4 h-4 text-muted-foreground" />
+                  </button>
+                </div>
+              </div>
+              <div className="px-4 py-2 border-b border-border">
+                <input type="text" value={search} onChange={e => setSearch(e.target.value)}
+                  placeholder="بحث بالاسم أو المعرّف..."
+                  className="w-full rounded-xl bg-secondary px-3 py-2 text-sm outline-none" />
+              </div>
+              <div className="flex-1 overflow-y-auto">
+                {followersLoading ? (
+                  <div className="flex items-center justify-center py-10">
+                    <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                  </div>
+                ) : filtered.length === 0 ? (
+                  <div className="text-center py-10 text-muted-foreground text-sm">
+                    {search ? 'لا نتائج للبحث' : 'لا يوجد متابعون بعد'}
+                  </div>
+                ) : (
+                  <div className="divide-y divide-border">
+                    {filtered.map(f => (
+                      <div key={f.id} className="flex items-center gap-3 px-4 py-3">
+                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                          <span className="text-xs font-black text-primary">{f.displayName.charAt(0)}</span>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-bold text-sm truncate">{f.displayName}</p>
+                          <p className="text-[10px] text-muted-foreground font-mono truncate" dir="ltr">{f.userId.slice(0,16)}…</p>
+                        </div>
+                        <p className="text-[10px] text-muted-foreground flex-shrink-0">
+                          {new Date(f.followedAt).toLocaleDateString('ar-SY')}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }
 

@@ -250,6 +250,49 @@ router.get("/admin/vendors/:vendorId/reports", async (req, res): Promise<void> =
   }
 });
 
+// ── GET /admin/vendors/:vendorId/followers ────────────────────────────────────
+// Admin: get full followers list for a vendor
+router.get("/admin/vendors/:vendorId/followers", async (req, res): Promise<void> => {
+  try {
+    const adminToken = req.headers["x-admin-token"] as string;
+    if (adminToken !== process.env.ADMIN_TOKEN) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+    const { vendorId } = req.params;
+    const { data: followers, error } = await supabaseAdmin!
+      .from("vendor_followers")
+      .select("id, follower_user_id, follower_display_name, created_at")
+      .eq("vendor_id", vendorId)
+      .order("created_at", { ascending: false });
+    if (error) { res.status(500).json({ error: "Internal server error" }); return; }
+    const followerIds = (followers ?? []).map((f: Record<string, unknown>) => f.follower_user_id as string);
+    let profileMap: Map<string, Record<string, unknown>> = new Map();
+    if (followerIds.length > 0) {
+      const { data: profiles } = await supabaseAdmin!
+        .from("profiles")
+        .select("id, full_name, username, avatar_url")
+        .in("id", followerIds);
+      for (const p of (profiles ?? []) as Record<string, unknown>[]) {
+        profileMap.set(p.id as string, p);
+      }
+    }
+    const result = (followers ?? []).map((f: Record<string, unknown>) => {
+      const p = profileMap.get(f.follower_user_id as string);
+      return {
+        id: f.id,
+        userId: f.follower_user_id,
+        displayName: (p?.full_name as string) || (p?.username as string) || (f.follower_display_name as string) || "مستخدم",
+        followedAt: f.created_at,
+      };
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: "Internal server error" });
+    void err;
+  }
+});
+
 // ── GET /admin/vendors/:vendorId/followers-count ──────────────────────────────
 // Admin: get followers count for a vendor
 router.get("/admin/vendors/:vendorId/followers-count", async (req, res): Promise<void> => {

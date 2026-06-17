@@ -1075,6 +1075,7 @@ export default function VendorDashboard() {
                   { label: 'الأسعار النشطة', value: stats?.activePrices ?? 0, color: '#22c55e' },
                   { label: 'إجمالي الأسعار', value: stats?.totalPrices ?? 0, color: '#003C32' },
                   { label: 'إجمالي المشاهدات', value: stats?.totalViews ?? 0, color: '#0284c7' },
+                  { label: 'عدد المتابعين', value: followers.length, color: '#7c3aed' },
                   { label: 'نسبة الموثوقية', value: `${stats?.trustScore ?? 50}%`, color: '#f59e0b' },
                 ].map(s => (
                   <div key={s.label} className="flex items-center justify-between py-2 border-b border-border/40 last:border-0">
@@ -1090,8 +1091,8 @@ export default function VendorDashboard() {
                 {[
                   { tip: 'حدّث أسعارك يومياً لتبقى دقيقة وموثوقة', done: stats && stats.totalPrices > 0 },
                   { tip: 'أضف سعر الشراء والبيع لمزيد من الدقة', done: prices.some(p => p.priceBuy || p.priceSell) },
-                  { tip: 'أضف ملاحظات توضيحية للمنتجات', done: prices.some(p => p.notes) },
-                  { tip: 'أضف 5 منتجات أو أكثر', done: stats && stats.totalPrices >= 5 },
+                  { tip: 'أضف ملاحظات توضيحية للأسعار', done: prices.some(p => p.notes) },
+                  { tip: 'أضف 5 أسعار أو أكثر', done: stats && stats.totalPrices >= 5 },
                 ].map((tip, i) => (
                   <div key={i} className="flex items-start gap-2 py-2 border-b border-border/40 last:border-0">
                     <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${tip.done ? 'bg-green-100 text-green-600' : 'bg-secondary text-muted-foreground'}`}>

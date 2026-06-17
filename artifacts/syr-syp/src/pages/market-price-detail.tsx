@@ -361,7 +361,7 @@ function VendorPopup({ source, onClose, formatNum: _formatNum }: { source: Price
                 onClick={() => {
                   const url = `${window.location.origin}/app/vendor-profile/${source.vendorId}`;
                   if (navigator.share) {
-                    void navigator.share({ title: source.businessName, url });
+                    navigator.share({ title: source.businessName, url }).catch(e => { if ((e as Error)?.name !== 'AbortError') console.error(e); });
                   } else {
                     void navigator.clipboard.writeText(url).then(() => {
                       setShareCopied(true);
@@ -530,11 +530,38 @@ function SourceCard({
   const [vote, setVoteState] = useState<VoteType | null>(() => getVote(source.businessName));
   const [reported, setReported] = useState(() => hasReported(source.businessName));
   const [showReport, setShowReport] = useState(false);
+  const [showRatingModal, setShowRatingModal] = useState(false);
+  const [pendingRating, setPendingRating] = useState<VoteType | null>(null);
+  const [ratingComment, setRatingComment] = useState('');
+  const { getToken } = useAuth();
+  const { isSignedIn } = useUser();
 
   const handleVote = (v: VoteType) => {
     const next = vote === v ? null : v;
     setVote(source.businessName, next);
     setVoteState(next as VoteType | null);
+  };
+
+  const openRatingModal = (star: VoteType) => {
+    setPendingRating(star);
+    setRatingComment('');
+    setShowRatingModal(true);
+  };
+
+  const submitRating = async () => {
+    if (!pendingRating) return;
+    handleVote(pendingRating);
+    if (isSignedIn && source.vendorId) {
+      try {
+        const tok = await getToken();
+        await fetch(`/api/vendor/ratings/${source.vendorId}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${tok}` },
+          body: JSON.stringify({ rating: pendingRating, comment: ratingComment.trim() || undefined }),
+        });
+      } catch { /**/ }
+    }
+    setShowRatingModal(false);
   };
 
   return (
@@ -606,16 +633,14 @@ function SourceCard({
 
         {/* Star Rating + Report row */}
         <div className="flex items-center gap-2 mt-2">
-          <div className="flex items-center gap-0.5">
+          <button type="button" onClick={() => openRatingModal(vote ?? 3)}
+            className="flex items-center gap-0.5 group">
             {([1, 2, 3, 4, 5] as VoteType[]).map(star => (
-              <button key={star} type="button"
-                onClick={() => handleVote(star)}
-                className={`p-0.5 rounded transition-all active:scale-90 ${(vote ?? 0) >= star ? 'text-amber-400' : 'text-muted-foreground/25 hover:text-amber-300'}`}
-              >
+              <span key={star} className={`p-0.5 rounded transition-all ${(vote ?? 0) >= star ? 'text-amber-400' : 'text-muted-foreground/25 group-hover:text-amber-300'}`}>
                 <Star className={`w-3.5 h-3.5 ${(vote ?? 0) >= star ? 'fill-amber-400' : ''}`} />
-              </button>
+              </span>
             ))}
-          </div>
+          </button>
           {vote !== null && (
             <span className="text-[9px] text-amber-500 font-bold">{vote}/5</span>
           )}
@@ -633,6 +658,68 @@ function SourceCard({
     {showReport && (
       <ReportModal businessName={source.businessName} onClose={() => { setShowReport(false); setReported(hasReported(source.businessName)); }} />
     )}
+
+    {/* Rating Modal */}
+    <AnimatePresence>
+      {showRatingModal && (
+        <motion.div
+          className="fixed inset-0 z-[300] flex items-end justify-center"
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+        >
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setShowRatingModal(false)} />
+          <motion.div
+            className="relative w-full max-w-sm bg-card rounded-t-3xl p-6 flex flex-col gap-4 shadow-2xl mx-auto"
+            dir="rtl"
+            initial={{ y: 80, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 80, opacity: 0 }}
+            transition={{ type: 'spring', damping: 26, stiffness: 380 }}
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-black text-base">تقييم {source.businessName}</h3>
+              <button type="button" onClick={() => setShowRatingModal(false)}
+                className="p-1.5 hover:bg-secondary rounded-xl"><X className="w-4 h-4" /></button>
+            </div>
+            <div className="flex justify-center gap-2">
+              {([1, 2, 3, 4, 5] as VoteType[]).map(star => (
+                <button key={star} type="button"
+                  onClick={() => setPendingRating(star === pendingRating ? null : star)}
+                  className={`p-1 rounded-xl transition-all active:scale-90 ${(pendingRating ?? 0) >= star ? 'text-amber-400 scale-110' : 'text-muted-foreground/30 hover:text-amber-300'}`}
+                >
+                  <Star className={`w-8 h-8 ${(pendingRating ?? 0) >= star ? 'fill-amber-400' : ''}`} />
+                </button>
+              ))}
+            </div>
+            {pendingRating && (
+              <p className="text-center text-sm font-black text-amber-500">{
+                pendingRating === 5 ? 'ممتاز ⭐' :
+                pendingRating === 4 ? 'جيد جداً' :
+                pendingRating === 3 ? 'جيد' :
+                pendingRating === 2 ? 'مقبول' : 'ضعيف'
+              }</p>
+            )}
+            <textarea
+              value={ratingComment}
+              onChange={e => setRatingComment(e.target.value)}
+              placeholder="أضف تعليقاً (اختياري)..."
+              rows={3}
+              className="w-full resize-none rounded-2xl bg-secondary/60 border border-border px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/30"
+            />
+            <div className="flex gap-3">
+              <button type="button" onClick={() => setShowRatingModal(false)}
+                className="flex-1 py-2.5 rounded-2xl border border-border font-bold text-sm hover:bg-secondary transition-colors">
+                إلغاء
+              </button>
+              <button type="button" onClick={() => void submitRating()} disabled={!pendingRating}
+                className="flex-1 py-2.5 rounded-2xl bg-primary text-primary-foreground font-black text-sm disabled:opacity-50 active:scale-95 transition-all">
+                إرسال التقييم
+              </button>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
     </>
   );
 }

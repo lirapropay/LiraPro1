@@ -692,7 +692,7 @@ function LocalMarketSection() {
                     onClick={() => {
                       const url = `${window.location.origin}/app/vendor-profile/${vendorPopup.vendorId}`;
                       if (navigator.share) {
-                        void navigator.share({ title: vendorPopup.name, url });
+                        navigator.share({ title: vendorPopup.name, url }).catch(e => { if ((e as Error)?.name !== 'AbortError') console.error(e); });
                       } else {
                         void navigator.clipboard.writeText(url).then(() => {
                           setShareCopied(true);

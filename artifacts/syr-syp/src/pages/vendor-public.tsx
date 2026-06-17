@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useRoute, useLocation } from 'wouter';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MapPin, Phone, Building2, Star, Users, ChevronLeft, Share2, UserPlus, UserCheck, Loader2, ArrowRight } from 'lucide-react';
+import { MapPin, Phone, Building2, Star, Users, ChevronLeft, Share2, UserPlus, UserCheck, Loader2, ArrowRight, Calendar, X } from 'lucide-react';
 import { useUser, useAuth } from '@/context/auth-context';
 import { GoldenBadge } from '@/components/golden-badge';
 import { useApp } from '@/context/app-context';
@@ -113,10 +113,14 @@ export default function VendorPublicPage() {
     setFollowLoading(false);
   };
 
+  const [logoLightbox, setLogoLightbox] = useState(false);
+
   const handleShare = () => {
     const url = `${window.location.origin}/app/vendor-profile/${vendorId}`;
     if (navigator.share) {
-      void navigator.share({ title: vendor?.businessName ?? 'تاجر', url });
+      navigator.share({ title: vendor?.businessName ?? 'تاجر', url }).catch(e => {
+        if ((e as Error)?.name !== 'AbortError') console.error(e);
+      });
     } else {
       void navigator.clipboard.writeText(url).then(() => {
         setShareCopied(true);
@@ -156,7 +160,7 @@ export default function VendorPublicPage() {
     <div className="min-h-screen bg-background pb-10" dir="rtl">
       {/* Header bar */}
       <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-md border-b border-border flex items-center justify-between px-4 py-3">
-        <button type="button" onClick={() => navigate(-1 as unknown as string)} className="p-1.5 hover:bg-secondary rounded-xl">
+        <button type="button" onClick={() => window.history.back()} className="p-1.5 hover:bg-secondary rounded-xl">
           <ChevronLeft className="w-5 h-5 rotate-180" />
         </button>
         <span className="font-black text-sm truncate max-w-[200px]">{vendor.businessName}</span>
@@ -184,7 +188,9 @@ export default function VendorPublicPage() {
         <div className="bg-card rounded-3xl p-5 border border-border shadow-sm">
           <div className="flex gap-4 items-start">
             {vendor.logoUrl ? (
-              <img src={vendor.logoUrl} className="w-20 h-20 rounded-2xl object-cover border border-border flex-shrink-0" alt="" />
+              <button type="button" onClick={() => setLogoLightbox(true)} className="flex-shrink-0 focus:outline-none active:scale-95 transition-transform">
+                <img src={vendor.logoUrl} className="w-20 h-20 rounded-2xl object-cover border border-border" alt="" />
+              </button>
             ) : (
               <div className="w-20 h-20 rounded-2xl flex items-center justify-center border border-amber-200/60 flex-shrink-0"
                 style={{ background: 'linear-gradient(135deg, #fef3c720, #fbbf2420)' }}>
@@ -202,7 +208,7 @@ export default function VendorPublicPage() {
               <div className="flex items-center gap-3 flex-wrap text-xs text-muted-foreground font-bold mt-0.5">
                 <span className="flex items-center gap-1">
                   <Users className="w-3.5 h-3.5" />
-                  {formatNum(vendor.followerCount)} متابع
+                  {formatNum(vendor.followerCount, { decimals: 0 })} متابع
                 </span>
                 {vendor.governorate && (
                   <span className="flex items-center gap-1">
@@ -210,6 +216,10 @@ export default function VendorPublicPage() {
                     {vendor.governorate}{vendor.city ? ` / ${vendor.city}` : ''}
                   </span>
                 )}
+                <span className="flex items-center gap-1">
+                  <Calendar className="w-3.5 h-3.5" />
+                  {(() => { const d = new Date(vendor.createdAt); return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`; })()}
+                </span>
               </div>
             </div>
           </div>
@@ -298,6 +308,34 @@ export default function VendorPublicPage() {
           </div>
         )}
       </div>
+
+      {/* Logo Lightbox */}
+      <AnimatePresence>
+        {logoLightbox && vendor.logoUrl && (
+          <motion.div
+            className="fixed inset-0 z-[400] flex items-center justify-center p-6 bg-black/80 backdrop-blur-md"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setLogoLightbox(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.85, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.85, opacity: 0 }}
+              className="relative max-w-sm w-full"
+              onClick={e => e.stopPropagation()}
+            >
+              <img src={vendor.logoUrl} alt={vendor.businessName}
+                className="w-full rounded-3xl object-contain shadow-2xl" />
+              <button type="button" onClick={() => setLogoLightbox(false)}
+                className="absolute -top-3 -right-3 w-8 h-8 bg-black/60 rounded-full flex items-center justify-center text-white">
+                <X className="w-4 h-4" />
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Unfollow confirmation */}
       <AnimatePresence>

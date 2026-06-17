@@ -13,17 +13,19 @@ interface Notification {
   id: number;
   title: string;
   body: string;
-  type: 'info' | 'warning' | 'success' | 'price';
+  type: 'info' | 'warning' | 'success' | 'price' | 'follow' | 'rating';
   icon: string;
   createdAt: string;
   sender?: string;
 }
 
 const TYPE_STYLE: Record<string, { bg: string; border: string; icon: React.ReactNode }> = {
-  info:    { bg: 'bg-blue-50 dark:bg-blue-900/20',   border: 'border-blue-200 dark:border-blue-800',   icon: <Info className="w-4 h-4 text-blue-500" /> },
-  warning: { bg: 'bg-amber-50 dark:bg-amber-900/20', border: 'border-amber-200 dark:border-amber-800', icon: <AlertTriangle className="w-4 h-4 text-amber-500" /> },
-  success: { bg: 'bg-green-50 dark:bg-green-900/20', border: 'border-green-200 dark:border-green-800', icon: <CheckCircle className="w-4 h-4 text-green-500" /> },
-  price:   { bg: 'bg-primary/5',                      border: 'border-primary/20',                       icon: <TrendingUp className="w-4 h-4 text-primary" /> },
+  info:    { bg: 'bg-blue-50 dark:bg-blue-900/20',     border: 'border-blue-200 dark:border-blue-800',     icon: <Info className="w-4 h-4 text-blue-500" /> },
+  warning: { bg: 'bg-amber-50 dark:bg-amber-900/20',   border: 'border-amber-200 dark:border-amber-800',   icon: <AlertTriangle className="w-4 h-4 text-amber-500" /> },
+  success: { bg: 'bg-green-50 dark:bg-green-900/20',   border: 'border-green-200 dark:border-green-800',   icon: <CheckCircle className="w-4 h-4 text-green-500" /> },
+  price:   { bg: 'bg-primary/5',                        border: 'border-primary/20',                         icon: <TrendingUp className="w-4 h-4 text-primary" /> },
+  follow:  { bg: 'bg-purple-50 dark:bg-purple-900/20', border: 'border-purple-200 dark:border-purple-800', icon: <ShieldCheck className="w-4 h-4 text-purple-500" /> },
+  rating:  { bg: 'bg-amber-50 dark:bg-amber-900/20',   border: 'border-amber-200 dark:border-amber-800',   icon: <CheckCircle className="w-4 h-4 text-amber-500" /> },
 };
 
 function timeAgo(dateStr: string): string {
@@ -213,9 +215,12 @@ async function fetchNotificationsData(userId?: string, token?: string): Promise<
   }
 }
 
+type NotifFilter = 'all' | 'price' | 'vendor';
+
 export function NotificationsPanel() {
   const [open, setOpen] = useState(false);
   const [readIds, setReadIds] = useState<Set<number>>(getReadIds);
+  const [filterTab, setFilterTab] = useState<NotifFilter>('all');
   const panelRef = useRef<HTMLDivElement>(null);
   const { user } = useUser();
   const { getToken } = useAuth();
@@ -395,15 +400,36 @@ export function NotificationsPanel() {
               </div>
             </div>
 
-            <div className="max-h-[420px] overflow-y-auto">
-              {notifications.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-10 gap-3 text-muted-foreground">
-                  <BellOff className="w-10 h-10 opacity-20" />
-                  <p className="text-sm">لا توجد إشعارات</p>
-                </div>
-              ) : (
-                <div className="flex flex-col divide-y divide-border">
-                  {notifications.map(n => {
+            {/* Filter tabs */}
+            <div className="flex gap-1 px-3 py-2 border-b border-border/60 bg-secondary/30">
+              {([
+                { key: 'all',    label: 'الكل' },
+                { key: 'price',  label: 'الأسعار' },
+                { key: 'vendor', label: 'المتابعات' },
+              ] as { key: NotifFilter; label: string }[]).map(tab => (
+                <button key={tab.key} type="button"
+                  onClick={() => setFilterTab(tab.key)}
+                  className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all ${filterTab === tab.key ? 'bg-card shadow text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="max-h-[380px] overflow-y-auto">
+              {(() => {
+                const filtered = notifications.filter(n => {
+                  if (filterTab === 'price') return n.type === 'price';
+                  if (filterTab === 'vendor') return n.type === 'follow' || n.type === 'rating';
+                  return true;
+                });
+                return filtered.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-10 gap-3 text-muted-foreground">
+                    <BellOff className="w-10 h-10 opacity-20" />
+                    <p className="text-sm">لا توجد إشعارات</p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col divide-y divide-border">
+                    {filtered.map(n => {
                     const style = TYPE_STYLE[n.type] ?? TYPE_STYLE.info;
                     const isRead = readIds.has(n.id);
                     return (
@@ -426,7 +452,8 @@ export function NotificationsPanel() {
                     );
                   })}
                 </div>
-              )}
+              );
+            })()}
             </div>
           </motion.div>
         )}

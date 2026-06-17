@@ -133,7 +133,7 @@ export default function FollowingPage() {
             </div>
             <button
               type="button"
-              onClick={() => navigate('/app/market')}
+              onClick={() => navigate('/app/home')}
               className="px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-black text-sm active:scale-95 transition-all"
             >
               استعرض أسعار التجار
@@ -148,7 +148,8 @@ export default function FollowingPage() {
                   initial={{ opacity: 0, x: 8 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: i * 0.04 }}
-                  className={`flex items-center gap-3 px-4 py-3.5 ${i < vendors.length - 1 ? 'border-b border-border/40' : ''}`}
+                  className={`flex items-center gap-3 px-4 py-3.5 cursor-pointer hover:bg-secondary/40 transition-colors ${i < vendors.length - 1 ? 'border-b border-border/40' : ''}`}
+                  onClick={() => navigate(`/app/vendor-profile/${v.vendorId}`)}
                 >
                   {/* Logo */}
                   <div className="w-12 h-12 rounded-xl overflow-hidden bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-800/30 flex items-center justify-center flex-shrink-0">
