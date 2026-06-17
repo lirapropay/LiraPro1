@@ -513,7 +513,29 @@
       "createdAt": "2026-06-12T21:40:51.835Z"
     }
   ],
-  "84dc16f8-4654-439d-9807-c153983a1664": [],
+  "84dc16f8-4654-439d-9807-c153983a1664": [
+    {
+      "id": 1781701190532,
+      "title": "J",
+      "body": "H",
+      "type": "info",
+      "icon": "admin",
+      "sender": "LiraPro",
+      "recipient": "specific",
+      "targetWalletId": "84dc16f8-4654-439d-9807-c153983a1664",
+      "createdAt": "2026-06-17T12:59:50.532Z"
+    },
+    {
+      "id": 1781701097977,
+      "title": "تم رفع التقييد عن حسابك التجاري ✓",
+      "body": "تم رفع التقييد عن حساب كريبتو على منصة LiraPro. يمكنك الآن مزاولة نشاطك التجاري بشكل طبيعي.",
+      "type": "success",
+      "icon": "admin",
+      "recipient": "specific",
+      "targetWalletId": "84dc16f8-4654-439d-9807-c153983a1664",
+      "createdAt": "2026-06-17T12:58:17.977Z"
+    }
+  ],
   "guest-kwsxuclq": [
     {
       "id": 1781385120703,

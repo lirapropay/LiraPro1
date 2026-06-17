@@ -626,7 +626,7 @@ function AdminTicketsPanel({ onOpenConv }: { onOpenConv?: (userId: string) => vo
             <span className="bg-amber-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full">{unreadCount} غير مقروءة</span>
           )}
           {ticketSelectMode && selectedTicketIds.size > 0 && (
-            <button type="button" onClick={() => void bulkDeleteTickets()}
+            <button type="button" onClick={() => { if (window.confirm(`هل أنت متأكد من حذف ${selectedTicketIds.size} تذكرة؟`)) void bulkDeleteTickets(); }}
               className="text-[9px] font-bold px-2.5 py-1 rounded-full bg-red-500 text-white flex items-center gap-1">
               <Trash2 className="w-2.5 h-2.5" /> حذف ({selectedTicketIds.size})
             </button>
@@ -769,7 +769,7 @@ function AdminTicketsPanel({ onOpenConv }: { onOpenConv?: (userId: string) => vo
                         )}
                         <Button
                           size="sm"
-                          onClick={async e => { e.stopPropagation(); await deleteAdminTicket(ticket.id); setSelId(null); void refresh(); }}
+                          onClick={e => { e.stopPropagation(); if (window.confirm('هل أنت متأكد من حذف هذه التذكرة؟')) void deleteAdminTicket(ticket.id).then(() => { setSelId(null); void refresh(); }); }}
                           className="w-full h-9 text-xs font-bold"
                           variant="ghost"
                         >
@@ -1898,7 +1898,7 @@ export default function AdminPage() {
   const [adminToast, setAdminToast] = useState<{ text: string; ok: boolean } | null>(null);
   const showAdminToast = useCallback((text: string, ok = true) => {
     setAdminToast({ text, ok });
-    setTimeout(() => setAdminToast(null), 3000);
+    setTimeout(() => setAdminToast(null), 1800);
   }, []);
 
   // Karat gold overrides (derived from metalRatesRaw)
@@ -2952,8 +2952,8 @@ export default function AdminPage() {
       const targetId = targetUser?.supabaseId ?? actionNotif.walletId;
       const endpoint = targetId ? '/api/notifications/user' : '/api/notifications';
       const body = targetId
-        ? { walletId: targetId, title: actionNotif.title, body: actionNotif.body, type: actionNotif.type, ...(actionNotif.sender ? { sender: actionNotif.sender } : {}) }
-        : { title: actionNotif.title, body: actionNotif.body, type: actionNotif.type, ...(actionNotif.sender ? { sender: actionNotif.sender } : {}) };
+        ? { walletId: targetId, title: actionNotif.title, body: actionNotif.body, type: actionNotif.type, skipDedup: true, ...(actionNotif.sender ? { sender: actionNotif.sender } : {}) }
+        : { title: actionNotif.title, body: actionNotif.body, type: actionNotif.type, skipDedup: true, ...(actionNotif.sender ? { sender: actionNotif.sender } : {}) };
       const res = await fetch(endpoint, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token },
         body: JSON.stringify(body),
@@ -3058,12 +3058,25 @@ export default function AdminPage() {
     <div className="min-h-screen bg-[#f1f5f9] dark:bg-background" dir="rtl">
 
       {/* Admin toast feedback — center of screen */}
-      {adminToast && (
-        <div className={`fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[9999] px-6 py-4 rounded-2xl shadow-2xl text-sm font-bold text-center max-w-[80vw] pointer-events-none ${adminToast.ok ? 'bg-green-600 text-white' : 'bg-red-600 text-white'}`}>
-          <div className="text-2xl mb-1">{adminToast.ok ? '✓' : '✕'}</div>
-          {adminToast.text}
-        </div>
-      )}
+      <AnimatePresence>
+        {adminToast && (
+          <motion.div
+            key="admin-toast"
+            initial={{ opacity: 0, scale: 0.85, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.85, y: 20 }}
+            transition={{ type: 'spring', damping: 20, stiffness: 300 }}
+            className={`fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[9999] px-8 py-5 rounded-3xl shadow-2xl text-sm font-black text-center max-w-[80vw] pointer-events-none flex flex-col items-center gap-2 border ${adminToast.ok ? 'bg-green-600 text-white border-green-400/50' : 'bg-red-600 text-white border-red-400/50'}`}
+          >
+            <div className={`w-10 h-10 rounded-2xl flex items-center justify-center ${adminToast.ok ? 'bg-green-500/50' : 'bg-red-500/50'}`}>
+              {adminToast.ok
+                ? <Check className="w-6 h-6 text-white" />
+                : <X className="w-6 h-6 text-white" />}
+            </div>
+            <span className="leading-snug">{adminToast.text}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ── Header ──────────────────────────────────────────────────────────── */}
       <header className="sticky top-0 z-50 shadow-md bg-gradient-to-l from-primary to-primary/70">
@@ -3861,7 +3874,7 @@ export default function AdminPage() {
                                               ? 'border-blue-300 text-blue-700 hover:bg-blue-50 dark:border-blue-700 dark:text-blue-400'
                                               : 'border-green-300 text-green-700 hover:bg-green-50 dark:border-green-700 dark:text-green-400'
                                           }`}
-                                          onClick={() => u.supabaseId && toggleUserVerify(u.supabaseId)}>
+                                          onClick={() => { if (!u.supabaseId) return; const isVerified = userVerifyStatus[u.supabaseId] === 'approved'; openConfirm({ title: isVerified ? 'إلغاء التوثيق' : 'توثيق الحساب', body: isVerified ? `هل أنت متأكد من إلغاء توثيق ${u.fullName ?? u.email}؟` : `هل أنت متأكد من توثيق حساب ${u.fullName ?? u.email}؟`, confirmLabel: isVerified ? 'إلغاء التوثيق' : 'توثيق', destructive: isVerified, onConfirm: () => toggleUserVerify(u.supabaseId!) }); }}>
                                           <BadgeCheck className="w-3 h-3" />
                                           {userVerifyStatus[u.supabaseId] === 'approved' ? 'إلغاء التوثيق' : 'توثيق'}
                                         </Button>
@@ -3901,11 +3914,11 @@ export default function AdminPage() {
                                         <div className="flex gap-2">
                                           <Button size="sm" className="flex-1 h-7 text-xs bg-amber-500 hover:bg-amber-600"
                                             disabled={!restrictDays}
-                                            onClick={() => handleRestrictUser(u.walletId)}>
+                                            onClick={() => openConfirm({ title: 'تأكيد التقييد', body: `هل أنت متأكد من تقييد ${u.fullName ?? u.email} لمدة ${restrictDays} يوم؟`, confirmLabel: 'تطبيق التقييد', destructive: true, onConfirm: () => void handleRestrictUser(u.walletId) })}>
                                             تطبيق التقييد
                                           </Button>
                                           <Button size="sm" variant="outline" className="flex-1 h-7 text-xs text-green-700 border-green-300"
-                                            onClick={() => handleUnrestrictUser(u.walletId)}>
+                                            onClick={() => openConfirm({ title: 'رفع التقييد', body: `هل أنت متأكد من رفع التقييد عن ${u.fullName ?? u.email}؟`, confirmLabel: 'رفع التقييد', destructive: false, onConfirm: () => void handleUnrestrictUser(u.walletId) })}>
                                             رفع التقييد
                                           </Button>
                                         </div>
@@ -4794,12 +4807,12 @@ export default function AdminPage() {
                         {req.status === 'pending' && (
                           <div className="flex gap-2 mt-1">
                             <Button size="sm" className="flex-1 h-8 text-[10px] gap-1 bg-green-600 hover:bg-green-700"
-                              onClick={() => handleVerifyApprove(req)}>
+                              onClick={() => openConfirm({ title: 'قبول التوثيق', body: `هل أنت متأكد من قبول طلب توثيق ${req.fullName ?? req.email}؟`, confirmLabel: 'قبول', destructive: false, onConfirm: () => handleVerifyApprove(req) })}>
                               <ShieldCheck className="w-3 h-3" /> قبول التوثيق
                             </Button>
                             <Button size="sm" variant="outline"
                               className="flex-1 h-8 text-[10px] gap-1 border-red-300 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20"
-                              onClick={() => handleVerifyReject(req)}>
+                              onClick={() => openConfirm({ title: 'رفض طلب التوثيق', body: `هل أنت متأكد من رفض طلب توثيق ${req.fullName ?? req.email}؟`, confirmLabel: 'رفض', destructive: true, onConfirm: () => handleVerifyReject(req) })}>
                               <XCircle className="w-3 h-3" /> رفض
                             </Button>
                           </div>
@@ -5007,7 +5020,7 @@ export default function AdminPage() {
                         )}
                         <p className="text-[10px] text-muted-foreground">بدأ: {new Date(broadcastActive.startedAt).toLocaleTimeString('ar-SY')}</p>
                       </div>
-                      <Button onClick={() => void stopBroadcast()} variant="destructive" className="h-10 font-bold gap-2">
+                      <Button onClick={() => openConfirm({ title: 'إيقاف البث', body: 'هل أنت متأكد من إيقاف البث المباشر الآن؟', confirmLabel: 'إيقاف البث', destructive: true, onConfirm: () => void stopBroadcast() })} variant="destructive" className="h-10 font-bold gap-2">
                         <Radio className="w-4 h-4" /> إيقاف البث
                       </Button>
                     </div>
@@ -7748,7 +7761,7 @@ export default function AdminPage() {
                                 await fetch('/api/notifications/user', {
                                   method: 'POST',
                                   headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token ?? '' },
-                                  body: JSON.stringify({ walletId: supabaseId, title: fillV(tmpl.title), body: fillV(tmpl.body), type: 'success' }),
+                                  body: JSON.stringify({ walletId: supabaseId, title: fillV(tmpl.title), body: fillV(tmpl.body), type: 'success', skipDedup: true }),
                                 }).catch(() => {});
                               }
                               void refetchVendorRestriction();
@@ -7787,7 +7800,7 @@ export default function AdminPage() {
                             await fetch('/api/notifications/user', {
                               method: 'POST',
                               headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token ?? '' },
-                              body: JSON.stringify({ walletId: supabaseId, title: fillV(tmpl.title), body: fillV(tmpl.body), type: 'warning' }),
+                              body: JSON.stringify({ walletId: supabaseId, title: fillV(tmpl.title), body: fillV(tmpl.body), type: 'warning', skipDedup: true }),
                             }).catch(() => {});
                           }
                           void refetchVendorRestriction();

@@ -56,32 +56,5 @@
     ],
     "autoResolved": true,
     "resolvedAt": "2026-06-12T21:01:00.833Z"
-  },
-  {
-    "id": "err-1781215699082-4h6ns",
-    "page": "/app/profile",
-    "url": "http://localhost/src/pages/profile.tsx",
-    "message": "Uncaught ReferenceError: Cannot access 'profile' before initialization",
-    "stack": "ReferenceError: Cannot access 'profile' before initialization\n    at ProfilePage (http://localhost/src/pages/profile.tsx:549:27)\n    at react-stack-bottom-frame (http://localhost/node_modules/.vite/deps/react-dom_client.js?v=1896c53b:17424:20)\n    at renderWithHooks (http://localhost/node_modules/.vite/deps/react-dom_client.js?v=1896c53b:4206:24)\n    at updateFunctionComponent (http://localhost/node_modules/.vite/deps/react-dom_client.js?v=1896c53b:6619:21)\n    at beginWork (http://localhost/node_modules/.vite/deps/react-dom_client.js?v=1896c53b:7613:199)\n    at runWithFiberInDEV (http://localhost/node_modules/.vite/deps/react-dom_client.js?v=1896c53b:1485:72)\n    at performUnitOfWork (http://localhost/node_modules/.vite/deps/react-dom_client.js?v=1896c53b:10868:98)\n    at workLoopSync (http://localhost/node_modules/.vite/deps/react-dom_client.js?v=1896c53b:10728:43)\n    at renderRootSync (http://localhost/node_modules/.vite/deps/react-dom_client.js?v=1896c53b:10711:13)\n    at performWorkOnRoot (http://localhost/node_modules/.vite/deps/react-dom_client.js?v=1896c53b:10359:46)",
-    "meta": {
-      "lineno": 549,
-      "colno": 27,
-      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/140.0.0.0 Safari/537.36"
-    },
-    "status": "resolved",
-    "createdAt": "2026-06-11T22:08:19.081Z",
-    "updatedAt": "2026-06-11T23:09:14.317Z",
-    "count": 1,
-    "occurrences": [
-      {
-        "id": "o-1781215699082-b0shc",
-        "ts": "2026-06-11T22:08:19.081Z",
-        "message": "Uncaught ReferenceError: Cannot access 'profile' before initialization",
-        "stack": "ReferenceError: Cannot access 'profile' before initialization\n    at ProfilePage (http://localhost/src/pages/profile.tsx:549:27)\n    at react-stack-bottom-frame (http://localhost/node_modules/.vite/deps/react-dom_client.js?v=1896c53b:17424:20)\n    at renderWithHooks (http://localhost/node_modules/.vite/deps/react-dom_client.js?v=1896c53b:4206:24)\n    at updateFunctionComponent (http://localhost/node_modules/.vite/deps/react-dom_client.js?v=1896c53b:6619:21)\n    at beginWork (http://localhost/node_modules/.vite/deps/react-dom_client.js?v=1896c53b:7613:199)\n    at runWithFiberInDEV (http://localhost/node_modules/.vite/deps/react-dom_client.js?v=1896c53b:1485:72)\n    at performUnitOfWork (http://localhost/node_modules/.vite/deps/react-dom_client.js?v=1896c53b:10868:98)\n    at workLoopSync (http://localhost/node_modules/.vite/deps/react-dom_client.js?v=1896c53b:10728:43)\n    at renderRootSync (http://localhost/node_modules/.vite/deps/react-dom_client.js?v=1896c53b:10711:13)\n    at performWorkOnRoot (http://localhost/node_modules/.vite/deps/react-dom_client.js?v=1896c53b:10359:46)",
-        "context": "/app/profile"
-      }
-    ],
-    "autoResolved": true,
-    "resolvedAt": "2026-06-11T23:03:58.056Z"
   }
 ]

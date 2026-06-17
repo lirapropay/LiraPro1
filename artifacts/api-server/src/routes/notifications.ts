@@ -194,9 +194,9 @@ router.get("/notifications/user", requireSupabaseAuth, async (req, res): Promise
 router.post("/notifications/user", async (req, res): Promise<void> => {
   const token = req.headers["x-admin-token"] as string;
   if (!token || token !== ADMIN_TOKEN) { res.status(403).json({ error: "Unauthorized" }); return; }
-  const { walletId, title, body, type = "admin", icon = "admin", sender, targetName, actionUrl, category } = req.body as {
+  const { walletId, title, body, type = "admin", icon = "admin", sender, targetName, actionUrl, category, skipDedup: skipDedupParam } = req.body as {
     walletId: string; title: string; body: string; type?: string; icon?: string;
-    sender?: string; targetName?: string; actionUrl?: string; category?: string;
+    sender?: string; targetName?: string; actionUrl?: string; category?: string; skipDedup?: boolean;
   };
   if (!walletId || !title || !body) {
     res.status(400).json({ error: "walletId, title, body required" }); return;
@@ -209,7 +209,7 @@ router.post("/notifications/user", async (req, res): Promise<void> => {
     actionUrl: actionUrl ?? "/app/home",
     sender,
     category,
-    skipDedup: category === "support",
+    skipDedup: !!(skipDedupParam || category === "support"),
   });
 
   if (result.deduplicated) {

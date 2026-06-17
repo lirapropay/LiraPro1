@@ -526,6 +526,7 @@ export default function VendorDashboard() {
   useEffect(() => {
     if (!profile) return;
     const key = `syp-vendor-suspended-${profile.id}`;
+    const restrictKey = `syp-vendor-restricted-${profile.id}`;
     if (!profile.isActive) {
       try {
         if (localStorage.getItem(key)) {
@@ -540,7 +541,11 @@ export default function VendorDashboard() {
       // Account is active — clear any stale suspension flag
       try { localStorage.removeItem(key); } catch { /**/ }
     }
-  }, [profile?.isActive, profile?.id, navigate]);
+    // Clear restriction flag when vendor is no longer restricted
+    if (!profile.isRestricted) {
+      try { localStorage.removeItem(restrictKey); } catch { /**/ }
+    }
+  }, [profile?.isActive, profile?.isRestricted, profile?.id, navigate]);
 
   const handleLogoUpload = async (file: File) => {
     if (!file.type.startsWith('image/')) { toast.error('يرجى اختيار ملف صورة'); return; }
@@ -640,6 +645,18 @@ export default function VendorDashboard() {
   );
 
   if (profile && profile.isActive && profile.isRestricted) {
+    const restrictKey = `syp-vendor-restricted-${profile.id}`;
+    let alreadySeenRestrict = false;
+    try { alreadySeenRestrict = !!localStorage.getItem(restrictKey); } catch { /**/ }
+
+    if (alreadySeenRestrict) {
+      return (
+        <div className="flex items-center justify-center min-h-screen bg-background">
+          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+        </div>
+      );
+    }
+
     const handleSupportContactRestricted = () => {
       try {
         localStorage.setItem('syp-support-prefill', 'فتح تذكرة دعم');
@@ -648,6 +665,8 @@ export default function VendorDashboard() {
       navigate('/app/support');
     };
     const untilDate = profile.restrictedUntil ? new Date(profile.restrictedUntil).toLocaleDateString('ar-SY') : null;
+
+    try { localStorage.setItem(restrictKey, '1'); } catch { /**/ }
 
     return (
       <div className="flex flex-col min-h-screen bg-background" dir="rtl">
