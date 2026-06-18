@@ -444,7 +444,7 @@ function VendorPopup({ source, onClose, formatNum: _formatNum }: { source: Price
                 <button type="button" disabled={followLoading || following === null}
                   onClick={() => { if (following) setUnfollowConfirm(true); else void doFollow(); }}
                   className={`w-full mt-4 py-2.5 rounded-2xl font-black text-sm flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-60 ${following ? 'bg-secondary text-muted-foreground border border-border' : 'bg-primary text-primary-foreground'}`}>
-                  {followLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : following ? <><UserCheck className="w-4 h-4" /> متابَع</> : <><UserPlus className="w-4 h-4" /> متابعة</>}
+                  {(followLoading || following === null) ? <Loader2 className="w-4 h-4 animate-spin" /> : following ? <><UserCheck className="w-4 h-4" /> متابَع</> : <><UserPlus className="w-4 h-4" /> متابعة</>}
                 </button>
               )
             ) : (

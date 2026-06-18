@@ -6359,7 +6359,7 @@ export default function AdminPage() {
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center justify-between gap-1 mb-0.5">
                                   <div className="flex items-center gap-1 min-w-0">
-                                    <p className="font-black text-sm truncate leading-tight">{v.businessName}</p>
+                                    <p className="font-black text-sm truncate leading-tight text-blue-600 dark:text-blue-400">{v.businessName}</p>
                                     {legendaryVendors.has(v.id) && <GoldenBadge size={12} showGlow={true} />}
                                     {v.isGolden && <GoldenBadge size={12} showGlow={false} />}
                                   </div>
@@ -6493,7 +6493,7 @@ export default function AdminPage() {
                                 <Building2 className="w-4 h-4" style={{ color: v.isActive ? '#003C32' : '#ef4444' }} />
                               </div>
                               <div className="flex-1 min-w-0">
-                                <p className="font-bold text-sm truncate">{v.businessName}</p>
+                                <p className="font-bold text-sm truncate text-blue-600 dark:text-blue-400">{v.businessName}</p>
                                 <p className="text-[10px] text-muted-foreground">{v.fullName} · {v.governorate}</p>
                               </div>
                               <span className={`text-[9px] px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${v.isRestricted ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400' : v.isActive ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400'}`}>
@@ -6754,7 +6754,7 @@ export default function AdminPage() {
                             </div>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <p className="font-bold text-sm truncate">{app.businessName}</p>
+                                <p className="font-bold text-sm truncate text-blue-600 dark:text-blue-400">{app.businessName}</p>
                                 <span className={`text-[9px] px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${
                                   app.status === 'pending' ? 'bg-amber-100 text-amber-700' :
                                   app.status === 'approved' ? 'bg-green-100 text-green-700' :

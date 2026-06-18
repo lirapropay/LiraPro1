@@ -260,10 +260,19 @@ router.get("/admin/vendors/:vendorId/followers", async (req, res): Promise<void>
       return;
     }
     const { vendorId } = req.params;
+
+    // Resolve user_id → vendors.id (admin passes supabaseId which is user_id)
+    let resolvedVendorId = vendorId;
+    const { data: byId } = await supabaseAdmin!.from("vendors").select("id").eq("id", vendorId).maybeSingle();
+    if (!byId) {
+      const { data: byUserId } = await supabaseAdmin!.from("vendors").select("id").eq("user_id", vendorId).maybeSingle();
+      if (byUserId) resolvedVendorId = (byUserId as Record<string, unknown>).id as string;
+    }
+
     const { data: followers, error } = await supabaseAdmin!
       .from("vendor_followers")
       .select("id, follower_user_id, follower_display_name, created_at")
-      .eq("vendor_id", vendorId)
+      .eq("vendor_id", resolvedVendorId)
       .order("created_at", { ascending: false });
     if (error) { res.status(500).json({ error: "Internal server error" }); return; }
     const followerIds = (followers ?? []).map((f: Record<string, unknown>) => f.follower_user_id as string);
@@ -303,10 +312,19 @@ router.get("/admin/vendors/:vendorId/followers-count", async (req, res): Promise
       return;
     }
     const { vendorId } = req.params;
+
+    // Resolve user_id → vendors.id (admin passes supabaseId which is user_id)
+    let resolvedVendorId = vendorId;
+    const { data: byId } = await supabaseAdmin!.from("vendors").select("id").eq("id", vendorId).maybeSingle();
+    if (!byId) {
+      const { data: byUserId } = await supabaseAdmin!.from("vendors").select("id").eq("user_id", vendorId).maybeSingle();
+      if (byUserId) resolvedVendorId = (byUserId as Record<string, unknown>).id as string;
+    }
+
     const { count, error } = await supabaseAdmin!
       .from("vendor_followers")
       .select("id", { count: "exact", head: true })
-      .eq("vendor_id", vendorId);
+      .eq("vendor_id", resolvedVendorId);
     if (error) { res.status(500).json({ error: "Internal server error" }); return; }
     res.json({ count: count ?? 0 });
   } catch (err) {

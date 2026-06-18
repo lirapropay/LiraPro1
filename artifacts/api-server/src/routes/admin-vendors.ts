@@ -16,8 +16,21 @@ function checkAdmin(req: import("express").Request, res: import("express").Respo
 router.get("/admin/vendors/:vendorId/prices", async (req, res): Promise<void> => {
   if (!checkAdmin(req, res)) return;
   try {
+    const { supabaseAdmin } = await import("../lib/supabase-admin.js");
+    const raw = req.params.vendorId;
+
+    // The admin passes supabaseId (user_id). Resolve to the vendors.id record first.
+    let resolvedId = raw;
+    const { data: byId } = await supabaseAdmin!
+      .from("vendors").select("id").eq("id", raw).maybeSingle();
+    if (!byId) {
+      const { data: byUserId } = await supabaseAdmin!
+        .from("vendors").select("id").eq("user_id", raw).maybeSingle();
+      if (byUserId) resolvedId = (byUserId as Record<string, unknown>).id as string;
+    }
+
     const prices = await db.select().from(vendorPricesTable)
-      .where(eq(vendorPricesTable.vendorId, req.params.vendorId))
+      .where(eq(vendorPricesTable.vendorId, resolvedId))
       .orderBy(desc(vendorPricesTable.updatedAt));
     res.json(prices);
   } catch (err) {
