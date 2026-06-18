@@ -456,17 +456,12 @@ export default function VendorPublicPage() {
                         <div className="flex flex-col items-end gap-1 flex-shrink-0">
                           {p.priceSell != null && (
                             <span className="text-sm font-black text-primary">
-                              {formatNum(p.priceSell)} <span className="text-[10px] font-bold text-muted-foreground">ل.س</span>
-                            </span>
-                          )}
-                          {p.priceBuy != null && p.priceSell != null && (
-                            <span className="text-xs bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 px-2 py-0.5 rounded-lg font-bold">
-                              شراء: {formatNum(p.priceBuy)}
+                              {formatNum(p.priceSell, { decimals: 0 })} <span className="text-[10px] font-bold text-muted-foreground">ل.س</span>
                             </span>
                           )}
                           {p.priceBuy != null && p.priceSell == null && (
                             <span className="text-sm font-black text-primary">
-                              {formatNum(p.priceBuy)} <span className="text-[10px] font-bold text-muted-foreground">ل.س</span>
+                              {formatNum(p.priceBuy, { decimals: 0 })} <span className="text-[10px] font-bold text-muted-foreground">ل.س</span>
                             </span>
                           )}
                           <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/40 mt-0.5" />
@@ -571,7 +566,7 @@ export default function VendorPublicPage() {
                     <div className="flex items-center justify-between p-3 rounded-xl bg-red-50 dark:bg-red-900/15 border border-red-200/50">
                       <span className="text-sm font-bold text-red-700 dark:text-red-300">سعر البيع</span>
                       <span className="font-black text-lg text-red-600 dark:text-red-400">
-                        {formatNum(selectedPrice.priceSell)} <span className="text-xs text-red-500/70">ل.س</span>
+                        {formatNum(selectedPrice.priceSell, { decimals: 0 })} <span className="text-xs text-red-500/70">ل.س</span>
                       </span>
                     </div>
                   )}
@@ -579,7 +574,7 @@ export default function VendorPublicPage() {
                     <div className="flex items-center justify-between p-3 rounded-xl bg-green-50 dark:bg-green-900/15 border border-green-200/50">
                       <span className="text-sm font-bold text-green-700 dark:text-green-300">سعر الشراء</span>
                       <span className="font-black text-lg text-green-600 dark:text-green-400">
-                        {formatNum(selectedPrice.priceBuy)} <span className="text-xs text-green-500/70">ل.س</span>
+                        {formatNum(selectedPrice.priceBuy, { decimals: 0 })} <span className="text-xs text-green-500/70">ل.س</span>
                       </span>
                     </div>
                   )}

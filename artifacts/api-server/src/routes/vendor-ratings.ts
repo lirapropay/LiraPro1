@@ -321,20 +321,33 @@ router.get("/vendor/public/:vendorId", async (req, res): Promise<void> => {
   try {
     const { vendorId } = req.params;
 
-    const [vendorRes, ratingsRes, followersRes, pricesRes] = await Promise.all([
-      supabaseAdmin!.from("vendors")
+    // Try by vendors.id first, then fall back to user_id (for dashboard "view as user" navigation)
+    let vendorLookup = await supabaseAdmin!.from("vendors")
+      .select("id, business_name, logo_url, governorate, city, phone, address, is_golden, trust_score, created_at")
+      .eq("id", vendorId).eq("is_active", true).maybeSingle();
+    if (!vendorLookup.data) {
+      vendorLookup = await supabaseAdmin!.from("vendors")
         .select("id, business_name, logo_url, governorate, city, phone, address, is_golden, trust_score, created_at")
-        .eq("id", vendorId).eq("is_active", true).maybeSingle(),
-      supabaseAdmin!.from("vendor_ratings").select("rating").eq("vendor_id", vendorId),
-      supabaseAdmin!.from("vendor_followers").select("id", { count: "exact", head: true }).eq("vendor_id", vendorId),
-      supabaseAdmin!.from("vendor_prices").select("id, item_name, category_id, buy_price, sell_price, unit, notes, updated_at")
-        .eq("vendor_id", vendorId).eq("is_active", true).order("updated_at", { ascending: false }),
-    ]);
+        .eq("user_id", vendorId).eq("is_active", true).maybeSingle();
+    }
+    const resolvedVendorId = (vendorLookup.data as Record<string, unknown> | null)?.id as string | undefined;
 
-    if (!vendorRes.data) {
+    if (!vendorLookup.data) {
       res.status(404).json({ error: "Vendor not found or inactive" });
       return;
     }
+
+    // Use the resolved vendors.id for sub-queries (handles both id and user_id input)
+    const vid = resolvedVendorId ?? vendorId;
+
+    const [ratingsRes, followersRes, pricesRes] = await Promise.all([
+      supabaseAdmin!.from("vendor_ratings").select("rating").eq("vendor_id", vid),
+      supabaseAdmin!.from("vendor_followers").select("id", { count: "exact", head: true }).eq("vendor_id", vid),
+      supabaseAdmin!.from("vendor_prices").select("id, item_name, category_id, buy_price, sell_price, unit, notes, updated_at")
+        .eq("vendor_id", vid).eq("is_active", true).order("updated_at", { ascending: false }),
+    ]);
+
+    const vendorRes = vendorLookup;
 
     const v = vendorRes.data as Record<string, unknown>;
     const ratings = (ratingsRes.data ?? []) as { rating: number }[];

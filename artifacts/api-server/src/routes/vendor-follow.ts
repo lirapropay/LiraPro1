@@ -12,9 +12,15 @@ router.post("/vendor/follow/:vendorId", requireSupabaseAuth, async (req, res): P
     const followerUserId = req.supabaseUserId!;
     const { vendorId } = req.params;
 
-    // Get vendor from vendors table to find their auth user_id
-    const { data: vendor, error: vendorErr } = await supabaseAdmin!
-      .from("vendors").select("id, user_id, business_name").eq("id", vendorId).single();
+    // Get vendor from vendors table — try by vendors.id first, then by user_id
+    let { data: vendor, error: vendorErr } = await supabaseAdmin!
+      .from("vendors").select("id, user_id, business_name").eq("id", vendorId).maybeSingle();
+    if (!vendor) {
+      const fallback = await supabaseAdmin!
+        .from("vendors").select("id, user_id, business_name").eq("user_id", vendorId).maybeSingle();
+      vendor = fallback.data;
+      vendorErr = fallback.error;
+    }
     if (vendorErr || !vendor) { res.status(404).json({ error: "Vendor not found" }); return; }
 
     // Prevent following yourself
@@ -29,13 +35,25 @@ router.post("/vendor/follow/:vendorId", requireSupabaseAuth, async (req, res): P
       .eq("id", followerUserId)
       .single();
     const fp = followerProfile as Record<string, unknown> | null;
-    const followerName = (fp?.full_name as string) || (fp?.username as string) || (fp?.email as string)?.split("@")[0] || "مستخدم";
+    let followerName = (fp?.full_name as string) || (fp?.username as string) || (fp?.email as string)?.split("@")[0] || "";
+    // Fallback to auth API if profiles table has no useful data
+    if (!followerName) {
+      try {
+        const { data: authUser } = await supabaseAdmin!.auth.admin.getUserById(followerUserId);
+        const email = authUser?.user?.email ?? "";
+        const meta = authUser?.user?.user_metadata as Record<string, unknown> | undefined;
+        followerName = (meta?.full_name as string) || (meta?.name as string) || email.split("@")[0] || "مستخدم";
+      } catch { followerName = "مستخدم"; }
+    }
+
+    // Use the resolved vendors.id (handles user_id-based URLs from vendor dashboard)
+    const resolvedVendorId = (vendor as Record<string, unknown>).id as string;
 
     // Insert follow — upsert with ignoreDuplicates to avoid re-following error
     const { error: insertErr } = await supabaseAdmin!
       .from("vendor_followers")
       .upsert(
-        { vendor_id: vendorId, follower_user_id: followerUserId, follower_display_name: followerName },
+        { vendor_id: resolvedVendorId, follower_user_id: followerUserId, follower_display_name: followerName },
         { onConflict: "vendor_id,follower_user_id", ignoreDuplicates: true }
       );
 
@@ -74,10 +92,18 @@ router.delete("/vendor/follow/:vendorId", requireSupabaseAuth, async (req, res):
     const followerUserId = req.supabaseUserId!;
     const { vendorId } = req.params;
 
+    // Resolve to actual vendors.id (handles user_id-based URLs)
+    let resolvedId = vendorId;
+    const { data: byId } = await supabaseAdmin!.from("vendor_followers").select("vendor_id").eq("vendor_id", vendorId).eq("follower_user_id", followerUserId).maybeSingle();
+    if (!byId) {
+      const { data: v } = await supabaseAdmin!.from("vendors").select("id").eq("user_id", vendorId).maybeSingle();
+      if (v) resolvedId = (v as Record<string, unknown>).id as string;
+    }
+
     await supabaseAdmin!
       .from("vendor_followers")
       .delete()
-      .eq("vendor_id", vendorId)
+      .eq("vendor_id", resolvedId)
       .eq("follower_user_id", followerUserId);
 
     res.json({ following: false });
@@ -93,12 +119,22 @@ router.get("/vendor/follow/:vendorId/status", requireSupabaseAuth, async (req, r
   try {
     const followerUserId = req.supabaseUserId!;
     const { vendorId } = req.params;
-    const { data } = await supabaseAdmin!
+
+    // Try by vendors.id first, then user_id fallback
+    let { data } = await supabaseAdmin!
       .from("vendor_followers")
       .select("id")
       .eq("vendor_id", vendorId)
       .eq("follower_user_id", followerUserId)
       .maybeSingle();
+    if (!data) {
+      const { data: v } = await supabaseAdmin!.from("vendors").select("id").eq("user_id", vendorId).maybeSingle();
+      if (v) {
+        const resolved = (v as Record<string, unknown>).id as string;
+        ({ data } = await supabaseAdmin!.from("vendor_followers").select("id").eq("vendor_id", resolved).eq("follower_user_id", followerUserId).maybeSingle());
+      }
+    }
+
     res.json({ following: !!data });
   } catch (err) {
     req.log.error({ err }, "Failed to get follow status");
@@ -176,14 +212,31 @@ router.get("/vendor/my-followings", requireSupabaseAuth, async (req, res): Promi
 
     const vendorIds = (followings as Record<string, unknown>[]).map(f => f.vendor_id as string);
 
-    const { data: vendors } = await supabaseAdmin!
+    // Try by vendors.id first
+    const { data: vendorsById } = await supabaseAdmin!
       .from("vendors")
       .select("id, business_name, category, logo_url, governorate, is_golden")
       .in("id", vendorIds);
 
     const vendorMap = new Map<string, Record<string, unknown>>();
-    for (const v of (vendors ?? []) as Record<string, unknown>[]) {
+    const missingIds: string[] = [];
+    for (const v of (vendorsById ?? []) as Record<string, unknown>[]) {
       vendorMap.set(v.id as string, v);
+    }
+    // Collect IDs not found — they might be user_id references (legacy)
+    for (const id of vendorIds) {
+      if (!vendorMap.has(id)) missingIds.push(id);
+    }
+    // Fallback: try by user_id for legacy follow entries
+    if (missingIds.length > 0) {
+      const { data: vendorsByUserId } = await supabaseAdmin!
+        .from("vendors")
+        .select("id, user_id, business_name, category, logo_url, governorate, is_golden")
+        .in("user_id", missingIds);
+      for (const v of (vendorsByUserId ?? []) as Record<string, unknown>[]) {
+        // Key by user_id so legacy entries map correctly
+        vendorMap.set(v.user_id as string, v);
+      }
     }
 
     const result = (followings as Record<string, unknown>[]).map(f => {

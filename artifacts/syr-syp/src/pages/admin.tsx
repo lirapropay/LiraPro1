@@ -1934,7 +1934,7 @@ export default function AdminPage() {
       if (!res.ok) return [];
       return res.json() as Promise<DbVendorRating[]>;
     },
-    enabled: !!vendorDetail?.supabaseId && !!token && vendorDrawerPanel === 'ratings',
+    enabled: !!vendorDetail?.supabaseId && !!token,
     staleTime: 0,
   });
   const { data: vendorDbReports = [], isFetching: dbReportsLoading } = useQuery<DbVendorReport[]>({
@@ -1944,7 +1944,7 @@ export default function AdminPage() {
       if (!res.ok) return [];
       return res.json() as Promise<DbVendorReport[]>;
     },
-    enabled: !!vendorDetail?.supabaseId && !!token && vendorDrawerPanel === 'reports',
+    enabled: !!vendorDetail?.supabaseId && !!token,
     staleTime: 0,
   });
 
@@ -2561,8 +2561,17 @@ export default function AdminPage() {
       setRestrictDays('');
       setRestrictingUser(null);
       await queryClient.invalidateQueries({ queryKey: ['admin-users', token] });
-      if (res.ok) showAdminToast(`تم تقييد ${u?.fullName || u?.businessName || walletId} لمدة ${days} يوم`);
-      else showAdminToast('فشل تطبيق التقييد', false);
+      if (res.ok) {
+        showAdminToast(`تم تقييد ${u?.fullName || u?.businessName || walletId} لمدة ${days} يوم`);
+        const tmpl = autoTemplatesDraft.vendorRestrict;
+        const name = u?.fullName || u?.businessName || '';
+        const fillV = (s: string) => s.replace(/{businessName}/g, name).replace(/{days}/g, String(days)).replace(/{reason}/g, restrictReason ? `${restrictReason}. ` : '');
+        fetch('/api/notifications/user', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token ?? '' },
+          body: JSON.stringify({ walletId, title: fillV(tmpl?.title ?? 'تقييد الحساب'), body: fillV(tmpl?.body ?? `تم تقييد حسابك لمدة ${days} يوم.`), type: 'warning', skipDedup: true }),
+        }).catch(() => {});
+      } else showAdminToast('فشل تطبيق التقييد', false);
     } catch { showAdminToast('خطأ في الاتصال', false); }
   };
 
@@ -2574,8 +2583,17 @@ export default function AdminPage() {
         headers: { 'X-Admin-Token': token ?? '' },
       });
       await queryClient.invalidateQueries({ queryKey: ['admin-users', token] });
-      if (res.ok) showAdminToast(`تم رفع التقييد عن ${u?.fullName || u?.businessName || walletId}`);
-      else showAdminToast('فشل رفع التقييد', false);
+      if (res.ok) {
+        showAdminToast(`تم رفع التقييد عن ${u?.fullName || u?.businessName || walletId}`);
+        const tmpl = autoTemplatesDraft.vendorUnrestrict;
+        const name = u?.fullName || u?.businessName || '';
+        const fillV = (s: string) => s.replace(/{businessName}/g, name);
+        fetch('/api/notifications/user', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token ?? '' },
+          body: JSON.stringify({ walletId, title: fillV(tmpl?.title ?? 'رفع التقييد'), body: fillV(tmpl?.body ?? 'تم رفع التقييد عن حسابك.'), type: 'success', skipDedup: true }),
+        }).catch(() => {});
+      } else showAdminToast('فشل رفع التقييد', false);
     } catch { showAdminToast('خطأ في الاتصال', false); }
   };
 
