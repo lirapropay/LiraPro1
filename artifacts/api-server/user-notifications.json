@@ -248,7 +248,19 @@
       "createdAt": "2026-06-12T21:40:51.835Z"
     }
   ],
-  "84dc16f8-4654-439d-9807-c153983a1664": [],
+  "84dc16f8-4654-439d-9807-c153983a1664": [
+    {
+      "id": 1781794639569,
+      "title": "ت",
+      "body": "ت",
+      "type": "info",
+      "icon": "admin",
+      "sender": "LiraPro",
+      "recipient": "specific",
+      "targetWalletId": "84dc16f8-4654-439d-9807-c153983a1664",
+      "createdAt": "2026-06-18T14:57:19.569Z"
+    }
+  ],
   "guest-kwsxuclq": [
     {
       "id": 1781385120703,
