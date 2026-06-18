@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation } from 'wouter';
 import { ChevronLeft, UserMinus, Loader2, Building2, Users, Search, X } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/auth-context';
 import { GoldenBadge } from '@/components/golden-badge';
 import { toast } from 'sonner';
@@ -146,9 +147,20 @@ export default function FollowingPage() {
 
       <div className="px-4 pt-4 flex flex-col gap-3">
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-7 h-7 animate-spin text-primary" />
-          </div>
+          <Card className="border-none shadow-sm overflow-hidden">
+            <CardContent className="p-0">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className={`flex items-center gap-3 px-4 py-3.5 ${i < 5 ? 'border-b border-border/40' : ''}`}>
+                  <Skeleton className="w-12 h-12 rounded-xl flex-shrink-0" />
+                  <div className="flex-1 flex flex-col gap-2">
+                    <Skeleton className="h-3.5 w-36 rounded" />
+                    <Skeleton className="h-2.5 w-24 rounded" />
+                  </div>
+                  <Skeleton className="h-7 w-24 rounded-xl flex-shrink-0" />
+                </div>
+              ))}
+            </CardContent>
+          </Card>
         ) : vendors.length === 0 ? (
           <motion.div
             initial={{ opacity: 0, y: 8 }}

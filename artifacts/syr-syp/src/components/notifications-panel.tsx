@@ -241,6 +241,7 @@ export function NotificationsPanel() {
     },
     refetchInterval: 8_000,
     staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 
   useEffect(() => {

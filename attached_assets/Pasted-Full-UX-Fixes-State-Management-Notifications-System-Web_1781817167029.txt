@@ -1,0 +1,152 @@
+Full UX Fixes + State Management + Notifications System (Web → Future Mobile App)
+
+I have a web application that will later be converted into a mobile app (Android & iOS). I need a complete, professional solution applied globally across all pages, components, and states.
+
+---
+
+1. Button State Persistence Issue
+
+---
+
+Problem:
+Buttons (e.g., Follow, Like, Save) do not maintain their correct state after navigation.
+Example:
+
+- User clicks "Follow" → it becomes "Following"
+- After leaving and returning → it shows "Follow" briefly, then updates to "Following"
+
+Required Fix:
+
+- Persist button states correctly across navigation.
+- Fetch correct state BEFORE rendering UI.
+- Prevent flickering or incorrect initial states.
+- Use global state management (Context, Zustand, Redux, etc.).
+- Sync with backend database (Supabase).
+- Apply to ALL buttons across the entire app.
+
+---
+
+2. Skeleton Loading (Shimmer Effect)
+
+---
+
+Problem:
+Content appears suddenly after loading, causing poor UX.
+
+Required Improvement:
+
+- Implement skeleton loading placeholders for ALL pages.
+- Show gray placeholders for:
+  - Buttons
+  - Icons
+  - Text
+  - Images
+- Add smooth shimmer animation (modern app style).
+- Replace skeletons seamlessly with real content after loading.
+- Apply globally across all components and pages.
+
+---
+
+3. Notification System (Fix Existing Issues)
+
+---
+
+Problem:
+Notifications sent from admin are not reliably delivered:
+
+- Not appearing in notification bell
+- Not updating in real-time
+- Not visible after returning to the app
+
+Required Fix:
+
+- Ensure notifications are ALWAYS stored in the database.
+- Fetch notifications on page load (do NOT rely only on realtime).
+- Re-enable real-time updates using Supabase subscriptions.
+- Fix state issues so notifications display instantly without refresh.
+- Sync notifications across all pages and components.
+
+---
+
+4. Push Notifications (Outside App) – WITHOUT Firebase
+
+---
+
+Goal:
+Deliver notifications even when the user is خارج الموقع أو التطبيق مغلق.
+
+Required Implementation:
+
+A. Web Push System
+
+- Use Push API + Service Worker (NO Firebase).
+- Notifications must work when:
+  - Browser is closed
+  - User is not on the site
+
+B. Subscription System
+
+- Request notification permission from user.
+- Register Service Worker.
+- Subscribe user using PushManager.
+- Store subscription (endpoint + keys) in database linked to user.
+
+C. Backend إرسال الإشعارات
+
+- Generate and use VAPID keys.
+- Create backend endpoint to send push notifications.
+- When admin sends notification:
+  - Save it in DB
+  - Send push to all user subscriptions
+
+D. Service Worker
+
+- Use:
+  self.registration.showNotification()
+- Handle click:
+  - Open app or specific page
+
+E. Sync with In-App Notifications
+
+- Keep existing notification system:
+  - Database storage
+  - Fetch on load
+  - Realtime updates
+- Ensure push notifications match notification bell content
+
+F. Reliability
+
+- No duplicate notifications
+- Notifications must always be saved even if push fails
+- User receives notifications later if missed
+
+G. Permissions Handling
+
+- Handle:
+  - Denied permissions
+  - Re-subscription if expired
+
+---
+
+5. General Requirements
+
+---
+
+- Apply all fixes globally across the entire project.
+- Ensure smooth UX with:
+  - No flicker
+  - No incorrect states
+  - Fast loading
+- Optimize performance and reduce unnecessary API calls.
+- Code must be clean, scalable, and ready for mobile conversion.
+
+---
+
+Goal:
+Create a professional, modern app experience:
+
+- Instant and correct UI states
+- Smooth loading animations
+- Reliable real-time notifications
+- Push notifications خارج التطبيق
+  Similar to top-tier apps like Instagram and Facebook.

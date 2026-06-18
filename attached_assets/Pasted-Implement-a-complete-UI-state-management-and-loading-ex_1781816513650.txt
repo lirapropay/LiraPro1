@@ -1,0 +1,73 @@
+Implement a complete UI state management and loading experience system across the entire application to eliminate flickering, incorrect default states, and improve perceived performance.
+
+Core Requirements:
+
+1. No Default UI States:
+   
+   - Do NOT render buttons (follow, like, subscribe, etc.) with static default values.
+   - Avoid showing incorrect states (e.g., "Follow" before switching to "Following").
+
+2. Loading State System:
+   
+   - All dynamic components must have a proper loading state before data is ready.
+   - Do NOT render actual UI until correct data is available OR show a placeholder.
+
+3. Skeleton Loading with Shimmer Effect:
+   
+   - Replace traditional spinners with skeleton loaders.
+   - Display placeholder shapes that match the real UI layout (buttons, icons, text, avatars, cards).
+   - Add a smooth shimmer animation (moving light effect) across placeholders.
+   - Maintain exact spacing and layout to prevent layout shifts.
+
+4. Conditional Rendering:
+   
+   - While loading → show skeleton UI
+   - After data loads → replace skeleton with real content
+
+5. Optimistic UI Updates:
+   
+   - When user interacts (follow, like, etc.), update UI instantly.
+   - Send API request in background without waiting.
+   - Rollback only if request fails.
+
+6. Global State Management:
+   
+   - Use a centralized state system (React Query, Zustand, Redux, or equivalent).
+   - Store interaction states globally (follow status, likes, saved items).
+   - Prevent state reset when navigating between pages.
+
+7. Smart Caching:
+   
+   - Cache API responses to avoid unnecessary refetching.
+   - Use stale-time and background revalidation strategies.
+
+8. Data Consistency:
+   
+   - Ensure UI reflects the same state across all pages.
+   - Sync updates globally (e.g., follow button updates everywhere instantly).
+
+9. Reusable Components:
+   
+   - Create reusable components:
+     - SkeletonText
+     - SkeletonAvatar
+     - SkeletonButton
+     - SkeletonCard
+   - Use them across the entire app.
+
+10. Performance:
+    
+    - Use lightweight animations (prefer CSS-based shimmer).
+    - Avoid heavy JavaScript rendering.
+
+11. Cross-Platform Ready:
+    
+    - Structure logic separately from UI to allow reuse in mobile apps (Android & iOS).
+    - Ensure design consistency for future mobile versions.
+
+12. Apply Globally:
+    
+    - Apply this system to ALL pages, buttons, lists, profiles, and dynamic content.
+
+Goal:
+Deliver a smooth, fast, and modern user experience with no flickering, no incorrect initial states, and visually stable loading behavior similar to top-tier apps like Instagram, Facebook, and TikTok.

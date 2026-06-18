@@ -10,6 +10,8 @@ import {
 import { useUser, useAuth } from '@/context/auth-context';
 import { GoldenBadge } from '@/components/golden-badge';
 import { useApp } from '@/context/app-context';
+import { useVendorFollowCache } from '@/context/vendor-follow-context';
+import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 
 interface VendorPublicData {
@@ -98,8 +100,10 @@ export default function VendorPublicPage() {
   const { user, getToken } = useAuth();
   const { isSignedIn } = useUser();
 
-  const [following, setFollowing] = useState<boolean | null>(null);
-  const [followStatusLoaded, setFollowStatusLoaded] = useState(false);
+  const { getCachedFollow, setCachedFollow } = useVendorFollowCache();
+  const cached = vendorId ? getCachedFollow(vendorId) : undefined;
+  const [following, setFollowing] = useState<boolean | null>(cached ?? null);
+  const [followStatusLoaded, setFollowStatusLoaded] = useState(cached !== undefined);
   const [followLoading, setFollowLoading] = useState(false);
   const [unfollowConfirm, setUnfollowConfirm] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
@@ -131,16 +135,20 @@ export default function VendorPublicPage() {
 
   useEffect(() => {
     if (!vendorId || !isSignedIn) { setFollowStatusLoaded(true); return; }
+    // Always fetch from server (in background if cached, blocking if not)
     getToken().then(t =>
       fetch(`/api/vendor/follow/${vendorId}/status`, { headers: { Authorization: `Bearer ${t}` } })
         .then(r => r.ok ? r.json() : null)
         .then((d: { following?: boolean } | null) => {
-          if (d) setFollowing(!!d.following);
+          if (d) {
+            setFollowing(!!d.following);
+            setCachedFollow(vendorId, !!d.following);
+          }
           setFollowStatusLoaded(true);
         })
         .catch(() => setFollowStatusLoaded(true))
     );
-  }, [vendorId, isSignedIn, getToken]);
+  }, [vendorId, isSignedIn, getToken, setCachedFollow]);
 
   useEffect(() => {
     setSavedRating(getSavedRating(vendorId));
@@ -154,7 +162,7 @@ export default function VendorPublicPage() {
     try {
       const t = await getToken();
       const res = await fetch(`/api/vendor/follow/${vendorId}`, { method: 'POST', headers: { Authorization: `Bearer ${t}` } });
-      if (res.ok) setFollowing(true);
+      if (res.ok) { setFollowing(true); setCachedFollow(vendorId, true); }
     } catch { /**/ }
     setFollowLoading(false);
   };
@@ -164,7 +172,7 @@ export default function VendorPublicPage() {
     try {
       const t = await getToken();
       const res = await fetch(`/api/vendor/follow/${vendorId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${t}` } });
-      if (res.ok) { setFollowing(false); setUnfollowConfirm(false); }
+      if (res.ok) { setFollowing(false); setUnfollowConfirm(false); setCachedFollow(vendorId, false); }
     } catch { /**/ }
     setFollowLoading(false);
   };
@@ -239,8 +247,33 @@ export default function VendorPublicPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" dir="rtl">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <div className="min-h-screen bg-background pb-14" dir="rtl">
+        {/* Header skeleton */}
+        <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-md border-b border-border flex items-center justify-between px-4 py-3">
+          <div className="p-1.5"><Skeleton className="w-5 h-5 rounded" /></div>
+          <Skeleton className="h-4 w-32 rounded" />
+          <div className="p-1.5"><Skeleton className="w-5 h-5 rounded" /></div>
+        </div>
+        <div className="px-4 pt-5 flex flex-col gap-4">
+          {/* Logo + name */}
+          <div className="flex flex-col items-center gap-3 py-4">
+            <Skeleton className="w-24 h-24 rounded-2xl" />
+            <Skeleton className="h-5 w-40 rounded" />
+            <Skeleton className="h-3 w-24 rounded" />
+          </div>
+          {/* Stats row */}
+          <div className="grid grid-cols-3 gap-3">
+            {[1,2,3].map(i => <Skeleton key={i} className="h-16 rounded-2xl" />)}
+          </div>
+          {/* Follow button */}
+          <Skeleton className="h-11 w-full rounded-2xl" />
+          {/* Info cards */}
+          {[1,2,3].map(i => <Skeleton key={i} className="h-12 w-full rounded-xl" />)}
+          {/* Price rows */}
+          <div className="mt-2 flex flex-col gap-2">
+            {[1,2,3,4,5].map(i => <Skeleton key={i} className="h-16 w-full rounded-xl" />)}
+          </div>
+        </div>
       </div>
     );
   }

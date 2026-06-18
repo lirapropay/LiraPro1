@@ -11,6 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Button } from "@/components/ui/button";
 import { ThemeProvider } from "next-themes";
 import { AppProvider, useApp } from '@/context/app-context';
+import { VendorFollowProvider } from '@/context/vendor-follow-context';
 import { Skeleton } from '@/components/ui/skeleton';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AuthProvider, useAuth, useUser } from '@/context/auth-context';
@@ -1723,14 +1724,16 @@ function App() {
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
       <AppProvider>
         <AuthProvider>
-          <WouterRouter base={basePath}>
-            <TooltipProvider>
-              <AppRoutes />
-              <FloatingAiButton />
-              <Toaster />
-              <PageOkReporter />
-            </TooltipProvider>
-          </WouterRouter>
+          <VendorFollowProvider>
+            <WouterRouter base={basePath}>
+              <TooltipProvider>
+                <AppRoutes />
+                <FloatingAiButton />
+                <Toaster />
+                <PageOkReporter />
+              </TooltipProvider>
+            </WouterRouter>
+          </VendorFollowProvider>
         </AuthProvider>
       </AppProvider>
     </ThemeProvider>

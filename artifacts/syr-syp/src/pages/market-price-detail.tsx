@@ -17,6 +17,7 @@ import { useMarketOpen } from '@/components/live-badge';
 import { GuestModal } from '@/components/guest-modal';
 import { useApp } from '@/context/app-context';
 import { useUser, useAuth } from '@/context/auth-context';
+import { useVendorFollowCache } from '@/context/vendor-follow-context';
 import {
   LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
   BarChart, Bar, Cell
@@ -293,7 +294,9 @@ function AlertModal({ onClose, productName, currentPrice, currentBuy, currentSel
 function VendorPopup({ source, onClose, formatNum: _formatNum }: { source: PriceSource; onClose: () => void; formatNum: (v: number, o?: { decimals?: number }) => string }) {
   const { isSignedIn } = useUser();
   const { getToken } = useAuth();
-  const [following, setFollowing] = React.useState<boolean | null>(null);
+  const { getCachedFollow, setCachedFollow } = useVendorFollowCache();
+  const cachedState = source.vendorId ? getCachedFollow(source.vendorId) : undefined;
+  const [following, setFollowing] = React.useState<boolean | null>(cachedState ?? null);
   const [followLoading, setFollowLoading] = React.useState(false);
   const [unfollowConfirm, setUnfollowConfirm] = React.useState(false);
   const [shareCopied, setShareCopied] = React.useState(false);
@@ -304,11 +307,15 @@ function VendorPopup({ source, onClose, formatNum: _formatNum }: { source: Price
       try {
         const token = await getToken();
         const res = await fetch(`/api/vendor/follow/${source.vendorId}/status`, { headers: { Authorization: `Bearer ${token}` } });
-        if (res.ok) { const d = await res.json() as { following: boolean }; setFollowing(d.following); }
+        if (res.ok) {
+          const d = await res.json() as { following: boolean };
+          setFollowing(d.following);
+          setCachedFollow(source.vendorId!, d.following);
+        }
       } catch { /**/ }
     };
     void t();
-  }, [source.vendorId, isSignedIn, getToken]);
+  }, [source.vendorId, isSignedIn, getToken, setCachedFollow]);
 
   const doFollow = async () => {
     if (!source.vendorId) return;
@@ -316,7 +323,7 @@ function VendorPopup({ source, onClose, formatNum: _formatNum }: { source: Price
     try {
       const token = await getToken();
       const res = await fetch(`/api/vendor/follow/${source.vendorId}`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
-      if (res.ok) setFollowing(true);
+      if (res.ok) { setFollowing(true); setCachedFollow(source.vendorId, true); }
     } catch { /**/ }
     setFollowLoading(false);
   };
@@ -327,7 +334,7 @@ function VendorPopup({ source, onClose, formatNum: _formatNum }: { source: Price
     try {
       const token = await getToken();
       const res = await fetch(`/api/vendor/follow/${source.vendorId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
-      if (res.ok) setFollowing(false);
+      if (res.ok) { setFollowing(false); setCachedFollow(source.vendorId, false); }
     } catch { /**/ }
     setFollowLoading(false);
     setUnfollowConfirm(false);
