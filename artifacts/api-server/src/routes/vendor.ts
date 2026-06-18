@@ -3,6 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { db, vendorProfilesTable, usersTable } from "@workspace/db";
 import { requireSupabaseAuth } from "../middlewares/requireSupabaseAuth.js";
 import { supabaseAdmin } from "../lib/supabase-admin.js";
+import { emitNotification } from "../services/notificationService.js";
 import { readFileSync, existsSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
@@ -428,6 +429,37 @@ router.put("/vendor/prices/:id", requireSupabaseAuth, requireVendor, async (req,
       .from("vendor_prices").update(updateData).eq("id", id).select().single();
     if (updateErr) { req.log.error({ updateErr }, "Failed to update vendor price"); res.status(500).json({ error: "Internal server error" }); return; }
     res.json(toFrontendPriceRaw(updated as Record<string, unknown>));
+
+    // Notify followers of this vendor asynchronously (non-blocking)
+    try {
+      const { data: vendorRow } = await supabaseAdmin!
+        .from("vendors").select("id, business_name").eq("id", vendorDbId).single();
+      if (vendorRow) {
+        const vr = vendorRow as Record<string, unknown>;
+        const businessName = (vr.business_name as string) ?? "التاجر";
+        const itemName = (updateData.item_name as string) ?? (raw.productNameAr as string) ?? "منتج";
+        const { data: followers } = await supabaseAdmin!
+          .from("vendor_followers")
+          .select("follower_user_id")
+          .eq("vendor_id", vendorDbId);
+        if (followers && followers.length > 0) {
+          const notifPromises = (followers as Array<{ follower_user_id: string }>).map(f =>
+            emitNotification({
+              recipientType: "user",
+              targetUserId: f.follower_user_id,
+              type: "vendor_price_update",
+              title: `تحديث سعر من ${businessName}`,
+              body: `تم تحديث سعر ${itemName}`,
+              category: "vendors",
+              actionUrl: "/app/home",
+            }).catch(() => { /* ignore per-follower errors */ })
+          );
+          await Promise.allSettled(notifPromises);
+        }
+      }
+    } catch (notifErr) {
+      req.log.warn({ notifErr }, "Follower price notification failed (non-fatal)");
+    }
   } catch (err) {
     req.log.error({ err }, "Failed to update vendor price");
     res.status(500).json({ error: "Internal server error" });

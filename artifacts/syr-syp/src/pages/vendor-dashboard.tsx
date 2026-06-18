@@ -49,6 +49,7 @@ const BUILD_UNITS = ['طن', 'م3', 'م2', 'متر', 'قطعة', 'حبة', 'كغ
 
 interface VendorProfile {
   id: number;
+  supabaseId?: string;
   businessName: string;
   category: string;
   governorate: string;
@@ -797,7 +798,7 @@ export default function VendorDashboard() {
             </Link>
           )}
           <span className="font-black text-sm">
-            {activePage === 'followers' ? 'المتابعون' : activePage === 'ads' ? 'الإعلانات' : 'لوحة التاجر'}
+            {activePage === 'followers' ? 'المتابعون' : activePage === 'ads' ? 'الإعلانات' : 'لوحة التحكم'}
           </span>
         </div>
         <button type="button"
@@ -975,7 +976,14 @@ export default function VendorDashboard() {
                 <span className="text-[10px] text-muted-foreground">{CATEGORIES[profile?.category ?? ''] ?? profile?.category}</span>
               </div>
             </div>
-            <TrustMeter score={stats?.trustScore ?? 50} />
+            <button
+              type="button"
+              onClick={e => { e.stopPropagation(); navigate(`/app/vendor-profile/${profile?.supabaseId ?? ''}`); }}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 text-xs font-bold hover:bg-blue-100 transition-colors w-full justify-center mt-0.5"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              عرض كما يظهر للمستخدمين
+            </button>
             <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
               <MapPin className="w-3 h-3" />
               <span>{profile?.governorate} — {profile?.city}</span>

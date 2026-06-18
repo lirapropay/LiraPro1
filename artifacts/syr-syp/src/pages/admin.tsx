@@ -1925,6 +1925,29 @@ export default function AdminPage() {
   const [newRatingComment, setNewRatingComment] = useState('');
   const [newRatingName, setNewRatingName] = useState('');
 
+  interface DbVendorRating { id: string; rating: number; message: string | null; createdAt: string; userId: string; displayName: string; avatarUrl: string | null; }
+  interface DbVendorReport { id: string; rating_id: string; reporter_user_id: string; reason: string; created_at: string; }
+  const { data: vendorDbRatings = [], isFetching: dbRatingsLoading } = useQuery<DbVendorRating[]>({
+    queryKey: ['admin-vendor-db-ratings', vendorDetail?.supabaseId, token],
+    queryFn: async () => {
+      const res = await fetch(`/api/admin/vendors/${vendorDetail!.supabaseId}/ratings`, { headers: { 'X-Admin-Token': token! } });
+      if (!res.ok) return [];
+      return res.json() as Promise<DbVendorRating[]>;
+    },
+    enabled: !!vendorDetail?.supabaseId && !!token && vendorDrawerPanel === 'ratings',
+    staleTime: 0,
+  });
+  const { data: vendorDbReports = [], isFetching: dbReportsLoading } = useQuery<DbVendorReport[]>({
+    queryKey: ['admin-vendor-db-reports', vendorDetail?.supabaseId, token],
+    queryFn: async () => {
+      const res = await fetch(`/api/admin/vendors/${vendorDetail!.supabaseId}/reports`, { headers: { 'X-Admin-Token': token! } });
+      if (!res.ok) return [];
+      return res.json() as Promise<DbVendorReport[]>;
+    },
+    enabled: !!vendorDetail?.supabaseId && !!token && vendorDrawerPanel === 'reports',
+    staleTime: 0,
+  });
+
   // Notification bulk selection
   const [selectedNotifIds, setSelectedNotifIds] = useState<Set<number>>(new Set());
   const toggleNotifSelect = (id: number) => {
@@ -7963,45 +7986,72 @@ export default function AdminPage() {
                     className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-2xl border text-xs font-bold transition-all min-w-0 ${vendorDrawerPanel === 'ratings' ? 'bg-amber-500/10 border-amber-400/60 text-amber-700 dark:text-amber-400 shadow-sm' : 'border-border text-foreground/70 hover:bg-secondary/60'}`}>
                     <Star className={`w-3.5 h-3.5 flex-shrink-0 ${vendorDrawerPanel === 'ratings' ? 'text-amber-500' : 'text-muted-foreground'}`} />
                     <span className="truncate">التقييمات</span>
-                    <span className="text-[9px] bg-secondary/80 px-1.5 py-0.5 rounded-full flex-shrink-0">{(vendorRatings[vendorDetail.id] ?? []).length}</span>
+                    <span className="text-[9px] bg-secondary/80 px-1.5 py-0.5 rounded-full flex-shrink-0">{(vendorRatings[vendorDetail.id] ?? []).length + vendorDbRatings.length}</span>
                   </button>
                   <button type="button"
                     onClick={() => setVendorDrawerPanel(p => p === 'reports' ? 'edit' : 'reports')}
                     className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-2xl border text-xs font-bold transition-all min-w-0 ${vendorDrawerPanel === 'reports' ? 'bg-red-500/10 border-red-400/60 text-red-700 dark:text-red-400 shadow-sm' : 'border-border text-foreground/70 hover:bg-secondary/60'}`}>
                     <Flag className={`w-3.5 h-3.5 flex-shrink-0 ${vendorDrawerPanel === 'reports' ? 'text-red-500' : 'text-muted-foreground'}`} />
                     <span className="truncate">البلاغات</span>
-                    <span className="text-[9px] bg-secondary/80 px-1.5 py-0.5 rounded-full flex-shrink-0">{(vendorReports[vendorDetail.id] ?? []).length}</span>
+                    <span className="text-[9px] bg-secondary/80 px-1.5 py-0.5 rounded-full flex-shrink-0">{(vendorReports[vendorDetail.id] ?? []).length + vendorDbReports.length}</span>
                   </button>
                 </div>
 
                 {/* Ratings panel */}
                 {vendorDrawerPanel === 'ratings' && (
                   <div className="flex flex-col gap-2 p-3 rounded-2xl border border-amber-200 dark:border-amber-700/40 bg-amber-50/60 dark:bg-amber-900/10">
-                    <p className="text-[10px] font-black text-amber-700 dark:text-amber-400">تقييمات التاجر</p>
-                    {(vendorRatings[vendorDetail.id] ?? []).length === 0 ? (
-                      <p className="text-xs text-muted-foreground text-center py-2">لا توجد تقييمات حتى الآن</p>
-                    ) : (
+                    <div className="flex items-center justify-between">
+                      <p className="text-[10px] font-black text-amber-700 dark:text-amber-400">تقييمات التاجر من المستخدمين</p>
+                      {dbRatingsLoading && <div className="w-3 h-3 rounded-full border-2 border-amber-400 border-t-transparent animate-spin" />}
+                    </div>
+                    {/* DB ratings from users */}
+                    {vendorDbRatings.length > 0 && (
                       <div className="flex flex-col gap-1.5 max-h-36 overflow-y-auto">
-                        {(vendorRatings[vendorDetail.id] ?? []).map(r => (
-                          <div key={r.id} className="flex items-start gap-2 bg-background/70 rounded-xl p-2">
+                        {vendorDbRatings.map(r => (
+                          <div key={r.id} className="flex items-start gap-2 bg-background/80 rounded-xl p-2">
+                            {r.avatarUrl
+                              ? <img src={r.avatarUrl} className="w-6 h-6 rounded-full object-cover flex-shrink-0" alt="" />
+                              : <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 text-[9px] font-bold text-primary">{r.displayName[0]}</div>}
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="text-[10px] font-bold">{r.userName}</span>
+                                <span className="text-[10px] font-bold">{r.displayName}</span>
                                 <span className="flex">{[1,2,3,4,5].map(s => <span key={s} className={`text-[10px] ${s <= r.rating ? 'text-amber-500' : 'text-muted-foreground/30'}`}>★</span>)}</span>
                                 <span className="text-[9px] text-muted-foreground">{new Date(r.createdAt).toLocaleDateString('ar-SY')}</span>
                               </div>
-                              {r.comment && <p className="text-[10px] text-muted-foreground mt-0.5">{r.comment}</p>}
+                              {r.message && <p className="text-[10px] text-muted-foreground mt-0.5 line-clamp-2">{r.message}</p>}
                             </div>
-                            <button type="button" onClick={() => {
-                              const next = { ...vendorRatings, [vendorDetail.id]: (vendorRatings[vendorDetail.id] ?? []).filter(x => x.id !== r.id) };
-                              setVendorRatings(next); localStorage.setItem('syp-vendor-ratings', JSON.stringify(next));
-                            }} className="text-red-400 hover:text-red-600 flex-shrink-0"><X className="w-3 h-3" /></button>
                           </div>
                         ))}
                       </div>
                     )}
+                    {vendorDbRatings.length === 0 && !dbRatingsLoading && (vendorRatings[vendorDetail.id] ?? []).length === 0 && (
+                      <p className="text-xs text-muted-foreground text-center py-2">لا توجد تقييمات حتى الآن</p>
+                    )}
+                    {/* Manual ratings (admin-added) */}
+                    {(vendorRatings[vendorDetail.id] ?? []).length > 0 && (
+                      <>
+                        <p className="text-[9px] font-bold text-amber-600/70">تقييمات مضافة يدوياً</p>
+                        <div className="flex flex-col gap-1 max-h-24 overflow-y-auto">
+                          {(vendorRatings[vendorDetail.id] ?? []).map(r => (
+                            <div key={r.id} className="flex items-start gap-2 bg-background/60 rounded-xl p-2">
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="text-[10px] font-bold">{r.userName}</span>
+                                  <span className="flex">{[1,2,3,4,5].map(s => <span key={s} className={`text-[10px] ${s <= r.rating ? 'text-amber-500' : 'text-muted-foreground/30'}`}>★</span>)}</span>
+                                </div>
+                                {r.comment && <p className="text-[10px] text-muted-foreground">{r.comment}</p>}
+                              </div>
+                              <button type="button" onClick={() => {
+                                const next = { ...vendorRatings, [vendorDetail.id]: (vendorRatings[vendorDetail.id] ?? []).filter(x => x.id !== r.id) };
+                                setVendorRatings(next); localStorage.setItem('syp-vendor-ratings', JSON.stringify(next));
+                              }} className="text-red-400 hover:text-red-600 flex-shrink-0"><X className="w-3 h-3" /></button>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
                     <div className="flex flex-col gap-1.5 pt-1.5 border-t border-amber-200 dark:border-amber-700/40">
-                      <p className="text-[9px] font-bold text-amber-700 dark:text-amber-400">إضافة تقييم</p>
+                      <p className="text-[9px] font-bold text-amber-700 dark:text-amber-400">إضافة تقييم يدوي</p>
                       <input value={newRatingName} onChange={e => setNewRatingName(e.target.value)} placeholder="اسم المقيّم" className="border border-border rounded-xl px-2 py-1.5 text-xs bg-background focus:outline-none focus:ring-1 focus:ring-primary" />
                       <div className="flex gap-1">{[1,2,3,4,5].map(s => (
                         <button type="button" key={s} onClick={() => setNewRatingStars(s)} className={`text-xl leading-none ${s <= newRatingStars ? 'text-amber-500' : 'text-muted-foreground/30'}`}>★</button>
@@ -8013,7 +8063,7 @@ export default function AdminPage() {
                         const next = { ...vendorRatings, [vendorDetail.id]: [r, ...(vendorRatings[vendorDetail.id] ?? [])] };
                         setVendorRatings(next); localStorage.setItem('syp-vendor-ratings', JSON.stringify(next));
                         setNewRatingName(''); setNewRatingComment(''); setNewRatingStars(5);
-                      }} disabled={!newRatingName.trim()} className="h-8 rounded-xl bg-amber-500 text-white text-xs font-bold disabled:opacity-40">إضافة التقييم</button>
+                      }} disabled={!newRatingName.trim()} className="h-8 rounded-xl bg-amber-500 text-white text-xs font-bold disabled:opacity-40">إضافة</button>
                     </div>
                   </div>
                 )}
@@ -8021,13 +8071,30 @@ export default function AdminPage() {
                 {/* Reports panel */}
                 {vendorDrawerPanel === 'reports' && (
                   <div className="flex flex-col gap-2 p-3 rounded-2xl border border-red-200 dark:border-red-700/40 bg-red-50/60 dark:bg-red-900/10">
-                    <p className="text-[10px] font-black text-red-700 dark:text-red-400">بلاغات ضد التاجر</p>
-                    {(vendorReports[vendorDetail.id] ?? []).length === 0 ? (
-                      <p className="text-xs text-muted-foreground text-center py-2">لا توجد بلاغات</p>
-                    ) : (
+                    <div className="flex items-center justify-between">
+                      <p className="text-[10px] font-black text-red-700 dark:text-red-400">بلاغات ضد التاجر</p>
+                      {dbReportsLoading && <div className="w-3 h-3 rounded-full border-2 border-red-400 border-t-transparent animate-spin" />}
+                    </div>
+                    {/* DB reports from users */}
+                    {vendorDbReports.length > 0 && (
                       <div className="flex flex-col gap-1.5 max-h-40 overflow-y-auto">
+                        {vendorDbReports.map(r => (
+                          <div key={r.id} className="flex items-start gap-2 bg-background/80 rounded-xl p-2">
+                            <Flag className="w-3 h-3 text-red-400 flex-shrink-0 mt-0.5" />
+                            <div className="flex-1 min-w-0">
+                              <span className="text-[9px] text-muted-foreground">{new Date(r.created_at).toLocaleDateString('ar-SY')}</span>
+                              <p className="text-[10px] font-bold mt-0.5">{r.reason}</p>
+                              <p className="text-[9px] text-muted-foreground font-mono">{r.reporter_user_id.slice(0, 12)}…</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {/* Manual reports (admin-added) */}
+                    {(vendorReports[vendorDetail.id] ?? []).length > 0 && (
+                      <div className="flex flex-col gap-1 max-h-24 overflow-y-auto">
                         {(vendorReports[vendorDetail.id] ?? []).map(r => (
-                          <div key={r.id} className="flex items-start gap-2 bg-background/70 rounded-xl p-2">
+                          <div key={r.id} className="flex items-start gap-2 bg-background/60 rounded-xl p-2">
                             <Flag className="w-3 h-3 text-red-400 flex-shrink-0 mt-0.5" />
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-1.5">
@@ -8043,6 +8110,9 @@ export default function AdminPage() {
                           </div>
                         ))}
                       </div>
+                    )}
+                    {vendorDbReports.length === 0 && !dbReportsLoading && (vendorReports[vendorDetail.id] ?? []).length === 0 && (
+                      <p className="text-xs text-muted-foreground text-center py-2">لا توجد بلاغات</p>
                     )}
                   </div>
                 )}

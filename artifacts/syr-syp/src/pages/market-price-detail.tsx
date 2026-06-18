@@ -18,7 +18,8 @@ import { GuestModal } from '@/components/guest-modal';
 import { useApp } from '@/context/app-context';
 import { useUser, useAuth } from '@/context/auth-context';
 import {
-  LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid
+  LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
+  BarChart, Bar, Cell
 } from 'recharts';
 import { syncVendorRating } from '@/lib/user-prefs-sync';
 
@@ -916,6 +917,50 @@ export default function MarketPriceDetailPage() {
             </ResponsiveContainer>
           </CardContent>
         </Card>
+
+        {/* ── Price comparison bar chart ── */}
+        {sortedSources.length > 1 && (
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+            <Card className="border-none shadow-sm overflow-hidden">
+              <div className="px-4 py-3 flex items-center justify-between border-b border-border/60"
+                style={{ background: catColor + '08' }}>
+                <h3 className="font-black text-sm flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4" style={{ color: catColor }} />
+                  مقارنة الأسعار ({sortedSources.length} مصدر)
+                </h3>
+              </div>
+              <CardContent className="p-3">
+                <ResponsiveContainer width="100%" height={Math.max(120, Math.min(sortedSources.length * 32, 240))}>
+                  <BarChart
+                    data={sortedSources.slice(0, 8).map(s => ({
+                      name: s.businessName.length > 10 ? s.businessName.slice(0, 10) + '…' : s.businessName,
+                      price: s.priceSell ?? s.priceBuy ?? s.price,
+                      isBest: s === sortedSources[0],
+                    }))}
+                    layout="vertical"
+                    margin={{ top: 0, right: 8, left: 0, bottom: 0 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
+                    <XAxis type="number" tick={{ fontSize: 9 }} tickFormatter={v => formatNum(Number(v), { decimals: 0 })} domain={['auto', 'auto']} />
+                    <YAxis type="category" dataKey="name" tick={{ fontSize: 9 }} width={70} />
+                    <Tooltip
+                      contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 8, fontSize: 11 }}
+                      formatter={(v: unknown) => [`${formatNum(Number(v), { decimals: 0 })} ل.س`, 'السعر']}
+                    />
+                    <Bar dataKey="price" radius={[0, 6, 6, 0]}>
+                      {sortedSources.slice(0, 8).map((s, i) => (
+                        <Cell key={i} fill={i === 0 ? catColor : catColor + '55'} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+                <p className="text-[10px] text-muted-foreground text-center mt-1">
+                  الشريط الأول = أفضل سعر · الأسعار بالليرة السورية
+                </p>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
 
         {/* ── Sources section ── */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>

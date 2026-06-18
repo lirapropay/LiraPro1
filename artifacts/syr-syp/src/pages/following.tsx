@@ -1,7 +1,7 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation } from 'wouter';
-import { ChevronLeft, UserMinus, Loader2, Building2, Users } from 'lucide-react';
+import { ChevronLeft, UserMinus, Loader2, Building2, Users, Search, X } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { useAuth } from '@/context/auth-context';
 import { GoldenBadge } from '@/components/golden-badge';
@@ -49,6 +49,7 @@ export default function FollowingPage() {
   const [loading, setLoading] = useState(true);
   const [unfollowConfirm, setUnfollowConfirm] = useState<FollowedVendor | null>(null);
   const [unfollowing, setUnfollowing] = useState(false);
+  const [search, setSearch] = useState('');
 
   const authFetch = useCallback(async (url: string, opts?: RequestInit) => {
     const token = await getToken();
@@ -66,6 +67,16 @@ export default function FollowingPage() {
     } catch { /**/ }
     setLoading(false);
   }, [authFetch]);
+
+  const filtered = useMemo(() => {
+    if (!search.trim()) return vendors;
+    const q = search.trim().toLowerCase();
+    return vendors.filter(v =>
+      v.businessName.toLowerCase().includes(q) ||
+      (v.governorate ?? '').toLowerCase().includes(q) ||
+      (CAT_LABELS[v.category] ?? v.category ?? '').toLowerCase().includes(q)
+    );
+  }, [vendors, search]);
 
   useEffect(() => {
     if (user) void loadFollowings();
@@ -111,6 +122,28 @@ export default function FollowingPage() {
         </div>
       </div>
 
+      {/* Search bar */}
+      {!loading && vendors.length > 0 && (
+        <div className="px-4 pt-3 pb-1">
+          <div className="flex items-center gap-2 bg-secondary/70 rounded-2xl px-3 py-2">
+            <Search className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+            <input
+              type="text"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="ابحث عن تاجر..."
+              className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/50"
+              dir="rtl"
+            />
+            {search && (
+              <button type="button" onClick={() => setSearch('')}>
+                <X className="w-3.5 h-3.5 text-muted-foreground" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="px-4 pt-4 flex flex-col gap-3">
         {loading ? (
           <div className="flex items-center justify-center py-20">
@@ -140,15 +173,22 @@ export default function FollowingPage() {
             </button>
           </motion.div>
         ) : (
+          <>
+            {filtered.length === 0 && search && (
+              <div className="text-center py-8 text-muted-foreground">
+                <Search className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                <p className="text-sm font-bold">لا نتائج لـ "{search}"</p>
+              </div>
+            )}
           <Card className="border-none shadow-sm overflow-hidden">
             <CardContent className="p-0">
-              {vendors.map((v, i) => (
+              {filtered.map((v, i) => (
                 <motion.div
                   key={v.vendorId}
                   initial={{ opacity: 0, x: 8 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: i * 0.04 }}
-                  className={`flex items-center gap-3 px-4 py-3.5 cursor-pointer hover:bg-secondary/40 transition-colors ${i < vendors.length - 1 ? 'border-b border-border/40' : ''}`}
+                  className={`flex items-center gap-3 px-4 py-3.5 cursor-pointer hover:bg-secondary/40 transition-colors ${i < filtered.length - 1 ? 'border-b border-border/40' : ''}`}
                   onClick={() => navigate(`/app/vendor-profile/${v.vendorId}`)}
                 >
                   {/* Logo */}
@@ -184,16 +224,17 @@ export default function FollowingPage() {
                   {/* Unfollow button */}
                   <button
                     type="button"
-                    onClick={() => setUnfollowConfirm(v)}
+                    onClick={e => { e.stopPropagation(); setUnfollowConfirm(v); }}
                     className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-secondary text-muted-foreground text-[11px] font-bold active:scale-95 transition-all hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20 flex-shrink-0"
                   >
                     <UserMinus className="w-3.5 h-3.5" />
-                    إلغاء
+                    إلغاء المتابعة
                   </button>
                 </motion.div>
               ))}
             </CardContent>
           </Card>
+          </>
         )}
       </div>
 
