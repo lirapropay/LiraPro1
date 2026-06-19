@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 
 interface VendorPublicData {
   id: string;
+  userId: string;
   businessName: string;
   logoUrl: string | null;
   governorate: string | null;
@@ -157,6 +158,10 @@ export default function VendorPublicPage() {
 
   const handleFollow = async () => {
     if (!user) { navigate('/app/sign-in'); return; }
+    if (vendor && user.id === vendor.userId) {
+      toast('لا يمكنك متابعة نفسك 😅', { duration: 2500 });
+      return;
+    }
     if (following) { setUnfollowConfirm(true); return; }
     setFollowLoading(true);
     try {
@@ -310,7 +315,7 @@ export default function VendorPublicPage() {
         <button type="button" onClick={() => window.history.back()} className="p-1.5 hover:bg-secondary rounded-xl">
           <ChevronLeft className="w-5 h-5 rotate-180" />
         </button>
-        <span className="font-black text-sm text-blue-600 dark:text-blue-400 truncate max-w-[200px]">{vendor.businessName}</span>
+        <div />
         <button type="button" onClick={handleShare} className="p-1.5 hover:bg-secondary rounded-xl text-muted-foreground hover:text-primary transition-colors">
           <Share2 className="w-5 h-5" />
         </button>

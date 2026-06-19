@@ -341,11 +341,11 @@ router.get("/vendor/public/:vendorId", async (req, res): Promise<void> => {
 
     // Try by vendors.id first, then fall back to user_id (for dashboard "view as user" navigation)
     let vendorLookup = await supabaseAdmin!.from("vendors")
-      .select("id, business_name, logo_url, governorate, city, phone, address, is_golden, trust_score, created_at")
+      .select("id, user_id, business_name, logo_url, governorate, city, phone, address, is_golden, trust_score, created_at")
       .eq("id", vendorId).eq("is_active", true).maybeSingle();
     if (!vendorLookup.data) {
       vendorLookup = await supabaseAdmin!.from("vendors")
-        .select("id, business_name, logo_url, governorate, city, phone, address, is_golden, trust_score, created_at")
+        .select("id, user_id, business_name, logo_url, governorate, city, phone, address, is_golden, trust_score, created_at")
         .eq("user_id", vendorId).eq("is_active", true).maybeSingle();
     }
     const resolvedVendorId = (vendorLookup.data as Record<string, unknown> | null)?.id as string | undefined;
@@ -375,6 +375,7 @@ router.get("/vendor/public/:vendorId", async (req, res): Promise<void> => {
 
     res.json({
       id: v.id,
+      userId: v.user_id,
       businessName: v.business_name,
       logoUrl: v.logo_url ?? null,
       governorate: v.governorate ?? null,

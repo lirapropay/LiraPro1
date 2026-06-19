@@ -176,13 +176,35 @@ router.get("/vendor/my-followers", requireSupabaseAuth, async (req, res): Promis
       }
     }
 
+    // For profiles with no useful name, fetch from auth.users metadata
+    const needsAuthLookup = (followers ?? [])
+      .map((f: Record<string, unknown>) => f.follower_user_id as string)
+      .filter(uid => {
+        const p = profileMap.get(uid);
+        return !p?.full_name && !p?.username;
+      });
+    const authMetaMap = new Map<string, { fullName: string; avatarUrl: string | null }>();
+    for (const uid of needsAuthLookup) {
+      try {
+        const { data: authUser } = await supabaseAdmin!.auth.admin.getUserById(uid);
+        const meta = authUser?.user?.user_metadata as Record<string, unknown> | undefined;
+        const email = authUser?.user?.email ?? "";
+        authMetaMap.set(uid, {
+          fullName: (meta?.full_name as string) || (meta?.name as string) || email.split("@")[0] || "",
+          avatarUrl: (meta?.avatar_url as string) || (meta?.picture as string) || null,
+        });
+      } catch { /**/ }
+    }
+
     const result = (followers ?? []).map((f: Record<string, unknown>) => {
-      const p = profileMap.get(f.follower_user_id as string);
+      const uid = f.follower_user_id as string;
+      const p = profileMap.get(uid);
+      const auth = authMetaMap.get(uid);
       return {
         id: f.id,
-        userId: f.follower_user_id,
-        displayName: (p?.full_name as string) || (p?.username as string) || (f.follower_display_name as string) || "مستخدم",
-        avatarUrl: (p?.avatar_url as string) || null,
+        userId: uid,
+        displayName: (p?.full_name as string) || (p?.username as string) || auth?.fullName || (f.follower_display_name as string) || "مستخدم",
+        avatarUrl: (p?.avatar_url as string) || auth?.avatarUrl || null,
         isVerified: !!(p?.is_verified),
         followedAt: f.created_at,
       };
@@ -239,18 +261,42 @@ router.get("/vendor/my-followings", requireSupabaseAuth, async (req, res): Promi
       }
     }
 
+    // For any vendor_ids not yet resolved, do one more attempt with both id and user_id
+    const stillMissing = (followings as Record<string, unknown>[])
+      .map(f => f.vendor_id as string)
+      .filter(id => !vendorMap.has(id));
+    if (stillMissing.length > 0) {
+      const { data: extra1 } = await supabaseAdmin!.from("vendors")
+        .select("id, business_name, category, logo_url, governorate, is_golden")
+        .in("id", stillMissing);
+      for (const v of (extra1 ?? []) as Record<string, unknown>[]) {
+        vendorMap.set(v.id as string, v);
+      }
+      const remaining = stillMissing.filter(id => !vendorMap.has(id));
+      if (remaining.length > 0) {
+        const { data: extra2 } = await supabaseAdmin!.from("vendors")
+          .select("id, user_id, business_name, category, logo_url, governorate, is_golden")
+          .in("user_id", remaining);
+        for (const v of (extra2 ?? []) as Record<string, unknown>[]) {
+          vendorMap.set(v.user_id as string, v);
+          vendorMap.set(v.id as string, v);
+        }
+      }
+    }
+
     const result = (followings as Record<string, unknown>[]).map(f => {
       const v = vendorMap.get(f.vendor_id as string);
       return {
         vendorId: f.vendor_id,
-        businessName: (v?.business_name as string) ?? "تاجر",
+        businessName: (v?.business_name as string) || null,
         category: (v?.category as string) ?? "",
         logoUrl: (v?.logo_url as string) ?? null,
         governorate: (v?.governorate as string) ?? null,
         isGolden: !!(v?.is_golden),
         followedAt: f.created_at,
       };
-    });
+    }).filter(r => r.businessName !== null)
+      .map(r => ({ ...r, businessName: r.businessName! }));
 
     res.json(result);
   } catch (err) {

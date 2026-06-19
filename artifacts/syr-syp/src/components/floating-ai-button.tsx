@@ -37,7 +37,7 @@ export function FloatingAiButton() {
   const [pos, setPos] = useState(() => {
     if (typeof window === 'undefined') return { x: 300, y: 400 };
     // Always start fully visible — saved edge position is ignored on load
-    return { x: window.innerWidth - BTN - 16, y: window.innerHeight - BTN - 130 };
+    return { x: window.innerWidth - BTN - 16, y: window.innerHeight - BTN - 220 };
   });
   const posRef = useRef(pos);
   useEffect(() => { posRef.current = pos; }, [pos]);

@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useLocation } from 'wouter';
 import {
   ChevronLeft, Plus, Edit3, Trash2, Eye, TrendingUp, Star, BarChart2,
-  MapPin, Loader2, CheckCircle, X, AlertCircle, Package, RefreshCw,
+  MapPin, Loader2, CheckCircle, X, AlertCircle, RefreshCw,
   Building2, Shield, ShieldOff, ChevronDown, DollarSign, Camera, MessageCircle, Timer,
   Users, Megaphone, ArrowLeft, UserCheck, BadgeCheck
 } from 'lucide-react';
@@ -14,6 +14,72 @@ import { useAuth } from '@/context/auth-context';
 import { useApp } from '@/context/app-context';
 import { toast } from 'sonner';
 import { GoldenBadge } from '@/components/golden-badge';
+
+function EmptyRobotIcon() {
+  return (
+    <>
+      <style>{`
+        @keyframes erGaze {
+          0%, 32%   { transform: translate(0px, 0px); }
+          36%, 48%  { transform: translate(0px, 3px); }
+          52%, 63%  { transform: translate(3px, 1px); }
+          67%, 78%  { transform: translate(-3px, 1px); }
+          82%, 100% { transform: translate(0px, 0px); }
+        }
+        @keyframes erBodyGrad {
+          0%   { stop-color: hsl(162,100%,10%); }
+          25%  { stop-color: hsl(162,85%,28%); }
+          50%  { stop-color: hsl(162,75%,44%); }
+          75%  { stop-color: hsl(162,85%,28%); }
+          100% { stop-color: hsl(162,100%,10%); }
+        }
+        @keyframes erBodyGrad2 {
+          0%   { stop-color: hsl(162,75%,46%); }
+          50%  { stop-color: hsl(162,100%,12%); }
+          100% { stop-color: hsl(162,75%,46%); }
+        }
+        .er-gaze { animation: erGaze 3.6s ease-in-out infinite; }
+      `}</style>
+      <svg width="72" height="72" viewBox="0 0 72 72" style={{ filter: 'drop-shadow(0 4px 16px rgba(0,180,90,0.45))' }} aria-hidden="true">
+        <defs>
+          <linearGradient id="erBodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%">
+              <animate attributeName="stop-color"
+                values="hsl(162,100%,10%);hsl(162,85%,28%);hsl(162,75%,44%);hsl(162,85%,28%);hsl(162,100%,10%)"
+                dur="4s" repeatCount="indefinite" />
+            </stop>
+            <stop offset="55%" stopColor="rgba(0,200,120,0.96)" />
+            <stop offset="100%">
+              <animate attributeName="stop-color"
+                values="hsl(162,75%,46%);hsl(162,90%,58%);hsl(162,100%,12%);hsl(162,90%,58%);hsl(162,75%,46%)"
+                dur="4s" repeatCount="indefinite" />
+            </stop>
+          </linearGradient>
+          <filter id="erEyeGlow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="2" result="blur" />
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        {/* Square body */}
+        <rect x="8" y="8" width="56" height="56" rx="12" fill="url(#erBodyGrad)" stroke="rgba(255,255,255,0.22)" strokeWidth="0.9" />
+        {/* Top shine */}
+        <rect x="8" y="8" width="56" height="14" rx="12" fill="rgba(255,255,255,0.15)" />
+        {/* Screen area */}
+        <rect x="16" y="22" width="40" height="28" rx="7" fill="rgba(2,14,8,0.94)" />
+        <rect x="16" y="22" width="40" height="28" rx="7" fill="none" stroke="rgba(0,220,110,0.50)" strokeWidth="0.8" />
+        {/* Eyes container — animated */}
+        <g className="er-gaze">
+          <rect x="22" y="29" width="10" height="14" rx="3" fill="white" opacity="0.96" filter="url(#erEyeGlow)" />
+          <rect x="40" y="29" width="10" height="14" rx="3" fill="white" opacity="0.96" filter="url(#erEyeGlow)" />
+        </g>
+        {/* Bottom dots */}
+        <circle cx="30" cy="57" r="2.5" fill="rgba(0,220,110,0.55)" />
+        <circle cx="36" cy="57" r="2.5" fill="rgba(0,220,110,0.85)" />
+        <circle cx="42" cy="57" r="2.5" fill="rgba(0,220,110,0.55)" />
+      </svg>
+    </>
+  );
+}
 
 const CATEGORIES: Record<string, string> = {
   currency: 'العملات والصرافة', gold: 'الذهب والمجوهرات', fuel: 'المحروقات',
@@ -840,7 +906,11 @@ export default function VendorDashboard() {
                 <Users className="w-4 h-4" style={{ color: '#7c3aed' }} />
               </div>
               <div>
-                <p className="text-xl font-black" style={{ color: '#7c3aed' }}>{followers.length || 0}</p>
+                {followersLoading ? (
+                  <div className="w-8 h-6 bg-violet-100 dark:bg-violet-900/30 rounded animate-pulse mb-0.5" />
+                ) : (
+                  <p className="text-xl font-black" style={{ color: '#7c3aed' }}>{followers.length}</p>
+                )}
                 <p className="text-[10px] text-muted-foreground">المتابعون</p>
               </div>
             </CardContent>
@@ -1015,7 +1085,7 @@ export default function VendorDashboard() {
 
             {prices.length === 0 ? (
               <div className="flex flex-col items-center gap-3 py-10 text-center">
-                <Package className="w-12 h-12 text-muted-foreground/40" />
+                <EmptyRobotIcon />
                 <p className="text-muted-foreground text-sm">لا توجد أسعار مُضافة بعد</p>
                 <p className="text-xs text-muted-foreground/60">اضغط على "إضافة سعر جديد" للبدء</p>
               </div>
