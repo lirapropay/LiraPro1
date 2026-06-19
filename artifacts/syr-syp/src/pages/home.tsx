@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Link, useLocation, useSearch } from 'wouter';
 import { useApp } from '@/context/app-context';
 import { useUser, useAuth } from '@/context/auth-context';
+import { useVendorFollowCache } from '@/context/vendor-follow-context';
 import { AnimatedLogo } from '@/components/animated-logo';
 import { LiveBadge, useMarketOpen } from '@/components/live-badge';
 import { GoldenBadge } from '@/components/golden-badge';
@@ -229,6 +230,7 @@ function LocalMarketSection() {
   const [locationModalMsg, setLocationModalMsg] = useState<string | null>(null);
   const [vendorPopup, setVendorPopup] = useState<VendorPopupData | null>(null);
   const { user, getToken } = useAuth();
+  const { getCachedFollow, setCachedFollow } = useVendorFollowCache();
   const [followingMap, setFollowingMap] = useState<Record<string, boolean>>({});
   const [followLoading, setFollowLoading] = useState(false);
   const [unfollowConfirmId, setUnfollowConfirmId] = useState<string | null>(null);
@@ -533,14 +535,23 @@ function LocalMarketSection() {
                                     avgRating: (src as unknown as Record<string, unknown>).avgRating as number | null ?? null,
                                     ratingCount: (src as unknown as Record<string, unknown>).ratingCount as number ?? 0,
                                   });
-                                  if (vid && user) {
-                                    getToken().then(t =>
-                                      fetch(`/api/vendor/follow/${vid}/status`, { headers: { Authorization: `Bearer ${t}` } })
-                                        .then(r => r.ok ? r.json() : null)
-                                        .then((d: { following?: boolean } | null) => {
-                                          if (d) setFollowingMap(prev => ({ ...prev, [vid]: !!d.following }));
-                                        }).catch(() => {})
-                                    );
+                                  if (vid) {
+                                    const cached = getCachedFollow(vid);
+                                    if (cached !== undefined) {
+                                      setFollowingMap(prev => ({ ...prev, [vid]: cached }));
+                                    }
+                                    if (user) {
+                                      getToken().then(t =>
+                                        fetch(`/api/vendor/follow/${vid}/status`, { headers: { Authorization: `Bearer ${t}` } })
+                                          .then(r => r.ok ? r.json() : null)
+                                          .then((d: { following?: boolean } | null) => {
+                                            if (d) {
+                                              setFollowingMap(prev => ({ ...prev, [vid]: !!d.following }));
+                                              setCachedFollow(vid, !!d.following);
+                                            }
+                                          }).catch(() => {})
+                                      );
+                                    }
                                   }
                                 }}
                                 className="flex items-center gap-1 px-2 py-0.5 rounded-full border transition-all active:scale-95 bg-primary/[.08] border-primary/25"
@@ -769,7 +780,8 @@ function LocalMarketSection() {
                     disabled={followLoading}
                     onClick={async () => {
                       if (!vendorPopup.vendorId) return;
-                      if (followingMap[vendorPopup.vendorId]) {
+                      const isFollowing = followingMap[vendorPopup.vendorId] ?? getCachedFollow(vendorPopup.vendorId) ?? false;
+                      if (isFollowing) {
                         setUnfollowConfirmId(vendorPopup.vendorId);
                         return;
                       }
@@ -781,20 +793,21 @@ function LocalMarketSection() {
                         });
                         if (res.ok) {
                           setFollowingMap(prev => ({ ...prev, [vendorPopup.vendorId!]: true }));
+                          setCachedFollow(vendorPopup.vendorId!, true);
                         }
                       } catch { /**/ }
                       setFollowLoading(false);
                     }}
                     className={`w-full mt-4 py-2.5 rounded-2xl font-black text-sm flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-60 ${
-                      followingMap[vendorPopup.vendorId]
+                      (followingMap[vendorPopup.vendorId] ?? getCachedFollow(vendorPopup.vendorId) ?? false)
                         ? 'bg-secondary text-muted-foreground border border-border'
                         : 'bg-primary text-primary-foreground'
                     }`}
                   >
                     {followLoading ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : followingMap[vendorPopup.vendorId] ? (
-                      <><UserCheck className="w-4 h-4" /> متابَع</>
+                    ) : (followingMap[vendorPopup.vendorId] ?? getCachedFollow(vendorPopup.vendorId) ?? false) ? (
+                      <><UserCheck className="w-4 h-4" /> أتابع</>
                     ) : (
                       <><UserPlus className="w-4 h-4" /> متابعة</>
                     )}
@@ -858,7 +871,10 @@ function LocalMarketSection() {
                     try {
                       const t = await getToken();
                       const res = await fetch(`/api/vendor/follow/${vid}`, { method: 'DELETE', headers: { Authorization: `Bearer ${t}` } });
-                      if (res.ok) setFollowingMap(prev => ({ ...prev, [vid]: false }));
+                      if (res.ok) {
+                        setFollowingMap(prev => ({ ...prev, [vid]: false }));
+                        if (vid) setCachedFollow(vid, false);
+                      }
                     } catch { /**/ }
                     setFollowLoading(false);
                   }}

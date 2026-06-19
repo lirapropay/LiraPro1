@@ -405,7 +405,7 @@ export default function VendorPublicPage() {
               {followLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : following ? (
-                <><UserCheck className="w-4 h-4" /> متابَع</>
+                <><UserCheck className="w-4 h-4" /> أتابع</>
               ) : (
                 <><UserPlus className="w-4 h-4" /> متابعة</>
               )}
