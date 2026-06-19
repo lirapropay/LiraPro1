@@ -117,27 +117,17 @@ export function useAlertChecker(rates: Record<string, number> | undefined) {
     checkAlerts({ data: { rates } })
       .then(triggered => {
         if (triggered.length === 0) return;
+        // Invalidate alerts list and notifications panel — server already saved to DB + sent push via SSE
         queryClient.invalidateQueries({ queryKey: ['getAlerts'] });
-        const now = Date.now();
-        for (const alert of triggered) {
-          const direction = alert.type === 'buy' ? '🔽' : '🔼';
-          const title = `${direction} تنبيه سعر: ${alert.code}`;
-          const body = `وصل سعر ${alert.nameAr ?? alert.code} إلى ${alert.targetPrice.toLocaleString('ar-SY')} ل.س — السعر المستهدف تحقّق!`;
-          addLocalNotification({
-            id: now + alert.id,
-            title,
-            body,
-            type: 'price',
-            icon: 'trending',
-            createdAt: new Date().toISOString(),
-          });
-        }
+        void queryClient.invalidateQueries({ queryKey: ['user-notifications'] });
+        // Play chime for in-app feedback
         playAlertChime();
+        // Dispatch DOM event to show toast (SSE will update the bell icon)
         if (triggered.length === 1) {
           const alert = triggered[0];
-          const direction = alert.type === 'buy' ? '🔽' : '🔼';
-          const title = `${direction} تنبيه سعر: ${alert.code}`;
-          const body = `وصل سعر ${alert.nameAr ?? alert.code} إلى ${alert.targetPrice.toLocaleString('ar-SY')} ل.س — السعر المستهدف تحقّق!`;
+          const direction = alert!.type === 'buy' ? '🔽' : '🔼';
+          const title = `${direction} تنبيه سعر: ${alert!.code}`;
+          const body = `وصل سعر ${alert!.nameAr ?? alert!.code} إلى ${alert!.targetPrice.toLocaleString('ar-SY')} ل.س — السعر المستهدف تحقّق!`;
           document.dispatchEvent(new CustomEvent('syp-notification', { detail: { title, body, type: 'price' } }));
         } else {
           const title = `🔔 ${triggered.length} تنبيهات أسعار`;

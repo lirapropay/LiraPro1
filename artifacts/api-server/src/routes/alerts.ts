@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { priceAlertsTable } from "@workspace/db/schema";
 import { eq, and } from "drizzle-orm";
 import { requireSupabaseAuth } from "../middlewares/requireSupabaseAuth.js";
+import { emitNotification } from "../services/notificationService.js";
 
 const router: IRouter = Router();
 
@@ -164,7 +165,26 @@ router.post("/alerts/check", requireSupabaseAuth, async (req, res): Promise<void
           .set({ isTriggered: true, triggeredAt: new Date(), updatedAt: new Date() })
           .where(eq(priceAlertsTable.id, alert.id))
           .returning();
-        if (updated) triggered.push(updated);
+        if (updated) {
+          triggered.push(updated);
+          // Send push + SSE notification for this triggered alert
+          const direction = alert.type === "buy" ? "الشراء" : "البيع";
+          const arrow = alert.type === "buy" ? "🔽" : "🔼";
+          const currencyLabel = alert.nameAr ?? alert.code;
+          const notifTitle = `${arrow} تنبيه سعر: ${currencyLabel}`;
+          const notifBody = `وصل سعر ${currencyLabel} إلى ${currentRate.toLocaleString("ar-SY")} ل.س — الهدف كان ${alert.targetPrice.toLocaleString("ar-SY")} ل.س للـ${direction}.`;
+          void emitNotification({
+            title: notifTitle,
+            body: notifBody,
+            type: "price",
+            icon: "bell-ring",
+            recipientType: "user",
+            targetUserId: userId,
+            actionUrl: "/app/rates",
+            category: "prices",
+            skipDedup: true,
+          }).catch(() => {});
+        }
       }
     }
 
