@@ -410,11 +410,16 @@ router.post("/vendor/prices", requireSupabaseAuth, requireVendor, async (req, re
         city: (body.city as string) || vendorCity || null,
         notes: (body.notes as string) || null,
         update_frequency: frequency,
+        is_active: true,
         updated_at: new Date().toISOString(),
       })
       .select()
       .single();
-    if (insertErr) { req.log.error({ insertErr }, "Failed to create vendor price"); res.status(500).json({ error: "Internal server error" }); return; }
+    if (insertErr) {
+      req.log.error({ insertErr: { message: insertErr.message, code: insertErr.code, details: insertErr.details, hint: insertErr.hint }, vendorDbId, vendorCategory }, "Failed to create vendor price");
+      res.status(500).json({ error: insertErr.message || "Internal server error" });
+      return;
+    }
 
     res.status(201).json(toFrontendPriceRaw(newPrice as Record<string, unknown>));
   } catch (err) {

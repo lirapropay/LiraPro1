@@ -83,11 +83,11 @@ function StarRow({ avg, count }: { avg: number; count: number }) {
       <div className="flex gap-0.5">
         {[1, 2, 3, 4, 5].map(s => (
           <Star key={s}
-            className={`w-4 h-4 ${s <= Math.round(avg) ? 'text-amber-400 fill-amber-400' : 'text-muted-foreground/30 fill-muted-foreground/10'}`}
+            className={`w-4 h-4 ${s <= Math.round(avg) ? 'text-primary fill-primary' : 'text-muted-foreground/30 fill-muted-foreground/10'}`}
           />
         ))}
       </div>
-      <span className="text-sm font-black text-amber-600">{avg.toFixed(1)}</span>
+      <span className="text-sm font-black text-primary">{avg.toFixed(1)}</span>
       <span className="text-xs text-muted-foreground">({count} تقييم)</span>
     </div>
   );
@@ -452,7 +452,7 @@ export default function VendorPublicPage() {
             <div className="flex items-center justify-between">
               <h2 className="font-black text-base">الأسعار الحالية</h2>
               <button type="button" onClick={exportCSV}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/40 hover:bg-emerald-100 transition-colors">
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-primary/10 text-primary border border-primary/30 hover:bg-primary/20 transition-colors">
                 <Download className="w-3.5 h-3.5" />
                 تصدير CSV
               </button>
@@ -592,8 +592,8 @@ export default function VendorPublicPage() {
                   </div>
                   {vendor.avgRating != null && vendor.ratingCount > 0 && (
                     <div className="flex items-center gap-0.5 flex-shrink-0">
-                      <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
-                      <span className="text-xs font-bold text-amber-600">{vendor.avgRating.toFixed(1)}</span>
+                      <Star className="w-3 h-3 text-primary fill-primary" />
+                      <span className="text-xs font-bold text-primary">{vendor.avgRating.toFixed(1)}</span>
                     </div>
                   )}
                 </div>

@@ -162,7 +162,7 @@ function PriceCountdownRow({ price }: { price: { expiresAt?: string; isExpired?:
   const numColor   = isExpired ? '#ef4444' : isWithin3h ? '#ef4444' : isStale ? '#f97316' : '#22c55e';
 
   return (
-    <div className="flex flex-col items-end gap-0.5 px-0.5 mt-0.5">
+    <div className="flex flex-col items-start gap-0.5 px-0.5 mt-0.5">
       <div className="flex items-center gap-1.5">
         <Clock className="w-3 h-3 text-red-500 flex-shrink-0" />
         <span className="text-[9px] text-orange-500 font-bold">فترة عرض مصدر السعر المتبقية</span>
@@ -226,7 +226,7 @@ function PolicyModal({ onAccept, onAccept7Days, onClose }: {
                 {sec.bullets.map((b, bi) => (
                   <li key={bi} className="flex items-start gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-primary/60 flex-shrink-0 mt-2" />
-                    <span className="text-xs leading-relaxed text-muted-foreground">{b}</span>
+                    <span className="text-sm leading-relaxed text-foreground/75">{b}</span>
                   </li>
                 ))}
               </ul>
@@ -643,7 +643,7 @@ function PriceFormModal({
                   <label className="text-xs font-bold text-foreground/70">إلى عملة</label>
                   <CurrencySelectWithFlag value={toCurrency} onChange={setToCurrency} placeholder="اختر العملة الهدف" />
                 </div>
-                {inp('السعر الرئيسي *', 'price', '0', 'number', true)}
+                {inp('السعر الرئيسي', 'price', '0', 'number', false)}
                 {inp('سعر الشراء', 'priceBuy', '0', 'number')}
                 {inp('سعر البيع', 'priceSell', '0', 'number')}
                 {inp('ملاحظات', 'notes', 'معلومات إضافية...')}
@@ -931,6 +931,7 @@ export default function VendorDashboard() {
         unit: data.unit || 'وحدة',
         notes: data.notes || null,
         quantity: data.quantity || null,
+        updateFrequency: data.updateFrequency || 'daily',
       };
       const res = await authFetch(
         editPrice ? `/api/vendor/prices/${editPrice.id}` : '/api/vendor/prices',

@@ -26,11 +26,7 @@ export default function SignInPage() {
   const [emailChecking, setEmailChecking] = useState(false);
   const captchaRef = useRef<HCaptcha>(null);
   const emailCheckTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [twPhase, setTwPhase] = useState<'idle' | 'typing' | 'shimmer'>('idle');
-  const [twCount, setTwCount] = useState(0);
-  const twIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const emailRef = useRef(email);
-  emailRef.current = email;
+  const [emailShimmer, setEmailShimmer] = useState(false);
 
   const checkEmail = useCallback(async (val: string) => {
     const trimmed = val.trim();
@@ -67,31 +63,7 @@ export default function SignInPage() {
   }, []);
 
   useEffect(() => {
-    if (emailExists === true) {
-      if (twIntervalRef.current) clearInterval(twIntervalRef.current);
-      setTwCount(0);
-      setTwPhase('typing');
-      const total = emailRef.current.length;
-      let count = 0;
-      if (total > 0) {
-        twIntervalRef.current = setInterval(() => {
-          count++;
-          setTwCount(count);
-          if (count >= total) {
-            clearInterval(twIntervalRef.current!);
-            twIntervalRef.current = null;
-            setTwPhase('shimmer');
-          }
-        }, 35);
-      } else {
-        setTwPhase('shimmer');
-      }
-    } else {
-      if (twIntervalRef.current) { clearInterval(twIntervalRef.current); twIntervalRef.current = null; }
-      setTwPhase('idle');
-      setTwCount(0);
-    }
-    return () => { if (twIntervalRef.current) { clearInterval(twIntervalRef.current); twIntervalRef.current = null; } };
+    setEmailShimmer(emailExists === true);
   }, [emailExists]);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -116,19 +88,22 @@ export default function SignInPage() {
   return (
     <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-background px-5 py-8" dir="rtl">
       <style>{`
-        @keyframes shimmer-white-rtl {
-          from { background-position: 200% center; }
-          to   { background-position: -100% center; }
+        @keyframes email-slide-in {
+          from { opacity: 0; transform: translateX(-10px); }
+          to   { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes shimmer-email {
+          0%   { background-position: 200% center; }
+          100% { background-position: -200% center; }
         }
         .email-tw-shimmer {
-          background: linear-gradient(90deg, #16a34a 20%, rgba(255,255,255,0.95) 50%, #16a34a 80%);
-          background-size: 300% 100%;
+          background: linear-gradient(90deg, #16a34a 25%, rgba(255,255,255,0.95) 50%, #16a34a 75%);
+          background-size: 400% 100%;
           -webkit-background-clip: text;
           background-clip: text;
           color: transparent !important;
-          animation: shimmer-white-rtl 1.5s ease-in-out forwards;
+          animation: email-slide-in 0.3s ease-out, shimmer-email 2s linear 0.3s infinite;
         }
-        .email-typing-green { color: #22c55e !important; }
         @keyframes dot-bounce {
           0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
           40% { transform: translateY(-5px); opacity: 1; }
@@ -170,20 +145,15 @@ export default function SignInPage() {
                     emailExists === true ? 'border-green-500 focus-visible:ring-green-400' : ''
                   }`}
                   style={
-                    twPhase !== 'idle'
+                    emailShimmer
                       ? { color: 'transparent', caretColor: '#22c55e', borderColor: '#16a34a' }
                       : emailExists === true ? { borderColor: '#16a34a' } : {}
                   }
                 />
-                {/* Typewriter / shimmer overlay */}
-                {twPhase !== 'idle' && (
+                {/* Shimmer overlay — appears from the left when email is recognised */}
+                {emailShimmer && (
                   <div className="absolute inset-y-0 left-0 right-9 flex items-center pl-3 pointer-events-none overflow-hidden">
-                    <span
-                      dir="ltr"
-                      className={`text-sm font-normal ${twPhase === 'shimmer' ? 'email-tw-shimmer' : 'email-typing-green'}`}
-                    >
-                      {twPhase === 'shimmer' ? email : email.slice(0, twCount)}
-                    </span>
+                    <span dir="ltr" className="email-tw-shimmer text-sm font-normal">{email}</span>
                   </div>
                 )}
                 {emailChecking && (

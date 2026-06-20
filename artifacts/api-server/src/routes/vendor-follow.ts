@@ -268,10 +268,11 @@ router.get("/vendor/my-followings", requireSupabaseAuth, async (req, res): Promi
     const vendorIds = (followings as Record<string, unknown>[]).map(f => f.vendor_id as string);
 
     // Try by vendors.id first
-    const { data: vendorsById } = await supabaseAdmin!
+    const { data: vendorsById, error: vendorsByIdErr } = await supabaseAdmin!
       .from("vendors")
-      .select("id, business_name, category, logo_url, governorate, is_golden")
+      .select("id, business_name, category_ids, logo_url, governorate, is_golden")
       .in("id", vendorIds);
+    req.log.info({ vendorsByIdCount: vendorsById?.length ?? 0, vendorsByIdErr }, "DEBUG my-followings: vendors fetch by id");
 
     const vendorMap = new Map<string, Record<string, unknown>>();
     const missingIds: string[] = [];
@@ -286,7 +287,7 @@ router.get("/vendor/my-followings", requireSupabaseAuth, async (req, res): Promi
     if (missingIds.length > 0) {
       const { data: vendorsByUserId } = await supabaseAdmin!
         .from("vendors")
-        .select("id, user_id, business_name, category, logo_url, governorate, is_golden")
+        .select("id, user_id, business_name, category_ids, logo_url, governorate, is_golden")
         .in("user_id", missingIds);
       for (const v of (vendorsByUserId ?? []) as Record<string, unknown>[]) {
         // Key by user_id so legacy entries map correctly
@@ -300,7 +301,7 @@ router.get("/vendor/my-followings", requireSupabaseAuth, async (req, res): Promi
       .filter(id => !vendorMap.has(id));
     if (stillMissing.length > 0) {
       const { data: extra1 } = await supabaseAdmin!.from("vendors")
-        .select("id, business_name, category, logo_url, governorate, is_golden")
+        .select("id, business_name, category_ids, logo_url, governorate, is_golden")
         .in("id", stillMissing);
       for (const v of (extra1 ?? []) as Record<string, unknown>[]) {
         vendorMap.set(v.id as string, v);
@@ -308,7 +309,7 @@ router.get("/vendor/my-followings", requireSupabaseAuth, async (req, res): Promi
       const remaining = stillMissing.filter(id => !vendorMap.has(id));
       if (remaining.length > 0) {
         const { data: extra2 } = await supabaseAdmin!.from("vendors")
-          .select("id, user_id, business_name, category, logo_url, governorate, is_golden")
+          .select("id, user_id, business_name, category_ids, logo_url, governorate, is_golden")
           .in("user_id", remaining);
         for (const v of (extra2 ?? []) as Record<string, unknown>[]) {
           vendorMap.set(v.user_id as string, v);
@@ -322,7 +323,7 @@ router.get("/vendor/my-followings", requireSupabaseAuth, async (req, res): Promi
       return {
         vendorId: f.vendor_id,
         businessName: (v?.business_name as string) || null,
-        category: (v?.category as string) ?? "",
+        category: (Array.isArray(v?.category_ids) && (v.category_ids as string[]).length > 0 ? (v.category_ids as string[])[0] : (v?.category as string)) ?? "",
         logoUrl: (v?.logo_url as string) ?? null,
         governorate: (v?.governorate as string) ?? null,
         isGolden: !!(v?.is_golden),

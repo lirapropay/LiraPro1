@@ -408,10 +408,10 @@ function VendorPopup({ source, onClose, formatNum: _formatNum }: { source: Price
                 <div className="flex items-center gap-1.5">
                   <div className="flex gap-0.5">
                     {[1, 2, 3, 4, 5].map(s => (
-                      <Star key={s} className={`w-3 h-3 ${s <= Math.round(source.avgRating!) ? 'text-amber-400 fill-amber-400' : 'text-muted-foreground/30 fill-muted-foreground/10'}`} />
+                      <Star key={s} className={`w-3 h-3 ${s <= Math.round(source.avgRating!) ? 'text-primary fill-primary' : 'text-muted-foreground/30 fill-muted-foreground/10'}`} />
                     ))}
                   </div>
-                  <span className="text-xs font-bold text-amber-600">{source.avgRating.toFixed(1)}</span>
+                  <span className="text-xs font-bold text-primary">{source.avgRating.toFixed(1)}</span>
                   <span className="text-xs text-muted-foreground">({source.ratingCount ?? 0})</span>
                 </div>
               )}
@@ -422,13 +422,14 @@ function VendorPopup({ source, onClose, formatNum: _formatNum }: { source: Price
                 </a>
               )}
               <div className="flex flex-col gap-0.5">
-                {source.governorate && (
+                {(source.governorate || source.city) && (
                   <div className="flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
-                    <span className="text-sm font-bold">{source.governorate}</span>
+                    <span className="text-sm font-bold">
+                      {[source.governorate, source.city].filter(Boolean).join(' / ')}
+                    </span>
                   </div>
                 )}
-                {source.city && <span className="text-xs text-muted-foreground pr-5">{source.city}</span>}
                 {source.address && <span className="text-xs text-muted-foreground pr-5">{source.address}</span>}
               </div>
             </div>
@@ -602,9 +603,9 @@ function SourceCard({
         {source.avgRating != null && (
           <div className="flex items-center gap-1 mb-1">
             {[1, 2, 3, 4, 5].map(s => (
-              <Star key={s} className={`w-2.5 h-2.5 ${s <= Math.round(source.avgRating!) ? 'text-amber-400 fill-amber-400' : 'text-muted-foreground/20 fill-muted-foreground/10'}`} />
+              <Star key={s} className={`w-2.5 h-2.5 ${s <= Math.round(source.avgRating!) ? 'text-primary fill-primary' : 'text-muted-foreground/20 fill-muted-foreground/10'}`} />
             ))}
-            <span className="text-[9px] font-bold text-amber-600 ml-0.5">{source.avgRating.toFixed(1)}</span>
+            <span className="text-[9px] font-bold text-primary ml-0.5">{source.avgRating.toFixed(1)}</span>
           </div>
         )}
 
@@ -615,12 +616,11 @@ function SourceCard({
           </a>
         )}
 
-        {(source.governorate || source.city || source.address) && (
+        {(source.governorate || source.address) && (
           <div className="flex items-start gap-1 mb-1.5">
             <MapPin className="w-2.5 h-2.5 text-muted-foreground flex-shrink-0 mt-0.5" />
             <div className="flex flex-col">
               {source.governorate && <span className="text-[10px] text-muted-foreground font-medium">{source.governorate}</span>}
-              {source.city && <span className="text-[10px] text-muted-foreground">{source.city}</span>}
               {source.address && <span className="text-[10px] text-muted-foreground">{source.address}</span>}
             </div>
           </div>

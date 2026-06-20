@@ -615,8 +615,8 @@ function LocalMarketSection() {
                                 </div>
                                 {hasBuySell && avgBuy && avgSell ? (
                                   <div className="flex gap-6 border-t border-white/10 pt-3">
-                                    <div><p className="text-white/50 text-[10px]">سعر الشراء</p><p className="text-white font-black text-base">{formatNum(avgBuy, { decimals: 0 })} <span className="text-xs font-normal text-white/60">ل.س</span></p></div>
-                                    <div><p className="text-white/50 text-[10px]">سعر البيع</p><p className="text-white font-black text-base">{formatNum(avgSell, { decimals: 0 })} <span className="text-xs font-normal text-white/60">ل.س</span></p></div>
+                                    <div><p className="text-white/50 text-[10px]">سعر الشراء</p><p className="text-white font-black text-2xl">{formatNum(avgBuy, { decimals: 0 })} <span className="text-sm font-normal text-white/60">ل.س</span></p></div>
+                                    <div><p className="text-white/50 text-[10px]">سعر البيع</p><p className="text-white font-black text-2xl">{formatNum(avgSell, { decimals: 0 })} <span className="text-sm font-normal text-white/60">ل.س</span></p></div>
                                   </div>
                                 ) : p.minPrice < p.maxPrice ? (
                                   <div className="flex items-center justify-between text-[10px] border-t border-white/10 pt-3">
@@ -638,7 +638,7 @@ function LocalMarketSection() {
                                     <span className="text-green-400 font-bold">موثوق</span>
                                   </div>
                                   {hasBuySell && avgBuy && avgSell ? (
-                                    <div className="flex gap-2 text-sm font-black text-white/80">
+                                    <div className="flex gap-2 text-base font-black text-white/90">
                                       <span>ش: {formatNum(avgBuy, { decimals: 0 })}</span>
                                       <span>ب: {formatNum(avgSell, { decimals: 0 })}</span>
                                     </div>
@@ -742,10 +742,10 @@ function LocalMarketSection() {
                     <div className="flex items-center gap-1.5">
                       <div className="flex gap-0.5">
                         {[1, 2, 3, 4, 5].map(s => (
-                          <Star key={s} className={`w-3 h-3 ${s <= Math.round(vendorPopup.avgRating!) ? 'text-amber-400 fill-amber-400' : 'text-muted-foreground/30 fill-muted-foreground/10'}`} />
+                          <Star key={s} className={`w-3 h-3 ${s <= Math.round(vendorPopup.avgRating!) ? 'text-primary fill-primary' : 'text-muted-foreground/30 fill-muted-foreground/10'}`} />
                         ))}
                       </div>
-                      <span className="text-xs font-bold text-amber-600">{vendorPopup.avgRating.toFixed(1)}</span>
+                      <span className="text-xs font-bold text-primary">{vendorPopup.avgRating.toFixed(1)}</span>
                       <span className="text-xs text-muted-foreground">({vendorPopup.ratingCount ?? 0})</span>
                     </div>
                   )}
@@ -756,14 +756,13 @@ function LocalMarketSection() {
                     </a>
                   )}
                   <div className="flex flex-col gap-0.5">
-                    {vendorPopup.governorate && (
+                    {(vendorPopup.governorate || vendorPopup.city) && (
                       <div className="flex items-center gap-1.5">
                         <MapPin className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
-                        <span className="text-sm font-bold">{vendorPopup.governorate}</span>
+                        <span className="text-sm font-bold">
+                          {[vendorPopup.governorate, vendorPopup.city].filter(Boolean).join(' / ')}
+                        </span>
                       </div>
-                    )}
-                    {vendorPopup.city && (
-                      <span className="text-xs text-muted-foreground pr-5">{vendorPopup.city}</span>
                     )}
                     {vendorPopup.address && (
                       <span className="text-xs text-muted-foreground pr-5">{vendorPopup.address}</span>
