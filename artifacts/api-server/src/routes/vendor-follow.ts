@@ -240,7 +240,11 @@ router.get("/vendor/my-followings", requireSupabaseAuth, async (req, res): Promi
       .eq("follower_user_id", userId)
       .order("created_at", { ascending: false });
 
-    if (error) { res.status(500).json({ error: "Internal server error" }); return; }
+    if (error) {
+      req.log.error({ error, userId }, "Failed to fetch my-followings from vendor_followers");
+      res.status(500).json({ error: "Internal server error" }); return;
+    }
+    req.log.info({ userId, followingsCount: followings?.length ?? 0 }, "my-followings fetched");
     if (!followings || followings.length === 0) { res.json([]); return; }
 
     const vendorIds = (followings as Record<string, unknown>[]).map(f => f.vendor_id as string);

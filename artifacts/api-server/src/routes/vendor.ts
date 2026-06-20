@@ -22,9 +22,27 @@ function getVendorRestriction(supabaseId: string): { isRestricted: boolean; rest
   } catch { return null; }
 }
 
+// Compute expiry info from update_frequency + updated_at
+function computeExpiry(updatedAt: string, frequency: string): { isStale: boolean; isExpired: boolean; expiresAt: string } {
+  const updated = new Date(updatedAt).getTime();
+  const now = Date.now();
+  const elapsed = now - updated; // ms
+  const h = 3_600_000;
+  const staleMs  = frequency === 'daily' ? 24 * h : frequency === 'weekly' ? 5 * 24 * h : 15 * 24 * h;
+  const expireMs = frequency === 'daily' ? 48 * h : frequency === 'weekly' ? 7 * 24 * h : 30 * 24 * h;
+  return {
+    isStale: elapsed >= staleMs && elapsed < expireMs,
+    isExpired: elapsed >= expireMs,
+    expiresAt: new Date(updated + expireMs).toISOString(),
+  };
+}
+
 // Transform Supabase raw row → frontend-compatible shape
 function toFrontendPriceRaw(p: Record<string, unknown>) {
   const price = (p.sell_price as number) ?? (p.buy_price as number) ?? 0;
+  const frequency = (p.update_frequency as string) ?? "daily";
+  const updatedAt = (p.updated_at as string) ?? new Date().toISOString();
+  const expiry = computeExpiry(updatedAt, frequency);
   return {
     id: p.id as string,
     productNameAr: p.item_name as string,
@@ -40,9 +58,12 @@ function toFrontendPriceRaw(p: Record<string, unknown>) {
     quantity: null,
     views: 0,
     isActive: (p.is_active as boolean) ?? true,
-    expiresAt: (p.expires_at as string) ?? null,
+    updateFrequency: frequency,
+    isStale: expiry.isStale,
+    isExpired: expiry.isExpired,
+    expiresAt: expiry.expiresAt,
     createdAt: p.created_at as string,
-    updatedAt: p.updated_at as string,
+    updatedAt,
   };
 }
 
@@ -371,6 +392,10 @@ router.post("/vendor/prices", requireSupabaseAuth, requireVendor, async (req, re
     const vendorDbId = (req as unknown as Record<string, unknown>).vendorDbId as string | undefined;
     if (!vendorDbId) { res.status(403).json({ error: "Vendor DB ID not found" }); return; }
 
+    const frequency = (["daily", "weekly", "monthly"].includes(body.updateFrequency as string)
+      ? body.updateFrequency as string
+      : "daily");
+
     const { data: newPrice, error: insertErr } = await supabaseAdmin!
       .from("vendor_prices")
       .insert({
@@ -384,6 +409,8 @@ router.post("/vendor/prices", requireSupabaseAuth, requireVendor, async (req, re
         governorate: (body.governorate as string) || vendorGov || null,
         city: (body.city as string) || vendorCity || null,
         notes: (body.notes as string) || null,
+        update_frequency: frequency,
+        updated_at: new Date().toISOString(),
       })
       .select()
       .single();
@@ -423,6 +450,9 @@ router.put("/vendor/prices/:id", requireSupabaseAuth, requireVendor, async (req,
     if (raw.governorate !== undefined) updateData.governorate = raw.governorate;
     if (raw.city        !== undefined) updateData.city        = raw.city;
     if (raw.isActive    !== undefined) updateData.is_active   = raw.isActive;
+    if (raw.updateFrequency !== undefined && ["daily", "weekly", "monthly"].includes(raw.updateFrequency as string)) {
+      updateData.update_frequency = raw.updateFrequency;
+    }
     updateData.updated_at = new Date().toISOString();
 
     const { data: updated, error: updateErr } = await supabaseAdmin!

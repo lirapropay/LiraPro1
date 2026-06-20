@@ -33,6 +33,25 @@ interface PriceRow {
   city: string | null;
   updated_at: string;
   is_active: boolean;
+  update_frequency: string | null;
+}
+
+// Returns false if price should be hidden from public (fully expired)
+function isPriceExpired(row: Pick<PriceRow, 'updated_at' | 'update_frequency'>): boolean {
+  const frequency = row.update_frequency ?? 'daily';
+  const h = 3_600_000;
+  const expireMs = frequency === 'daily' ? 48 * h : frequency === 'weekly' ? 7 * 24 * h : 30 * 24 * h;
+  const elapsed = Date.now() - new Date(row.updated_at).getTime();
+  return elapsed >= expireMs;
+}
+
+function isPriceStale(row: Pick<PriceRow, 'updated_at' | 'update_frequency'>): boolean {
+  const frequency = row.update_frequency ?? 'daily';
+  const h = 3_600_000;
+  const staleMs  = frequency === 'daily' ? 24 * h : frequency === 'weekly' ? 5 * 24 * h : 15 * 24 * h;
+  const expireMs = frequency === 'daily' ? 48 * h : frequency === 'weekly' ? 7 * 24 * h : 30 * 24 * h;
+  const elapsed = Date.now() - new Date(row.updated_at).getTime();
+  return elapsed >= staleMs && elapsed < expireMs;
 }
 
 interface AggregatedPrice {
@@ -64,6 +83,7 @@ interface AggregatedPrice {
     city: string | null;
     notes: string | null;
     updatedAt: string;
+    isStale: boolean;
   }>;
 }
 
@@ -104,9 +124,10 @@ router.get("/market/prices", async (req, res): Promise<void> => {
       ratingAgg.set(r.vendor_id, cur);
     }
 
-    // Apply category filter
+    // Apply category filter, then filter out expired prices
     let prices = (pricesResult.data ?? []) as PriceRow[];
     if (category) prices = prices.filter(p => p.category_id === category);
+    prices = prices.filter(p => !isPriceExpired(p));
 
     // Group by itemName + categoryId + unit
     const grouped = new Map<string, AggregatedPrice>();
@@ -156,6 +177,7 @@ router.get("/market/prices", async (req, res): Promise<void> => {
         city: row.city ?? vendor.city,
         notes: row.notes,
         updatedAt: row.updated_at,
+        isStale: isPriceStale(row),
       });
       if (price < entry.minPrice) entry.minPrice = price;
       if (price > entry.maxPrice) entry.maxPrice = price;

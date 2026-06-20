@@ -87,14 +87,16 @@ export default function SignInPage() {
           0% { background-position: 200% center; }
           100% { background-position: -200% center; }
         }
-        .email-verified {
-          color: #16a34a;
-          background: linear-gradient(90deg, #16a34a 0%, #4ade80 40%, #16a34a 60%, #16a34a 100%);
-          background-size: 200% auto;
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-          background-clip: text;
-          animation: shimmer-green 2s linear infinite;
+        @keyframes input-text-shimmer {
+          0%   { color: #16a34a; text-shadow: 0 0 0px rgba(74,222,128,0); }
+          40%  { color: #22c55e; text-shadow: 0 0 10px rgba(74,222,128,0.6); }
+          60%  { color: #4ade80; text-shadow: 0 0 18px rgba(74,222,128,0.9); }
+          100% { color: #16a34a; text-shadow: 0 0 0px rgba(74,222,128,0); }
+        }
+        .email-verified-input {
+          color: #16a34a !important;
+          caret-color: #16a34a;
+          animation: input-text-shimmer 2s ease-in-out infinite;
         }
         @keyframes dot-bounce {
           0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
@@ -133,19 +135,23 @@ export default function SignInPage() {
                   placeholder="example@email.com"
                   dir="ltr"
                   required
-                  className={`h-11 rounded-xl transition-colors ${emailExists === true ? 'border-green-500 focus-visible:ring-green-400' : ''}`}
+                  className={`h-11 rounded-xl transition-all pr-9 ${
+                    emailExists === true
+                      ? 'border-green-500 focus-visible:ring-green-400 email-verified-input'
+                      : ''
+                  }`}
                   style={emailExists === true ? { borderColor: '#16a34a' } : {}}
                 />
                 {emailChecking && (
-                  <div className="absolute left-3 top-1/2 -translate-y-1/2">
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2">
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
                   </div>
                 )}
                 {emailExists === true && !emailChecking && (
-                  <div className="absolute left-3 top-1/2 -translate-y-1/2">
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2">
                     <svg className="w-4 h-4" viewBox="0 0 16 16" fill="none">
-                      <circle cx="8" cy="8" r="8" fill="#16a34a" opacity="0.15"/>
-                      <path d="M4.5 8.5L6.5 10.5L11.5 5.5" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      <circle cx="8" cy="8" r="8" fill="#16a34a" opacity="0.2"/>
+                      <path d="M4.5 8.5L6.5 10.5L11.5 5.5" stroke="#16a34a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
                     </svg>
                   </div>
                 )}

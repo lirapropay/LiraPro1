@@ -178,11 +178,11 @@ function PolicyModal({ onAccept, onAccept7Days, onClose }: {
                 <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black text-white flex-shrink-0" style={{ background: '#D20073' }}>{i + 1}</span>
                 {sec.title}
               </h4>
-              <ul className="flex flex-col gap-1.5 pr-2">
+              <ul className="flex flex-col gap-2 pr-2">
                 {sec.bullets.map((b, bi) => (
                   <li key={bi} className="flex items-start gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-primary/60 flex-shrink-0 mt-1.5" />
-                    <span className="text-[11px] leading-relaxed text-muted-foreground">{b}</span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-primary/60 flex-shrink-0 mt-2" />
+                    <span className="text-xs leading-relaxed text-muted-foreground">{b}</span>
                   </li>
                 ))}
               </ul>
@@ -197,10 +197,10 @@ function PolicyModal({ onAccept, onAccept7Days, onClose }: {
           {/* Privacy policy link + checkbox */}
           <div className="flex flex-col gap-3">
             <a
-              href="/app/privacy-vendors"
+              href="/app/privacy?vendor=1"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1.5 text-xs font-bold text-primary underline underline-offset-2"
+              className="flex items-center gap-1.5 text-sm font-bold text-primary underline underline-offset-2"
               onClick={e => e.stopPropagation()}
             >
               <ExternalLink className="w-3.5 h-3.5 flex-shrink-0" />
@@ -308,6 +308,10 @@ interface VendorPrice {
   isActive: boolean;
   updatedAt: string;
   views: number;
+  updateFrequency?: string;
+  isStale?: boolean;
+  isExpired?: boolean;
+  expiresAt?: string;
 }
 
 interface VendorStats {
@@ -526,10 +530,10 @@ function PriceFormModal({
   };
 
   const inp = (label: string, key: keyof typeof form, placeholder: string, type = 'text', required = false) => (
-    <div className="flex flex-col gap-1">
-      <label className="text-xs font-bold text-foreground/70">{label}{required && ' *'}</label>
+    <div className="flex flex-col gap-1.5">
+      <label className="text-sm font-black text-foreground/80">{label}{required && ' *'}</label>
       <input type={type} value={form[key]} onChange={set(key)} placeholder={placeholder}
-        className="border border-border rounded-xl px-3 py-2.5 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary/30" />
+        className="border border-border rounded-xl px-3 py-3 text-base bg-background focus:outline-none focus:ring-2 focus:ring-primary/30" />
     </div>
   );
 
@@ -574,12 +578,12 @@ function PriceFormModal({
                   ))}
                 </div>
                 {/* Description below selected option */}
-                <p className="text-[11px] text-muted-foreground bg-secondary/50 rounded-xl px-3 py-2 leading-relaxed">
+                <p className="text-sm text-muted-foreground bg-secondary/50 rounded-xl px-3 py-2.5 leading-relaxed font-medium">
                   {updateFrequency === 'daily'
-                    ? '(السعر متغير بفترات متفاوتة يومياً تقريباً)'
+                    ? 'إذا تم تحديد خِيار السعر متغير بفترات متفاوتة يومياً تقريباً'
                     : updateFrequency === 'weekly'
-                    ? '(السعر متغير بفترات متفاوتة أسبوعياً تقريباً)'
-                    : '(السعر متغير بفترات متفاوتة شهرياً تقريباً)'}
+                    ? 'إذا تم تحديد خِيار السعر متغير بفترات متفاوتة أسبوعياً تقريباً'
+                    : 'إذا تم تحديد خِيار السعر متغير بفترات متفاوتة شهرياً تقريباً'}
                 </p>
               </div>
             )}
@@ -1353,9 +1357,11 @@ export default function VendorDashboard() {
                       <CardContent className="p-0">
                         <div className="p-3 flex flex-col gap-2">
                           <div className="flex items-start justify-between">
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 flex-wrap">
                               <span className="font-bold text-sm">{p.productNameAr}</span>
-                              {!p.isActive && <span className="text-[9px] bg-red-100 text-red-600 px-1.5 py-0.5 rounded-full">غير نشط</span>}
+                              {!p.isActive && <span className="text-[9px] bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400 px-1.5 py-0.5 rounded-full font-bold">غير نشط</span>}
+                              {p.isExpired && <span className="text-[9px] bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400 px-1.5 py-0.5 rounded-full font-black">منتهي الصلاحية</span>}
+                              {p.isStale && !p.isExpired && <span className="text-[9px] bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 px-1.5 py-0.5 rounded-full font-bold">قد يكون غير محدّث</span>}
                             </div>
                             <div className="flex items-center gap-1">
                               <button type="button" onClick={() => { setEditPrice(p); setShowForm(true); }}
@@ -1370,18 +1376,18 @@ export default function VendorDashboard() {
                             </div>
                           </div>
                           <div className="flex flex-wrap gap-1.5 items-center">
-                            <span className="text-sm font-black bg-primary/10 text-primary px-2 py-0.5 rounded-lg">
+                            <span className="text-base font-black bg-primary/10 text-primary px-2.5 py-1 rounded-lg">
                               {formatNum(p.price, { decimals: 0 })} {p.unit}
                             </span>
                             {p.priceBuy && (p.productNameAr.includes('ذهب') || p.productNameAr.includes('فضة')) && (
-                              <span className="text-xs bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 px-2 py-0.5 rounded-lg">
+                              <span className="text-sm font-bold bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 px-2.5 py-1 rounded-lg">
                                 ${formatNum(p.priceBuy, { decimals: 3 })} / غ
                               </span>
                             )}
                             {(p.priceBuy || p.priceSell) && !(p.productNameAr.includes('ذهب') || p.productNameAr.includes('فضة')) && (
                               <>
-                                {p.priceBuy && <span className="text-sm font-bold bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 px-2 py-0.5 rounded-lg">شراء: {formatNum(p.priceBuy, { decimals: 0 })}</span>}
-                                {p.priceSell && <span className="text-sm font-bold bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 px-2 py-0.5 rounded-lg">بيع: {formatNum(p.priceSell, { decimals: 0 })}</span>}
+                                {p.priceBuy && <span className="text-sm font-black bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 px-2.5 py-1 rounded-lg">شراء: {formatNum(p.priceBuy, { decimals: 0 })}</span>}
+                                {p.priceSell && <span className="text-sm font-black bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 px-2.5 py-1 rounded-lg">بيع: {formatNum(p.priceSell, { decimals: 0 })}</span>}
                               </>
                             )}
                           </div>

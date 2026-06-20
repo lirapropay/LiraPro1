@@ -60,12 +60,21 @@ export default function FollowingPage() {
     });
   }, [getToken]);
 
+  const [fetchError, setFetchError] = useState(false);
+
   const loadFollowings = useCallback(async () => {
     setLoading(true);
+    setFetchError(false);
     try {
       const res = await authFetch('/api/vendor/my-followings');
-      if (res.ok) setVendors(await res.json() as FollowedVendor[]);
-    } catch { /**/ }
+      if (res.ok) {
+        setVendors(await res.json() as FollowedVendor[]);
+      } else {
+        setFetchError(true);
+      }
+    } catch {
+      setFetchError(true);
+    }
     setLoading(false);
   }, [authFetch]);
 
@@ -164,6 +173,27 @@ export default function FollowingPage() {
               ))}
             </CardContent>
           </Card>
+        ) : fetchError ? (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex flex-col items-center gap-4 py-20 text-center"
+          >
+            <div className="w-16 h-16 rounded-2xl bg-red-50 dark:bg-red-900/20 flex items-center justify-center">
+              <Users className="w-8 h-8 text-red-400" />
+            </div>
+            <div>
+              <p className="font-black text-base mb-1">حدث خطأ في تحميل البيانات</p>
+              <p className="text-sm text-muted-foreground">تعذّر جلب قائمة متابعاتك</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void loadFollowings()}
+              className="px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-black text-sm active:scale-95 transition-all"
+            >
+              إعادة المحاولة
+            </button>
+          </motion.div>
         ) : vendors.length === 0 ? (
           <motion.div
             initial={{ opacity: 0, y: 8 }}

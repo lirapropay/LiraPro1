@@ -155,12 +155,12 @@ function SectionGroup({
               transition={{ delay: i * 0.04 }}>
               <Card className="border-border shadow-sm">
                 <CardContent className="p-4">
-                  <h3 className="font-bold text-sm mb-2 flex items-center gap-1.5" style={{ color }}>
+                  <h3 className="font-black text-base mb-2.5 flex items-center gap-1.5" style={{ color }}>
                     <span className="w-5 h-5 rounded-full text-white text-[9px] flex items-center justify-center font-bold flex-shrink-0"
                       style={{ background: color }}>{startIndex + i + 1}</span>
                     {s.title}
                   </h3>
-                  <p className="text-xs text-foreground/70 dark:text-white leading-relaxed whitespace-pre-line">{s.body}</p>
+                  <p className="text-sm text-foreground/80 dark:text-white/90 leading-relaxed whitespace-pre-line">{s.body}</p>
                 </CardContent>
               </Card>
             </motion.div>
