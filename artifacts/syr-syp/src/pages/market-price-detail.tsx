@@ -868,23 +868,23 @@ export default function MarketPriceDetailPage() {
               {avgBuy ? (
                 <div>
                   <p className="text-primary-foreground/60 text-[10px]">{t('buyPrice')}</p>
-                  <p className="font-bold text-sm text-white">{formatNum(avgBuy, { decimals: 0 })} ل.س</p>
+                  <p className="font-black text-lg text-white">{formatNum(avgBuy, { decimals: 0 })} <span className="text-xs font-normal text-white/60">ل.س</span></p>
                 </div>
               ) : price.minPrice < price.maxPrice ? (
                 <div>
                   <p className="text-primary-foreground/60 text-[10px]">أدنى سعر</p>
-                  <p className="font-bold text-sm text-white">{formatNum(price.minPrice, { decimals: 0 })} ل.س</p>
+                  <p className="font-black text-lg text-white">{formatNum(price.minPrice, { decimals: 0 })} <span className="text-xs font-normal text-white/60">ل.س</span></p>
                 </div>
               ) : null}
               {avgSell ? (
                 <div>
                   <p className="text-primary-foreground/60 text-[10px]">{t('sellPrice')}</p>
-                  <p className="font-bold text-sm text-white">{formatNum(avgSell, { decimals: 0 })} ل.س</p>
+                  <p className="font-black text-lg text-white">{formatNum(avgSell, { decimals: 0 })} <span className="text-xs font-normal text-white/60">ل.س</span></p>
                 </div>
               ) : price.minPrice < price.maxPrice ? (
                 <div>
                   <p className="text-primary-foreground/60 text-[10px]">أعلى سعر</p>
-                  <p className="font-bold text-sm text-white">{formatNum(price.maxPrice, { decimals: 0 })} ل.س</p>
+                  <p className="font-black text-lg text-white">{formatNum(price.maxPrice, { decimals: 0 })} <span className="text-xs font-normal text-white/60">ل.س</span></p>
                 </div>
               ) : null}
               {isMarketOpen && (

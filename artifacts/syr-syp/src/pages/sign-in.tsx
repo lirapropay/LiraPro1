@@ -26,6 +26,11 @@ export default function SignInPage() {
   const [emailChecking, setEmailChecking] = useState(false);
   const captchaRef = useRef<HCaptcha>(null);
   const emailCheckTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [twPhase, setTwPhase] = useState<'idle' | 'typing' | 'shimmer'>('idle');
+  const [twCount, setTwCount] = useState(0);
+  const twIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const emailRef = useRef(email);
+  emailRef.current = email;
 
   const checkEmail = useCallback(async (val: string) => {
     const trimmed = val.trim();
@@ -61,6 +66,34 @@ export default function SignInPage() {
     return () => { if (emailCheckTimer.current) clearTimeout(emailCheckTimer.current); };
   }, []);
 
+  useEffect(() => {
+    if (emailExists === true) {
+      if (twIntervalRef.current) clearInterval(twIntervalRef.current);
+      setTwCount(0);
+      setTwPhase('typing');
+      const total = emailRef.current.length;
+      let count = 0;
+      if (total > 0) {
+        twIntervalRef.current = setInterval(() => {
+          count++;
+          setTwCount(count);
+          if (count >= total) {
+            clearInterval(twIntervalRef.current!);
+            twIntervalRef.current = null;
+            setTwPhase('shimmer');
+          }
+        }, 35);
+      } else {
+        setTwPhase('shimmer');
+      }
+    } else {
+      if (twIntervalRef.current) { clearInterval(twIntervalRef.current); twIntervalRef.current = null; }
+      setTwPhase('idle');
+      setTwCount(0);
+    }
+    return () => { if (twIntervalRef.current) { clearInterval(twIntervalRef.current); twIntervalRef.current = null; } };
+  }, [emailExists]);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
@@ -83,21 +116,19 @@ export default function SignInPage() {
   return (
     <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-background px-5 py-8" dir="rtl">
       <style>{`
-        @keyframes shimmer-green {
-          0% { background-position: 200% center; }
-          100% { background-position: -200% center; }
+        @keyframes shimmer-white-rtl {
+          from { background-position: 200% center; }
+          to   { background-position: -100% center; }
         }
-        @keyframes input-text-shimmer {
-          0%   { color: #16a34a; text-shadow: 0 0 0px rgba(74,222,128,0); }
-          40%  { color: #22c55e; text-shadow: 0 0 10px rgba(74,222,128,0.6); }
-          60%  { color: #4ade80; text-shadow: 0 0 18px rgba(74,222,128,0.9); }
-          100% { color: #16a34a; text-shadow: 0 0 0px rgba(74,222,128,0); }
+        .email-tw-shimmer {
+          background: linear-gradient(90deg, #16a34a 20%, rgba(255,255,255,0.95) 50%, #16a34a 80%);
+          background-size: 300% 100%;
+          -webkit-background-clip: text;
+          background-clip: text;
+          color: transparent !important;
+          animation: shimmer-white-rtl 1.5s ease-in-out forwards;
         }
-        .email-verified-input {
-          color: #16a34a !important;
-          caret-color: #16a34a;
-          animation: input-text-shimmer 2s ease-in-out infinite;
-        }
+        .email-typing-green { color: #22c55e !important; }
         @keyframes dot-bounce {
           0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
           40% { transform: translateY(-5px); opacity: 1; }
@@ -136,12 +167,25 @@ export default function SignInPage() {
                   dir="ltr"
                   required
                   className={`h-11 rounded-xl transition-all pr-9 ${
-                    emailExists === true
-                      ? 'border-green-500 focus-visible:ring-green-400 email-verified-input'
-                      : ''
+                    emailExists === true ? 'border-green-500 focus-visible:ring-green-400' : ''
                   }`}
-                  style={emailExists === true ? { borderColor: '#16a34a' } : {}}
+                  style={
+                    twPhase !== 'idle'
+                      ? { color: 'transparent', caretColor: '#22c55e', borderColor: '#16a34a' }
+                      : emailExists === true ? { borderColor: '#16a34a' } : {}
+                  }
                 />
+                {/* Typewriter / shimmer overlay */}
+                {twPhase !== 'idle' && (
+                  <div className="absolute inset-y-0 left-0 right-9 flex items-center pl-3 pointer-events-none overflow-hidden">
+                    <span
+                      dir="ltr"
+                      className={`text-sm font-normal ${twPhase === 'shimmer' ? 'email-tw-shimmer' : 'email-typing-green'}`}
+                    >
+                      {twPhase === 'shimmer' ? email : email.slice(0, twCount)}
+                    </span>
+                  </div>
+                )}
                 {emailChecking && (
                   <div className="absolute right-3 top-1/2 -translate-y-1/2">
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />

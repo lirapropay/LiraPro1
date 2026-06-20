@@ -51,18 +51,29 @@ router.post("/vendor/follow/:vendorId", requireSupabaseAuth, async (req, res): P
     // Use the resolved vendors.id (handles user_id-based URLs from vendor dashboard)
     const resolvedVendorId = (vendor as Record<string, unknown>).id as string;
 
-    // Insert follow — upsert with ignoreDuplicates to avoid re-following error
+    req.log.info({ followerUserId, resolvedVendorId, followerName }, "Attempting vendor follow upsert");
+
+    // Insert/update follow — ignoreDuplicates:false so display name refreshes on re-follow
     const { error: insertErr } = await supabaseAdmin!
       .from("vendor_followers")
       .upsert(
         { vendor_id: resolvedVendorId, follower_user_id: followerUserId, follower_display_name: followerName },
-        { onConflict: "vendor_id,follower_user_id", ignoreDuplicates: true }
+        { onConflict: "vendor_id,follower_user_id", ignoreDuplicates: false }
       );
 
     if (insertErr) {
       req.log.error({ insertErr }, "Failed to insert vendor follow");
       res.status(500).json({ error: "Internal server error" }); return;
     }
+
+    // DEBUG: verify the row was actually stored
+    const { data: verifyRow, error: verifyErr } = await supabaseAdmin!
+      .from("vendor_followers")
+      .select("vendor_id, follower_user_id, follower_display_name")
+      .eq("vendor_id", resolvedVendorId)
+      .eq("follower_user_id", followerUserId)
+      .maybeSingle();
+    req.log.info({ verifyRow, verifyErr }, "DEBUG: verify follow row after upsert");
 
     // Send notification to the vendor (their auth user_id)
     const vendorAuthUserId = (vendor as Record<string, unknown>).user_id as string;
@@ -233,6 +244,13 @@ router.get("/vendor/my-followers", requireSupabaseAuth, async (req, res): Promis
 router.get("/vendor/my-followings", requireSupabaseAuth, async (req, res): Promise<void> => {
   try {
     const userId = req.supabaseUserId!;
+
+    // DEBUG: sample all rows to compare with userId
+    const { data: sampleRows } = await supabaseAdmin!
+      .from("vendor_followers")
+      .select("vendor_id, follower_user_id")
+      .limit(5);
+    req.log.info({ userId, sampleRows }, "DEBUG my-followings: sample rows vs userId");
 
     const { data: followings, error } = await supabaseAdmin!
       .from("vendor_followers")

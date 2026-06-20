@@ -5,8 +5,8 @@ import { Link, useLocation } from 'wouter';
 import {
   ChevronLeft, Plus, Edit3, Trash2, Eye, TrendingUp, Star, BarChart2,
   MapPin, Loader2, CheckCircle, Check, X, AlertCircle, RefreshCw, ExternalLink,
-  Building2, Shield, ShieldOff, ChevronDown, DollarSign, Camera, MessageCircle, Timer,
-  Users, Megaphone, ArrowLeft, UserCheck, BadgeCheck
+  Building2, Shield, ShieldOff, ChevronDown, ChevronUp, DollarSign, Camera, MessageCircle, Timer,
+  Users, Megaphone, ArrowLeft, UserCheck, BadgeCheck, Clock
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -92,7 +92,7 @@ function EmptyRobotIcon() {
 
 const POLICY_SECTIONS = [
   {
-    title: 'السعر متغير بفترات متفاوتة يومياً تقريباً',
+    title: 'إذا تم تحديد خِيار السعر متغير بفترات متفاوتة يومياً تقريباً',
     bullets: [
       'يتم عرض ومشاركة مصدر الأسعار لكل سعر تضيفه من الفئات المحددة لمدة يومين.',
       'إذا لم تحدث سعرك بعد 24 ساعة من نشره يكتب على بطاقة المصدر الخاصة بك: "قد يكون السعر غير محدث".',
@@ -101,7 +101,7 @@ const POLICY_SECTIONS = [
     ],
   },
   {
-    title: 'السعر متغير بفترات متفاوتة أسبوعياً تقريباً',
+    title: 'إذا تم تحديد خِيار السعر متغير بفترات متفاوتة أسبوعياً تقريباً',
     bullets: [
       'يتم عرض ومشاركة مصدر الأسعار لكل سعر تضيفه من الفئات المحددة لمدة 7 أيام.',
       'إذا لم تحدث سعرك بعد 5 أيام من نشره يكتب على بطاقة المصدر: "قد يكون السعر غير محدث".',
@@ -110,7 +110,7 @@ const POLICY_SECTIONS = [
     ],
   },
   {
-    title: 'السعر متغير بفترات متفاوتة شهرياً تقريباً',
+    title: 'إذا تم تحديد خِيار السعر متغير بفترات متفاوتة شهرياً تقريباً',
     bullets: [
       'يتم عرض ومشاركة مصدر الأسعار لكل سعر تضيفه من الفئات المحددة لمدة 30 يوم.',
       'إذا لم تحدث سعرك بعد 15 يوم من نشره يكتب على بطاقة المصدر: "قد يكون السعر غير محدث".',
@@ -135,6 +135,50 @@ const POLICY_SECTIONS = [
     ],
   },
 ];
+
+function PriceCountdownRow({ price }: { price: { expiresAt?: string; isExpired?: boolean; isStale?: boolean; updateFrequency?: string } }) {
+  const [ms, setMs] = useState<number>(() => {
+    if (!price.expiresAt) return 0;
+    return Math.max(0, new Date(price.expiresAt).getTime() - Date.now());
+  });
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!price.expiresAt) return;
+    const tick = () => setMs(Math.max(0, new Date(price.expiresAt!).getTime() - Date.now()));
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [price.expiresAt]);
+
+  const days  = Math.floor(ms / 86400000);
+  const hours = Math.floor((ms % 86400000) / 3600000);
+  const mins  = Math.floor((ms % 3600000) / 60000);
+  const secs  = Math.floor((ms % 60000) / 1000);
+
+  const isExpired  = !!price.isExpired || ms === 0;
+  const isWithin3h = ms > 0 && ms <= 10800000;
+  const isStale    = !isExpired && !!price.isStale;
+  const numColor   = isExpired ? '#ef4444' : isWithin3h ? '#ef4444' : isStale ? '#f97316' : '#22c55e';
+
+  return (
+    <div className="flex flex-col items-end gap-0.5 px-0.5 mt-0.5">
+      <div className="flex items-center gap-1.5">
+        <Clock className="w-3 h-3 text-red-500 flex-shrink-0" />
+        <span className="text-[9px] text-orange-500 font-bold">فترة عرض مصدر السعر المتبقية</span>
+        <span className="text-[10px] font-black tabular-nums" style={{ color: numColor }} dir="ltr">
+          {`${String(days).padStart(2,'0')}:${String(hours).padStart(2,'0')}:${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`}
+        </span>
+        <button type="button" onClick={() => setOpen(v => !v)} className="p-0.5 text-muted-foreground hover:text-foreground transition-colors">
+          {open ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+        </button>
+      </div>
+      {open && (
+        <p className="text-[9px] text-muted-foreground pr-1">عند تحديث السعر يعاد ضبط الفترة الزمنية</p>
+      )}
+    </div>
+  );
+}
 
 function PolicyModal({ onAccept, onAccept7Days, onClose }: {
   onAccept: () => void;
@@ -580,10 +624,10 @@ function PriceFormModal({
                 {/* Description below selected option */}
                 <p className="text-sm text-muted-foreground bg-secondary/50 rounded-xl px-3 py-2.5 leading-relaxed font-medium">
                   {updateFrequency === 'daily'
-                    ? 'إذا تم تحديد خِيار السعر متغير بفترات متفاوتة يومياً تقريباً'
+                    ? 'السعر متغير بفترات متفاوتة يومياً تقريباً'
                     : updateFrequency === 'weekly'
-                    ? 'إذا تم تحديد خِيار السعر متغير بفترات متفاوتة أسبوعياً تقريباً'
-                    : 'إذا تم تحديد خِيار السعر متغير بفترات متفاوتة شهرياً تقريباً'}
+                    ? 'السعر متغير بفترات متفاوتة أسبوعياً تقريباً'
+                    : 'السعر متغير بفترات متفاوتة شهرياً تقريباً'}
                 </p>
               </div>
             )}
@@ -1350,57 +1394,74 @@ export default function VendorDashboard() {
                 <p className="text-xs text-muted-foreground/60">اضغط على "إضافة سعر جديد" للبدء</p>
               </div>
             ) : (
-              <div className="flex flex-col gap-3">
-                {prices.map(p => (
-                  <motion.div key={p.id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-                    <Card className="border-none shadow-sm overflow-hidden">
-                      <CardContent className="p-0">
-                        <div className="p-3 flex flex-col gap-2">
-                          <div className="flex items-start justify-between">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-bold text-sm">{p.productNameAr}</span>
-                              {!p.isActive && <span className="text-[9px] bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400 px-1.5 py-0.5 rounded-full font-bold">غير نشط</span>}
-                              {p.isExpired && <span className="text-[9px] bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400 px-1.5 py-0.5 rounded-full font-black">منتهي الصلاحية</span>}
-                              {p.isStale && !p.isExpired && <span className="text-[9px] bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 px-1.5 py-0.5 rounded-full font-bold">قد يكون غير محدّث</span>}
+              <div className="flex flex-col gap-2">
+                {prices.map(p => {
+                  const isExpired = !!p.isExpired;
+                  const isStale   = !isExpired && !!p.isStale;
+                  const statusColor = isExpired ? '#ef4444' : isStale ? '#f97316' : '#22c55e';
+                  const statusLabel = isExpired ? 'معطل' : isStale ? 'يجب تحديثه' : 'نشط';
+                  return (
+                    <motion.div key={p.id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col">
+                      {/* Countdown timer above card (outside) */}
+                      {p.expiresAt && <PriceCountdownRow price={p} />}
+                      {/* Card with colored border by status */}
+                      <Card className="shadow-sm overflow-hidden" style={{ border: `1.5px solid ${statusColor}55` }}>
+                        <CardContent className="p-0">
+                          <div className="p-3 flex flex-col gap-2">
+                            <div className="flex items-start justify-between">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-bold text-sm">{p.productNameAr}</span>
+                                {!p.isActive && <span className="text-[9px] bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400 px-1.5 py-0.5 rounded-full font-bold">غير نشط</span>}
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <button type="button" onClick={() => { setEditPrice(p); setShowForm(true); }}
+                                  className="flex items-center gap-1 px-2 py-1 hover:bg-primary/10 rounded-lg transition-colors">
+                                  <Edit3 className="w-3.5 h-3.5 text-primary" />
+                                  <span className="text-[10px] font-bold text-primary">تعديل</span>
+                                </button>
+                                <button type="button" onClick={() => handleDelete(p.id)}
+                                  className="p-1.5 hover:bg-destructive/10 rounded-lg transition-colors">
+                                  <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                                </button>
+                              </div>
                             </div>
-                            <div className="flex items-center gap-1">
-                              <button type="button" onClick={() => { setEditPrice(p); setShowForm(true); }}
-                                className="flex items-center gap-1 px-2 py-1 hover:bg-primary/10 rounded-lg transition-colors">
-                                <Edit3 className="w-3.5 h-3.5 text-primary" />
-                                <span className="text-[10px] font-bold text-primary">تعديل</span>
-                              </button>
-                              <button type="button" onClick={() => handleDelete(p.id)}
-                                className="p-1.5 hover:bg-destructive/10 rounded-lg transition-colors">
-                                <Trash2 className="w-3.5 h-3.5 text-destructive" />
-                              </button>
-                            </div>
-                          </div>
-                          <div className="flex flex-wrap gap-1.5 items-center">
-                            <span className="text-base font-black bg-primary/10 text-primary px-2.5 py-1 rounded-lg">
-                              {formatNum(p.price, { decimals: 0 })} {p.unit}
-                            </span>
-                            {p.priceBuy && (p.productNameAr.includes('ذهب') || p.productNameAr.includes('فضة')) && (
-                              <span className="text-sm font-bold bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 px-2.5 py-1 rounded-lg">
-                                ${formatNum(p.priceBuy, { decimals: 3 })} / غ
+                            <div className="flex flex-wrap gap-1.5 items-center">
+                              <span className="text-base font-black bg-primary/10 text-primary px-2.5 py-1 rounded-lg">
+                                {formatNum(p.price, { decimals: 0 })} {p.unit}
                               </span>
-                            )}
-                            {(p.priceBuy || p.priceSell) && !(p.productNameAr.includes('ذهب') || p.productNameAr.includes('فضة')) && (
-                              <>
-                                {p.priceBuy && <span className="text-sm font-black bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 px-2.5 py-1 rounded-lg">شراء: {formatNum(p.priceBuy, { decimals: 0 })}</span>}
-                                {p.priceSell && <span className="text-sm font-black bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 px-2.5 py-1 rounded-lg">بيع: {formatNum(p.priceSell, { decimals: 0 })}</span>}
-                              </>
-                            )}
+                              {p.priceBuy && (p.productNameAr.includes('ذهب') || p.productNameAr.includes('فضة')) && (
+                                <span className="text-sm font-bold bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 px-2.5 py-1 rounded-lg">
+                                  ${formatNum(p.priceBuy, { decimals: 3 })} / غ
+                                </span>
+                              )}
+                              {(p.priceBuy || p.priceSell) && !(p.productNameAr.includes('ذهب') || p.productNameAr.includes('فضة')) && (
+                                <>
+                                  {p.priceBuy && <span className="text-sm font-black bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 px-2.5 py-1 rounded-lg">شراء: {formatNum(p.priceBuy, { decimals: 0 })}</span>}
+                                  {p.priceSell && <span className="text-sm font-black bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 px-2.5 py-1 rounded-lg">بيع: {formatNum(p.priceSell, { decimals: 0 })}</span>}
+                                </>
+                              )}
+                            </div>
+                            {/* Views/quantity/notes row + status badge */}
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
+                                <span className="flex items-center gap-1"><Eye className="w-3 h-3" />{p.views}</span>
+                                {p.quantity && <span>الكمية: {p.quantity}</span>}
+                                {p.notes && <span className="truncate max-w-[100px]">{p.notes}</span>}
+                              </div>
+                              {/* Status badge — bottom-left (start in RTL) */}
+                              {p.updateFrequency && (
+                                <span className="text-[10px] font-black px-2 py-0.5 rounded-full flex-shrink-0"
+                                  style={{ color: statusColor, background: statusColor + '18', border: `1px solid ${statusColor}40` }}>
+                                  {statusLabel}
+                                </span>
+                              )}
+                            </div>
                           </div>
-                          <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
-                            <span className="flex items-center gap-1"><Eye className="w-3 h-3" />{p.views}</span>
-                            {p.quantity && <span>الكمية: {p.quantity}</span>}
-                            {p.notes && <span className="truncate max-w-[120px]">{p.notes}</span>}
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </motion.div>
-                ))}
+                        </CardContent>
+                      </Card>
+                    </motion.div>
+                  );
+                })}
               </div>
             )}
           </>

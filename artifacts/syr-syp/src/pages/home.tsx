@@ -614,9 +614,9 @@ function LocalMarketSection() {
                                   </div>
                                 </div>
                                 {hasBuySell && avgBuy && avgSell ? (
-                                  <div className="flex gap-6 text-[10px] border-t border-white/10 pt-3">
-                                    <div><p className="text-white/50">سعر الشراء</p><p className="text-white font-bold">{formatNum(avgBuy, { decimals: 0 })} ل.س</p></div>
-                                    <div><p className="text-white/50">سعر البيع</p><p className="text-white font-bold">{formatNum(avgSell, { decimals: 0 })} ل.س</p></div>
+                                  <div className="flex gap-6 border-t border-white/10 pt-3">
+                                    <div><p className="text-white/50 text-[10px]">سعر الشراء</p><p className="text-white font-black text-base">{formatNum(avgBuy, { decimals: 0 })} <span className="text-xs font-normal text-white/60">ل.س</span></p></div>
+                                    <div><p className="text-white/50 text-[10px]">سعر البيع</p><p className="text-white font-black text-base">{formatNum(avgSell, { decimals: 0 })} <span className="text-xs font-normal text-white/60">ل.س</span></p></div>
                                   </div>
                                 ) : p.minPrice < p.maxPrice ? (
                                   <div className="flex items-center justify-between text-[10px] border-t border-white/10 pt-3">
@@ -638,7 +638,7 @@ function LocalMarketSection() {
                                     <span className="text-green-400 font-bold">موثوق</span>
                                   </div>
                                   {hasBuySell && avgBuy && avgSell ? (
-                                    <div className="flex gap-2 text-[10px] text-white/60">
+                                    <div className="flex gap-2 text-sm font-black text-white/80">
                                       <span>ش: {formatNum(avgBuy, { decimals: 0 })}</span>
                                       <span>ب: {formatNum(avgSell, { decimals: 0 })}</span>
                                     </div>
