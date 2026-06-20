@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useRoute, useLocation } from 'wouter';
 import { motion, AnimatePresence } from 'framer-motion';
 import { TrendingUp, TrendingDown, Bell, X, ChevronRight } from 'lucide-react';
@@ -15,16 +15,27 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianG
 
 type Period = 'daily' | 'weekly' | 'monthly';
 
+function seededRandG(seed: number) {
+  let s = seed | 0;
+  return () => {
+    s = (Math.imul(1664525, s) + 1013904223) | 0;
+    return (s >>> 0) / 0xFFFFFFFF;
+  };
+}
+
 function generateHistory(baseRate: number, period: Period) {
+  const pSeed = period === 'daily' ? 11 : period === 'weekly' ? 22 : 33;
+  const seed = (Math.floor(baseRate * 10) ^ pSeed) + pSeed;
+  const rand = seededRandG(seed);
   const points = period === 'daily' ? 24 : period === 'weekly' ? 7 : 30;
   const labels = period === 'daily'
     ? Array.from({ length: 24 }, (_, i) => `${i}:00`)
     : period === 'weekly'
       ? ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت']
       : Array.from({ length: 30 }, (_, i) => `${i + 1}`);
-  let rate = baseRate * (1 + (Math.random() - 0.5) * 0.04);
+  let rate = baseRate * (1 + (rand() - 0.5) * 0.04);
   return Array.from({ length: points }, (_, i) => {
-    rate = rate * (1 + (Math.random() - 0.5) * 0.006);
+    rate = rate * (1 + (rand() - 0.5) * 0.006);
     return { label: labels[i] ?? `${i + 1}`, rate: parseFloat(rate.toFixed(0)) };
   });
 }
@@ -135,7 +146,7 @@ export default function GoldDetailPage() {
   const buyPrice = getBuyRate(pricePerGram);
   const sellPrice = getSellRate(pricePerGram);
 
-  const history = generateHistory(pricePerGram || 1, period);
+  const history = useMemo(() => generateHistory(pricePerGram || 1, period), [pricePerGram, period]);
   const first = history[0]?.rate ?? pricePerGram;
   const last = history[history.length - 1]?.rate ?? pricePerGram;
   const change = first > 0 ? ((last - first) / first) * 100 : 0;

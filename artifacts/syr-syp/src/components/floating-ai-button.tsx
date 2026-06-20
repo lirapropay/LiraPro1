@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLocation, useRoute } from 'wouter';
 
 const BTN = 72;
-const PEEK = 14;
+const PEEK = 8;
 const EDGE_SNAP = 70;
 
 export function FloatingAiButton() {
@@ -11,7 +11,17 @@ export function FloatingAiButton() {
   const [onSupport] = useRoute('/app/support');
   const [onLanding] = useRoute('/');
 
-  // Always start visible — only collapse to edge when user explicitly presses the arrow
+  const [isEnabled, setIsEnabled] = useState(() => {
+    try { return localStorage.getItem('syp-ai-float-disabled') !== '1'; } catch { return true; }
+  });
+  useEffect(() => {
+    const handler = () => {
+      try { setIsEnabled(localStorage.getItem('syp-ai-float-disabled') !== '1'); } catch {}
+    };
+    window.addEventListener('syp-ai-float-changed', handler);
+    return () => window.removeEventListener('syp-ai-float-changed', handler);
+  }, []);
+
   const [isEdged, setIsEdged] = useState(false);
   const [edgeSide, setEdgeSide] = useState<'right' | 'left'>('right');
 
@@ -36,8 +46,7 @@ export function FloatingAiButton() {
 
   const [pos, setPos] = useState(() => {
     if (typeof window === 'undefined') return { x: 300, y: 400 };
-    // Always start fully visible — saved edge position is ignored on load
-    return { x: window.innerWidth - BTN - 16, y: window.innerHeight - BTN - 220 };
+    return { x: window.innerWidth - BTN - 16, y: window.innerHeight - BTN - 130 };
   });
   const posRef = useRef(pos);
   useEffect(() => { posRef.current = pos; }, [pos]);
@@ -135,7 +144,6 @@ export function FloatingAiButton() {
     }
   }, []);
 
-  // Arrow click: snap to nearest edge (peek strip mode)
   const handleArrowClick = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
     if (didMoveRef.current) { didMoveRef.current = false; return; }
@@ -152,7 +160,6 @@ export function FloatingAiButton() {
     persistEdge(true, side);
   }, []);
 
-  // Peek strip click: restore button
   const handlePeekClick = useCallback(() => {
     setIsEdged(false);
     persistEdge(false);
@@ -168,7 +175,7 @@ export function FloatingAiButton() {
     navigate('/app/support');
   }, [navigate]);
 
-  if (onSupport || onLanding) return null;
+  if (!isEnabled || onSupport || onLanding) return null;
 
   const isRight = pos.x + BTN / 2 > window.innerWidth / 2;
 
@@ -254,7 +261,7 @@ export function FloatingAiButton() {
             top: 0,
             width: PEEK,
             height: BTN,
-            borderRadius: edgeSide === 'right' ? '6px 0 0 6px' : '0 6px 6px 0',
+            borderRadius: edgeSide === 'right' ? '5px 0 0 5px' : '0 5px 5px 0',
             cursor: 'pointer',
             boxShadow: edgeSide === 'right'
               ? '-2px 0 14px rgba(0,180,100,0.45)'
@@ -264,14 +271,12 @@ export function FloatingAiButton() {
       ) : (
         <div className="ai-float-anim" style={{ position: 'relative', width: BTN, height: BTN }}>
 
-          {/* Outer halo bloom */}
           <div className="ai-bloom-anim" style={{
             position: 'absolute', inset: -12, borderRadius: '50%',
             background: 'radial-gradient(ellipse, rgba(0,180,100,0.16) 0%, rgba(0,160,80,0.08) 55%, transparent 72%)',
             pointerEvents: 'none',
           }} />
 
-          {/* Ground shadow */}
           <div className="ai-bloom-anim" style={{
             position: 'absolute', bottom: -6, left: '18%', right: '18%', height: 8,
             borderRadius: '50%',
@@ -279,7 +284,6 @@ export function FloatingAiButton() {
             filter: 'blur(4px)', pointerEvents: 'none',
           }} />
 
-          {/* Robot SVG */}
           <div
             onClick={handleBtnClick}
             style={{
@@ -393,7 +397,6 @@ export function FloatingAiButton() {
             </svg>
           </div>
 
-          {/* Arrow snap button */}
           <button type="button"
             data-arrow="true"
             onClick={handleArrowClick}
@@ -418,7 +421,6 @@ export function FloatingAiButton() {
               : <ChevronLeft style={{ width: 13, height: 13, color: 'rgba(100,255,170,0.95)' }} />}
           </button>
 
-          {/* Label */}
           <div style={{
             position: 'absolute', bottom: -20, left: '50%',
             transform: 'translateX(-50%)', whiteSpace: 'nowrap', pointerEvents: 'none',

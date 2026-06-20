@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useRoute } from 'wouter';
 import { motion, AnimatePresence } from 'framer-motion';
 import { TrendingUp, TrendingDown, Bell, X, ChevronRight } from 'lucide-react';
@@ -15,16 +15,27 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianG
 
 type Period = 'daily' | 'weekly' | 'monthly';
 
+function seededRand(seed: number) {
+  let s = seed | 0;
+  return () => {
+    s = (Math.imul(1664525, s) + 1013904223) | 0;
+    return (s >>> 0) / 0xFFFFFFFF;
+  };
+}
+
 function generateHistory(baseRate: number, period: Period) {
+  const pSeed = period === 'daily' ? 11 : period === 'weekly' ? 22 : 33;
+  const seed = (Math.floor(baseRate * 100) ^ pSeed) + pSeed;
+  const rand = seededRand(seed);
   const points = period === 'daily' ? 24 : period === 'weekly' ? 7 : 30;
   const labels = period === 'daily'
     ? Array.from({ length: 24 }, (_, i) => `${i}:00`)
     : period === 'weekly'
       ? ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
       : Array.from({ length: 30 }, (_, i) => `${i + 1}`);
-  let rate = baseRate * (1 + (Math.random() - 0.5) * 0.04);
+  let rate = baseRate * (1 + (rand() - 0.5) * 0.04);
   return Array.from({ length: points }, (_, i) => {
-    rate = rate * (1 + (Math.random() - 0.5) * 0.008);
+    rate = rate * (1 + (rand() - 0.5) * 0.008);
     return { label: labels[i] ?? `${i + 1}`, rate: parseFloat(rate.toFixed(2)) };
   });
 }
@@ -190,7 +201,7 @@ export default function CurrencyDetailPage() {
   const buyRate = getBuyRate(rateVsSyp);
   const sellRate = getSellRate(rateVsSyp);
 
-  const history = generateHistory(rateVsSyp, period);
+  const history = useMemo(() => generateHistory(rateVsSyp, period), [rateVsSyp, period]);
   const first = history[0]?.rate ?? rateVsSyp;
   const last = history[history.length - 1]?.rate ?? rateVsSyp;
   const chartChange = ((last - first) / first) * 100;

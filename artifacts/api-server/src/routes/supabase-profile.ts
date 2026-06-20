@@ -156,4 +156,20 @@ router.put("/v2/profile", requireSupabaseAuth, async (req, res): Promise<void> =
   res.redirect(307, "/api/profile");
 });
 
+
+// POST /api/auth/check-email — lightweight check if an email is registered
+router.post('/auth/check-email', async (req, res): Promise<void> => {
+  const { email } = req.body as { email?: string };
+  if (!email || typeof email !== 'string' || !email.includes('@')) {
+    res.status(400).json({ exists: false }); return;
+  }
+  try {
+    const trimmed = email.trim().toLowerCase();
+    const { data } = await supabaseAdmin!.from('profiles').select('id').ilike('email', trimmed).limit(1);
+    res.json({ exists: Array.isArray(data) && data.length > 0 }); return;
+  } catch {
+    res.json({ exists: false });
+  }
+});
+
 export default router;

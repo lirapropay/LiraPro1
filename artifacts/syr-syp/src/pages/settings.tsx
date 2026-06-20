@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '@/context/app-context';
 import { useTheme } from 'next-themes';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Globe, Hash, Moon, Sun, Lock, X, Eye, EyeOff, Bell, BellOff, Loader2, TrendingUp, MessageCircle, CheckCircle, MapPin, Store, Newspaper, Volume2 } from 'lucide-react';
+import { Globe, Hash, Moon, Sun, Lock, X, Eye, EyeOff, Bell, BellOff, Loader2, TrendingUp, MessageCircle, CheckCircle, MapPin, Store, Newspaper, Volume2, Bot } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useUser, useAuth } from '@/context/auth-context';
@@ -61,6 +61,18 @@ export default function SettingsPage() {
         body: JSON.stringify({ notificationPrefs: next }),
       });
     }).catch(() => {});
+  };
+
+  const [aiFloatEnabled, setAiFloatEnabled] = useState(() => {
+    try { return localStorage.getItem('syp-ai-float-disabled') !== '1'; } catch { return true; }
+  });
+  const handleAiFloatToggle = (enabled: boolean) => {
+    setAiFloatEnabled(enabled);
+    try {
+      if (enabled) localStorage.removeItem('syp-ai-float-disabled');
+      else localStorage.setItem('syp-ai-float-disabled', '1');
+    } catch {}
+    window.dispatchEvent(new Event('syp-ai-float-changed'));
   };
 
   const [soundEnabled, setSoundEnabled] = useState(() => getAlertSoundEnabled());
@@ -411,6 +423,44 @@ export default function SettingsPage() {
               />
             </button>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card className="border-border shadow-sm">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Bot className="w-5 h-5 text-primary" />
+            {ar ? 'المساعد الذكي العائم' : 'Floating AI Assistant'}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-0 px-4 pb-2">
+          {[
+            {
+              label: ar ? 'تفعيل' : 'Enable',
+              desc: ar ? 'يظهر زر المساعد الذكي العائم على الشاشة مع اللوحة الجانبية عند إغلاقه' : 'Shows the floating AI button on screen',
+              value: true,
+            },
+            {
+              label: ar ? 'تعطيل' : 'Disable',
+              desc: ar ? 'يختفي زر المساعد الذكي العائم واللوحة الجانبية نهائياً' : 'Hides the floating AI button completely',
+              value: false,
+            },
+          ].map(opt => (
+            <button
+              key={String(opt.value)}
+              type="button"
+              onClick={() => handleAiFloatToggle(opt.value)}
+              className={`flex items-center gap-3 py-3.5 border-b border-border/50 last:border-0 text-right w-full transition-colors`}
+            >
+              <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors ${aiFloatEnabled === opt.value ? 'border-primary bg-primary' : 'border-muted-foreground'}`}>
+                {aiFloatEnabled === opt.value && <div className="w-2 h-2 rounded-full bg-white" />}
+              </div>
+              <div className="flex flex-col items-start gap-0.5">
+                <span className={`text-sm font-bold ${aiFloatEnabled === opt.value ? 'text-primary' : 'text-foreground'}`}>{opt.label}</span>
+                <span className="text-xs text-muted-foreground leading-relaxed">{opt.desc}</span>
+              </div>
+            </button>
+          ))}
         </CardContent>
       </Card>
 

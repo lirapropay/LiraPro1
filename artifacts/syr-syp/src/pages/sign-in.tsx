@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useAuth } from '@/context/auth-context';
 import { Button } from '@/components/ui/button';
@@ -21,7 +21,45 @@ export default function SignInPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaLoaded, setCaptchaLoaded] = useState(false);
+  const [emailExists, setEmailExists] = useState<boolean | null>(null);
+  const [emailChecking, setEmailChecking] = useState(false);
   const captchaRef = useRef<HCaptcha>(null);
+  const emailCheckTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const checkEmail = useCallback(async (val: string) => {
+    const trimmed = val.trim();
+    if (!trimmed || !trimmed.includes('@') || !trimmed.includes('.')) {
+      setEmailExists(null);
+      return;
+    }
+    setEmailChecking(true);
+    try {
+      const res = await fetch('/api/auth/check-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: trimmed }),
+      });
+      if (res.ok) {
+        const { exists } = await res.json() as { exists: boolean };
+        setEmailExists(exists);
+      }
+    } catch { /* ignore */ }
+    setEmailChecking(false);
+  }, []);
+
+  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setEmail(e.target.value);
+    setEmailExists(null);
+    if (emailCheckTimer.current) clearTimeout(emailCheckTimer.current);
+    emailCheckTimer.current = setTimeout(() => {
+      void checkEmail(e.target.value);
+    }, 700);
+  };
+
+  useEffect(() => {
+    return () => { if (emailCheckTimer.current) clearTimeout(emailCheckTimer.current); };
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -44,6 +82,29 @@ export default function SignInPage() {
 
   return (
     <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-background px-5 py-8" dir="rtl">
+      <style>{`
+        @keyframes shimmer-green {
+          0% { background-position: 200% center; }
+          100% { background-position: -200% center; }
+        }
+        .email-verified {
+          color: #16a34a;
+          background: linear-gradient(90deg, #16a34a 0%, #4ade80 40%, #16a34a 60%, #16a34a 100%);
+          background-size: 200% auto;
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+          animation: shimmer-green 2s linear infinite;
+        }
+        @keyframes dot-bounce {
+          0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+          40% { transform: translateY(-5px); opacity: 1; }
+        }
+        .captcha-dot { animation: dot-bounce 1.2s ease-in-out infinite; display: inline-block; }
+        .captcha-dot:nth-child(2) { animation-delay: 0.2s; }
+        .captcha-dot:nth-child(3) { animation-delay: 0.4s; }
+      `}</style>
+
       <motion.div
         initial={{ opacity: 0, y: -16 }}
         animate={{ opacity: 1, y: 0 }}
@@ -63,16 +124,34 @@ export default function SignInPage() {
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="email" className="text-sm font-semibold">البريد الإلكتروني</Label>
-              <Input
-                id="email"
-                type="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder="example@email.com"
-                dir="ltr"
-                required
-                className="h-11 rounded-xl"
-              />
+              <div className="relative">
+                <Input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={handleEmailChange}
+                  placeholder="example@email.com"
+                  dir="ltr"
+                  required
+                  className={`h-11 rounded-xl transition-colors ${emailExists === true ? 'border-green-500 focus-visible:ring-green-400' : ''}`}
+                  style={emailExists === true ? { borderColor: '#16a34a' } : {}}
+                />
+                {emailChecking && (
+                  <div className="absolute left-3 top-1/2 -translate-y-1/2">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
+                  </div>
+                )}
+                {emailExists === true && !emailChecking && (
+                  <div className="absolute left-3 top-1/2 -translate-y-1/2">
+                    <span className="text-xs font-bold email-verified">✓</span>
+                  </div>
+                )}
+              </div>
+              {emailExists === true && (
+                <p className="text-xs email-verified font-semibold">
+                  ✓ البريد الإلكتروني مسجّل مسبقاً
+                </p>
+              )}
             </div>
 
             <div className="flex flex-col gap-1.5">
@@ -100,14 +179,27 @@ export default function SignInPage() {
             </div>
 
             {/* hCaptcha */}
-            <div className="flex justify-center">
-              <HCaptcha
-                ref={captchaRef}
-                sitekey={HCAPTCHA_SITE_KEY}
-                onVerify={token => setCaptchaToken(token)}
-                onExpire={() => setCaptchaToken('')}
-                languageOverride="ar"
-              />
+            <div className="flex flex-col items-center gap-2">
+              {!captchaLoaded && (
+                <div className="flex flex-col items-center gap-2 py-2">
+                  <p className="text-sm text-muted-foreground font-medium">جارِ التحقق</p>
+                  <div className="flex gap-1.5">
+                    <span className="captcha-dot w-2 h-2 rounded-full bg-primary/60" />
+                    <span className="captcha-dot w-2 h-2 rounded-full bg-primary/60" />
+                    <span className="captcha-dot w-2 h-2 rounded-full bg-primary/60" />
+                  </div>
+                </div>
+              )}
+              <div style={{ opacity: captchaLoaded ? 1 : 0, height: captchaLoaded ? 'auto' : 0, overflow: 'hidden' }}>
+                <HCaptcha
+                  ref={captchaRef}
+                  sitekey={HCAPTCHA_SITE_KEY}
+                  onVerify={token => setCaptchaToken(token)}
+                  onExpire={() => setCaptchaToken('')}
+                  onLoad={() => setCaptchaLoaded(true)}
+                  languageOverride="ar"
+                />
+              </div>
             </div>
 
             {error && (

@@ -16,68 +16,184 @@ import { toast } from 'sonner';
 import { GoldenBadge } from '@/components/golden-badge';
 
 function EmptyRobotIcon() {
+  const [gazeX, setGazeX] = useState(0);
+  const [gazeY, setGazeY] = useState(0);
+  const [eyeH, setEyeH] = useState(14);
+  const cancelRef = useRef(false);
+
+  useEffect(() => {
+    cancelRef.current = false;
+    const delay = (ms: number) => new Promise<void>(res => setTimeout(res, ms));
+    const run = async () => {
+      while (!cancelRef.current) {
+        setGazeX(0); setGazeY(0);
+        await delay(1000);
+        if (cancelRef.current) break;
+        setGazeX(0); setGazeY(3);
+        await delay(1500);
+        if (cancelRef.current) break;
+        setGazeX(3); setGazeY(0);
+        await delay(2000);
+        if (cancelRef.current) break;
+        setGazeX(-3); setGazeY(0);
+        await delay(2000);
+        if (cancelRef.current) break;
+        setGazeX(0); setGazeY(0);
+        await delay(400);
+        if (cancelRef.current) break;
+        setEyeH(2);
+        await delay(130);
+        if (cancelRef.current) break;
+        setEyeH(14);
+        await delay(130);
+        if (cancelRef.current) break;
+        await delay(5000);
+      }
+    };
+    void run();
+    return () => { cancelRef.current = true; };
+  }, []);
+
+  const eyeY = 29 + (14 - eyeH) / 2;
+
   return (
-    <>
-      <style>{`
-        @keyframes erGaze {
-          0%, 32%   { transform: translate(0px, 0px); }
-          36%, 48%  { transform: translate(0px, 3px); }
-          52%, 63%  { transform: translate(3px, 1px); }
-          67%, 78%  { transform: translate(-3px, 1px); }
-          82%, 100% { transform: translate(0px, 0px); }
-        }
-        @keyframes erBodyGrad {
-          0%   { stop-color: hsl(162,100%,10%); }
-          25%  { stop-color: hsl(162,85%,28%); }
-          50%  { stop-color: hsl(162,75%,44%); }
-          75%  { stop-color: hsl(162,85%,28%); }
-          100% { stop-color: hsl(162,100%,10%); }
-        }
-        @keyframes erBodyGrad2 {
-          0%   { stop-color: hsl(162,75%,46%); }
-          50%  { stop-color: hsl(162,100%,12%); }
-          100% { stop-color: hsl(162,75%,46%); }
-        }
-        .er-gaze { animation: erGaze 3.6s ease-in-out infinite; }
-      `}</style>
-      <svg width="72" height="72" viewBox="0 0 72 72" style={{ filter: 'drop-shadow(0 4px 16px rgba(0,180,90,0.45))' }} aria-hidden="true">
-        <defs>
-          <linearGradient id="erBodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%">
-              <animate attributeName="stop-color"
-                values="hsl(162,100%,10%);hsl(162,85%,28%);hsl(162,75%,44%);hsl(162,85%,28%);hsl(162,100%,10%)"
-                dur="4s" repeatCount="indefinite" />
-            </stop>
-            <stop offset="55%" stopColor="rgba(0,200,120,0.96)" />
-            <stop offset="100%">
-              <animate attributeName="stop-color"
-                values="hsl(162,75%,46%);hsl(162,90%,58%);hsl(162,100%,12%);hsl(162,90%,58%);hsl(162,75%,46%)"
-                dur="4s" repeatCount="indefinite" />
-            </stop>
-          </linearGradient>
-          <filter id="erEyeGlow" x="-60%" y="-60%" width="220%" height="220%">
-            <feGaussianBlur in="SourceGraphic" stdDeviation="2" result="blur" />
-            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-          </filter>
-        </defs>
-        {/* Square body */}
-        <rect x="8" y="8" width="56" height="56" rx="12" fill="url(#erBodyGrad)" stroke="rgba(255,255,255,0.22)" strokeWidth="0.9" />
-        {/* Top shine */}
-        <rect x="8" y="8" width="56" height="14" rx="12" fill="rgba(255,255,255,0.15)" />
-        {/* Screen area */}
-        <rect x="16" y="22" width="40" height="28" rx="7" fill="rgba(2,14,8,0.94)" />
-        <rect x="16" y="22" width="40" height="28" rx="7" fill="none" stroke="rgba(0,220,110,0.50)" strokeWidth="0.8" />
-        {/* Eyes container — animated */}
-        <g className="er-gaze">
-          <rect x="22" y="29" width="10" height="14" rx="3" fill="white" opacity="0.96" filter="url(#erEyeGlow)" />
-          <rect x="40" y="29" width="10" height="14" rx="3" fill="white" opacity="0.96" filter="url(#erEyeGlow)" />
-        </g>
-        {/* Bottom dots */}
-        <circle cx="30" cy="57" r="2.5" fill="rgba(0,220,110,0.55)" />
-        <circle cx="36" cy="57" r="2.5" fill="rgba(0,220,110,0.85)" />
-        <circle cx="42" cy="57" r="2.5" fill="rgba(0,220,110,0.55)" />
-      </svg>
-    </>
+    <svg width="48" height="48" viewBox="0 0 72 72" style={{ filter: 'drop-shadow(0 4px 16px rgba(0,180,90,0.45))' }} aria-hidden="true">
+      <defs>
+        <linearGradient id="erBodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%">
+            <animate attributeName="stop-color"
+              values="hsl(162,100%,10%);hsl(162,85%,28%);hsl(162,75%,44%);hsl(162,85%,28%);hsl(162,100%,10%)"
+              dur="4s" repeatCount="indefinite" />
+          </stop>
+          <stop offset="55%" stopColor="rgba(0,200,120,0.96)" />
+          <stop offset="100%">
+            <animate attributeName="stop-color"
+              values="hsl(162,75%,46%);hsl(162,90%,58%);hsl(162,100%,12%);hsl(162,90%,58%);hsl(162,75%,46%)"
+              dur="4s" repeatCount="indefinite" />
+          </stop>
+        </linearGradient>
+        <filter id="erEyeGlow" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="2" result="blur" />
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      <rect x="8" y="8" width="56" height="56" rx="12" fill="url(#erBodyGrad)" stroke="rgba(255,255,255,0.22)" strokeWidth="0.9" />
+      <rect x="8" y="8" width="56" height="14" rx="12" fill="rgba(255,255,255,0.15)" />
+      <rect x="16" y="22" width="40" height="28" rx="7" fill="rgba(2,14,8,0.94)" />
+      <rect x="16" y="22" width="40" height="28" rx="7" fill="none" stroke="rgba(0,220,110,0.50)" strokeWidth="0.8" />
+      <g transform={`translate(${gazeX}, ${gazeY})`} style={{ transition: 'transform 0.55s ease-in-out' }}>
+        <rect x="22" y={eyeY} width="10" height={eyeH} rx="3" fill="white" opacity="0.96" filter="url(#erEyeGlow)" />
+        <rect x="40" y={eyeY} width="10" height={eyeH} rx="3" fill="white" opacity="0.96" filter="url(#erEyeGlow)" />
+      </g>
+    </svg>
+  );
+}
+
+const POLICY_SECTIONS = [
+  {
+    title: 'مهمتنا',
+    text: 'تهدف منصة LiraPro إلى توفير بيانات موثوقة وشفافة لأسعار الصرف والسلع للمستخدمين في سوريا. دقة الأسعار المُدخلة تؤثر مباشرةً على ثقة المستخدمين بالمنصة وقراراتهم الاقتصادية اليومية.',
+  },
+  {
+    title: 'قواعد إضافة الأسعار',
+    text: 'يجب أن تعكس الأسعار المُدخلة الأسعار الفعلية التي تتعامل بها. يُحظر إدخال أسعار مضللة أو مبالغ فيها أو خارجة عن نطاق السوق. يُلزم البائع بتحديث أسعاره بما يتناسب مع التكرار المُختار (يومياً / أسبوعياً / شهرياً).',
+  },
+  {
+    title: 'تكرار التحديث',
+    text: 'عند إضافة سعر تختار مدة صلاحيته: يومية (48 ساعة)، أسبوعية (7 أيام)، أو شهرية (30 يوماً). تحذير تلقائي يُرسل قبل انتهاء الصلاحية. الأسعار المنتهية تُخفى تلقائياً عن المستخدمين حتى يُحدّثها صاحبها.',
+  },
+  {
+    title: 'الخصوصية وحماية البيانات',
+    text: 'بيانات نشاطك التجاري المُدخلة ستكون مرئية للعموم ضمن صفحة ملفك. لن نشارك معلوماتك الشخصية مع أطراف ثالثة. يحق لك حذف أسعارك أو طلب إزالة حسابك في أي وقت.',
+  },
+  {
+    title: 'عواقب المخالفات',
+    text: 'في حال رصد أسعار مضللة أو مخالفة للسياسات، يحق للمنصة: تقليل درجة الموثوقية، تعليق نشاط المتجر مؤقتاً، أو إزالة الحساب نهائياً في حالات التكرار. نعتمد نظام تقييم المستخدمين للمراقبة المستمرة.',
+  },
+];
+
+function PolicyModal({ onAccept, onAccept7Days, onClose }: {
+  onAccept: () => void;
+  onAccept7Days: () => void;
+  onClose: () => void;
+}) {
+  const [agreed, setAgreed] = useState(false);
+  return (
+    <motion.div
+      className="fixed inset-0 z-[120] flex items-end justify-center"
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      onClick={e => e.target === e.currentTarget && onClose()}
+    >
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+      <motion.div
+        className="relative w-full max-w-md bg-card rounded-t-3xl shadow-2xl flex flex-col max-h-[90vh]"
+        initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
+        transition={{ type: 'spring', damping: 24, stiffness: 360, mass: 0.9 }}
+      >
+        <div className="sticky top-0 bg-card px-4 pt-4 pb-3 border-b border-border rounded-t-3xl flex-shrink-0">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: '#f59e0b18' }}>
+              <AlertCircle className="w-5 h-5" style={{ color: '#f59e0b' }} />
+            </div>
+            <div className="flex-1">
+              <h3 className="font-black text-sm leading-tight">سياسة إضافة الأسعار</h3>
+              <p className="text-xs text-muted-foreground mt-0.5">يرجى قراءة هذه السياسة بعناية قبل إضافة الأسعار</p>
+            </div>
+            <button type="button" onClick={onClose} className="p-1.5 hover:bg-secondary rounded-lg">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="overflow-y-auto flex-1 px-4 py-3 flex flex-col gap-4">
+          {POLICY_SECTIONS.map((sec, i) => (
+            <div key={i} className="flex flex-col gap-1.5">
+              <h4 className="text-xs font-black text-foreground flex items-center gap-1.5">
+                <span className="w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-black text-white flex-shrink-0" style={{ background: '#D20073' }}>{i + 1}</span>
+                {sec.title}
+              </h4>
+              <p className="text-[11px] leading-relaxed text-muted-foreground pr-5">{sec.text}</p>
+            </div>
+          ))}
+
+          <div className="bg-secondary/50 rounded-2xl p-3 text-[10px] text-muted-foreground leading-relaxed border border-border/50">
+            باستخدام خاصية إضافة الأسعار، فإنك توافق على الشروط أعلاه وتقر بأن الأسعار المُدخلة دقيقة وتعكس الأسعار الفعلية لنشاطك التجاري.
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setAgreed(v => !v)}
+            className="flex items-start gap-2.5 text-right w-full"
+          >
+            <div className={`w-5 h-5 rounded-lg border-2 flex items-center justify-center flex-shrink-0 mt-0.5 transition-colors ${agreed ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>
+              {agreed && <CheckCircle className="w-3 h-3 text-white" />}
+            </div>
+            <p className="text-xs leading-relaxed text-foreground">
+              أقر بأنني قرأت وفهمت سياسة إضافة الأسعار وأوافق على الالتزام بها
+            </p>
+          </button>
+        </div>
+
+        <div className="flex-shrink-0 px-4 pb-4 pt-3 border-t border-border flex flex-col gap-2">
+          <Button
+            onClick={onAccept}
+            disabled={!agreed}
+            className="w-full h-11 font-black rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+          >
+            <CheckCircle className="w-4 h-4 ml-2" />
+            القبول والمتابعة
+          </Button>
+          <button
+            type="button"
+            onClick={onAccept7Days}
+            disabled={!agreed}
+            className="w-full h-10 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40"
+          >
+            عدم العرض لمدة 7 أيام
+          </button>
+        </div>
+      </motion.div>
+    </motion.div>
   );
 }
 
@@ -316,6 +432,9 @@ function PriceFormModal({
     notes: editData?.notes ?? '',
     quantity: editData?.quantity ?? '',
   });
+  const [updateFrequency, setUpdateFrequency] = useState<'daily' | 'weekly' | 'monthly'>(
+    (editData as (VendorPrice & { updateFrequency?: string }) | null | undefined)?.updateFrequency as 'daily' | 'weekly' | 'monthly' ?? 'daily'
+  );
   const [saving, setSaving] = useState(false);
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -353,7 +472,7 @@ function PriceFormModal({
 
     if (!finalName || !form.price) { toast.error('يرجى تعبئة الحقول المطلوبة'); return; }
     setSaving(true);
-    await onSave({ ...form, productNameAr: finalName, unit: finalUnit });
+    await onSave({ ...form, productNameAr: finalName, unit: finalUnit, updateFrequency });
     setSaving(false);
   };
 
@@ -379,6 +498,34 @@ function PriceFormModal({
 
         <form onSubmit={handleSave} className="flex flex-col overflow-y-auto">
           <div className="p-4 flex flex-col gap-3" dir="rtl">
+
+            {/* Frequency selector — always at top */}
+            {!editData && (
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-black text-foreground/70">تكرار التحديث *</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {([
+                    { val: 'daily',   label: 'يومياً',   sub: '48 ساعة' },
+                    { val: 'weekly',  label: 'أسبوعياً', sub: '7 أيام' },
+                    { val: 'monthly', label: 'شهرياً',   sub: '30 يوماً' },
+                  ] as const).map(opt => (
+                    <button
+                      key={opt.val}
+                      type="button"
+                      onClick={() => setUpdateFrequency(opt.val)}
+                      className={`flex flex-col items-center py-2 px-1 rounded-xl border-2 text-center transition-all ${
+                        updateFrequency === opt.val
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border bg-background text-muted-foreground hover:border-primary/50'
+                      }`}
+                    >
+                      <span className="text-xs font-black">{opt.label}</span>
+                      <span className="text-[9px] opacity-70">{opt.sub}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* CURRENCY EXCHANGE */}
             {isCurrency && (
@@ -565,53 +712,41 @@ export default function VendorDashboard() {
   const logoInputRef = useRef<HTMLInputElement>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [activePage, setActivePage] = useState<'dashboard' | 'followers' | 'ads'>('dashboard');
-  const [followers, setFollowers] = useState<FollowerItem[]>([]);
-  const [followersLoading, setFollowersLoading] = useState(false);
+  const [showPolicyModal, setShowPolicyModal] = useState(false);
 
   const authFetch = useCallback(async (url: string, opts?: RequestInit) => {
     const token = await getToken();
     return fetch(url, { ...opts, headers: { ...(opts?.headers as Record<string, string>), Authorization: `Bearer ${token}` } });
   }, [getToken]);
 
-  const fetchFollowers = useCallback(async () => {
-    setFollowersLoading(true);
-    try {
-      const res = await authFetch('/api/vendor/my-followers');
-      if (res.ok) setFollowers(await res.json() as FollowerItem[]);
-    } catch { /**/ }
-    setFollowersLoading(false);
-  }, [authFetch]);
-
-  useEffect(() => {
-    if (userId) void fetchFollowers();
-  }, [userId, fetchFollowers]);
-
   const { data: dashData, isLoading: loading, refetch: loadAll } = useQuery({
     queryKey: ['vendor-dashboard', userId],
     queryFn: async () => {
-      // Profile must succeed for the dashboard to render — fetch it first
       const profileRes = await authFetch('/api/vendor/profile');
-      if (profileRes.status === 403) return { notVendor: true as const, profile: null as VendorProfile | null, stats: null as VendorStats | null, prices: [] as VendorPrice[] };
+      if (profileRes.status === 403) return { notVendor: true as const, profile: null as VendorProfile | null, stats: null as VendorStats | null, prices: [] as VendorPrice[], followers: [] as FollowerItem[] };
       const profile = profileRes.ok ? await profileRes.json() as VendorProfile : null;
       if (profile) { try { localStorage.setItem('syp-is-vendor', '1'); } catch { /**/ } }
 
-      // Stats and prices are optional — failures silently degrade to null/empty
-      const [statsRes, pricesRes] = await Promise.all([
+      const [statsRes, pricesRes, followersRes] = await Promise.all([
         authFetch('/api/vendor/stats').catch(() => null),
         authFetch('/api/vendor/prices').catch(() => null),
+        authFetch('/api/vendor/my-followers').catch(() => null),
       ]);
-      const stats  = statsRes?.ok  ? await statsRes.json().catch(() => null) as VendorStats | null  : null;
-      const prices = pricesRes?.ok ? await pricesRes.json().catch(() => [])  as VendorPrice[]       : [];
-      return { notVendor: false as const, profile, stats, prices };
+      const stats     = statsRes?.ok     ? await statsRes.json().catch(() => null) as VendorStats | null  : null;
+      const prices    = pricesRes?.ok    ? await pricesRes.json().catch(() => [])  as VendorPrice[]       : [];
+      const followers = followersRes?.ok ? await followersRes.json().catch(() => []) as FollowerItem[]    : [];
+      return { notVendor: false as const, profile, stats, prices, followers };
     },
     enabled: !!userId,
     staleTime: 0,
     retry: false,
   });
 
-  const profile  = dashData?.profile  ?? null;
-  const stats    = dashData?.stats    ?? null;
-  const prices   = dashData?.prices   ?? [];
+  const profile   = dashData?.profile   ?? null;
+  const stats     = dashData?.stats     ?? null;
+  const prices    = dashData?.prices    ?? [];
+  const followers = dashData?.followers ?? [];
+  const followersLoading = loading;
   const notVendor = dashData?.notVendor ?? false;
 
   // Manage suspension flag:
@@ -881,7 +1016,7 @@ export default function VendorDashboard() {
         {/* Stats row */}
         <div className="grid grid-cols-2 gap-3">
           {[
-            { label: 'إجمالي الأسعار', value: stats?.totalPrices ?? 0, icon: DollarSign, color: '#003C32' },
+            { label: 'إجمالي الأسعار', value: stats?.totalPrices ?? 0, icon: DollarSign, color: '#22c55e' },
             { label: 'إجمالي المشاهدات', value: stats?.totalViews ?? 0, icon: Eye, color: '#0284c7' },
           ].map(s => (
             <Card key={s.label} className="border-none shadow-sm">
@@ -890,7 +1025,11 @@ export default function VendorDashboard() {
                   <s.icon className="w-4 h-4" style={{ color: s.color }} />
                 </div>
                 <div>
-                  <p className="text-xl font-black" style={{ color: s.color }}>{formatNum(s.value, { decimals: 0 })}</p>
+                  {isRefreshing ? (
+                    <div className="w-10 h-6 bg-secondary rounded animate-pulse mb-0.5" />
+                  ) : (
+                    <p className="text-xl font-black" style={{ color: s.color }}>{formatNum(s.value, { decimals: 0 })}</p>
+                  )}
                   <p className="text-[10px] text-muted-foreground">{s.label}</p>
                 </div>
               </CardContent>
@@ -900,7 +1039,7 @@ export default function VendorDashboard() {
         {/* Second row: Followers + Ads */}
         <div className="grid grid-cols-2 gap-3">
           <Card className="border-none shadow-sm cursor-pointer active:scale-[0.98] transition-transform"
-            onClick={() => { setActivePage('followers'); void fetchFollowers(); }}>
+            onClick={() => setActivePage('followers')}>
             <CardContent className="p-3 flex items-center gap-2">
               <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: '#7c3aed18' }}>
                 <Users className="w-4 h-4" style={{ color: '#7c3aed' }} />
@@ -918,11 +1057,11 @@ export default function VendorDashboard() {
           <Card className="border-none shadow-sm cursor-pointer active:scale-[0.98] transition-transform"
             onClick={() => setActivePage('ads')}>
             <CardContent className="p-3 flex items-center gap-2">
-              <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: '#d9770618' }}>
-                <Megaphone className="w-4 h-4" style={{ color: '#d97706' }} />
+              <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: '#ef444418' }}>
+                <Megaphone className="w-4 h-4" style={{ color: '#ef4444' }} />
               </div>
               <div>
-                <p className="text-xl font-black" style={{ color: '#d97706' }}>—</p>
+                <p className="text-xl font-black" style={{ color: '#ef4444' }}>—</p>
                 <p className="text-[10px] text-muted-foreground">الإعلانات</p>
               </div>
             </CardContent>
@@ -1049,7 +1188,8 @@ export default function VendorDashboard() {
             <button
               type="button"
               onClick={e => { e.stopPropagation(); navigate(`/app/vendor-profile/${profile?.supabaseId ?? ''}`); }}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 text-xs font-bold hover:bg-blue-100 transition-colors w-full justify-center mt-0.5"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-colors w-full justify-center mt-0.5"
+              style={{ background: '#D2007318', color: '#D20073' }}
             >
               <Eye className="w-3.5 h-3.5" />
               عرض كما يظهر للمستخدمين
@@ -1078,7 +1218,13 @@ export default function VendorDashboard() {
 
         {activeTab === 'prices' && (
           <>
-            <Button onClick={() => { setEditPrice(null); setShowForm(true); }}
+            <Button onClick={() => {
+              const policyTs = (() => { try { return localStorage.getItem('syp-price-policy-ts'); } catch { return null; } })();
+              const sevenDays = 7 * 24 * 60 * 60 * 1000;
+              const needsPolicy = !policyTs || (Date.now() - parseInt(policyTs)) > sevenDays;
+              if (needsPolicy) { setShowPolicyModal(true); }
+              else { setEditPrice(null); setShowForm(true); }
+            }}
               className="w-full h-12 font-black gap-2 rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90">
               <Plus className="w-5 h-5" /> إضافة سعر جديد
             </Button>
@@ -1163,29 +1309,27 @@ export default function VendorDashboard() {
                 ))}
               </CardContent>
             </Card>
-            <Card className="border-none shadow-sm">
-              <CardContent className="p-4">
-                <h3 className="font-black text-sm mb-3">كيف تزيد موثوقيتك؟</h3>
-                {[
-                  { tip: 'حدّث أسعارك يومياً لتبقى دقيقة وموثوقة', done: stats && stats.totalPrices > 0 },
-                  { tip: 'أضف سعر الشراء والبيع لمزيد من الدقة', done: prices.some(p => p.priceBuy || p.priceSell) },
-                  { tip: 'أضف ملاحظات توضيحية للأسعار', done: prices.some(p => p.notes) },
-                  { tip: 'أضف 5 أسعار أو أكثر', done: stats && stats.totalPrices >= 5 },
-                ].map((tip, i) => (
-                  <div key={i} className="flex items-start gap-2 py-2 border-b border-border/40 last:border-0">
-                    <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${tip.done ? 'bg-green-100 text-green-600' : 'bg-secondary text-muted-foreground'}`}>
-                      {tip.done ? <CheckCircle className="w-3 h-3" /> : <AlertCircle className="w-3 h-3" />}
-                    </div>
-                    <p className={`text-xs leading-relaxed ${tip.done ? 'line-through text-muted-foreground' : ''}`}>{tip.tip}</p>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
           </div>
         )}
         </> )}
         {/* End activePage === dashboard */}
       </div>
+
+      {/* Policy Modal */}
+      <AnimatePresence>
+        {showPolicyModal && (
+          <PolicyModal
+            onAccept={() => { setShowPolicyModal(false); setEditPrice(null); setShowForm(true); }}
+            onAccept7Days={() => {
+              try { localStorage.setItem('syp-price-policy-ts', String(Date.now())); } catch { /**/ }
+              setShowPolicyModal(false);
+              setEditPrice(null);
+              setShowForm(true);
+            }}
+            onClose={() => setShowPolicyModal(false)}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Delete Confirm Modal */}
       <AnimatePresence>
