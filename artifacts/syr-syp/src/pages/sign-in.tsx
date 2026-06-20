@@ -143,15 +143,13 @@ export default function SignInPage() {
                 )}
                 {emailExists === true && !emailChecking && (
                   <div className="absolute left-3 top-1/2 -translate-y-1/2">
-                    <span className="text-xs font-bold email-verified">✓</span>
+                    <svg className="w-4 h-4" viewBox="0 0 16 16" fill="none">
+                      <circle cx="8" cy="8" r="8" fill="#16a34a" opacity="0.15"/>
+                      <path d="M4.5 8.5L6.5 10.5L11.5 5.5" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
                   </div>
                 )}
               </div>
-              {emailExists === true && (
-                <p className="text-xs email-verified font-semibold">
-                  ✓ البريد الإلكتروني مسجّل مسبقاً
-                </p>
-              )}
             </div>
 
             <div className="flex flex-col gap-1.5">

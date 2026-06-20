@@ -4,12 +4,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useLocation } from 'wouter';
 import {
   ChevronLeft, Plus, Edit3, Trash2, Eye, TrendingUp, Star, BarChart2,
-  MapPin, Loader2, CheckCircle, X, AlertCircle, RefreshCw,
+  MapPin, Loader2, CheckCircle, Check, X, AlertCircle, RefreshCw, ExternalLink,
   Building2, Shield, ShieldOff, ChevronDown, DollarSign, Camera, MessageCircle, Timer,
   Users, Megaphone, ArrowLeft, UserCheck, BadgeCheck
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/auth-context';
 import { useApp } from '@/context/app-context';
 import { toast } from 'sonner';
@@ -91,24 +92,47 @@ function EmptyRobotIcon() {
 
 const POLICY_SECTIONS = [
   {
-    title: 'مهمتنا',
-    text: 'تهدف منصة LiraPro إلى توفير بيانات موثوقة وشفافة لأسعار الصرف والسلع للمستخدمين في سوريا. دقة الأسعار المُدخلة تؤثر مباشرةً على ثقة المستخدمين بالمنصة وقراراتهم الاقتصادية اليومية.',
+    title: 'السعر متغير بفترات متفاوتة يومياً تقريباً',
+    bullets: [
+      'يتم عرض ومشاركة مصدر الأسعار لكل سعر تضيفه من الفئات المحددة لمدة يومين.',
+      'إذا لم تحدث سعرك بعد 24 ساعة من نشره يكتب على بطاقة المصدر الخاصة بك: "قد يكون السعر غير محدث".',
+      'إذا لم تحدث سعرك بعد 48 ساعة من نشره يتم تعطيل عرض مصدرك ويتم إزالة سعرك واسم النشاط تلقائياً من قائمة المصدر مؤقتاً حتى تقوم بتحديث السعر، سيصلك إشعار قبل انتهاء المدة بساعتين.',
+      'عند تحديثك للسعر يتم تفعيل عرض مصدرك بشكل تلقائي.',
+    ],
   },
   {
-    title: 'قواعد إضافة الأسعار',
-    text: 'يجب أن تعكس الأسعار المُدخلة الأسعار الفعلية التي تتعامل بها. يُحظر إدخال أسعار مضللة أو مبالغ فيها أو خارجة عن نطاق السوق. يُلزم البائع بتحديث أسعاره بما يتناسب مع التكرار المُختار (يومياً / أسبوعياً / شهرياً).',
+    title: 'السعر متغير بفترات متفاوتة أسبوعياً تقريباً',
+    bullets: [
+      'يتم عرض ومشاركة مصدر الأسعار لكل سعر تضيفه من الفئات المحددة لمدة 7 أيام.',
+      'إذا لم تحدث سعرك بعد 5 أيام من نشره يكتب على بطاقة المصدر: "قد يكون السعر غير محدث".',
+      'إذا لم تحدث سعرك بعد 7 أيام من نشره يتم تعطيل عرض مصدرك وإزالة سعرك واسم النشاط تلقائياً مؤقتاً، سيصلك إشعار قبل انتهاء المدة بساعتين.',
+      'عند تحديثك للسعر يتم تفعيل عرض مصدرك بشكل تلقائي.',
+    ],
   },
   {
-    title: 'تكرار التحديث',
-    text: 'عند إضافة سعر تختار مدة صلاحيته: يومية (48 ساعة)، أسبوعية (7 أيام)، أو شهرية (30 يوماً). تحذير تلقائي يُرسل قبل انتهاء الصلاحية. الأسعار المنتهية تُخفى تلقائياً عن المستخدمين حتى يُحدّثها صاحبها.',
+    title: 'السعر متغير بفترات متفاوتة شهرياً تقريباً',
+    bullets: [
+      'يتم عرض ومشاركة مصدر الأسعار لكل سعر تضيفه من الفئات المحددة لمدة 30 يوم.',
+      'إذا لم تحدث سعرك بعد 15 يوم من نشره يكتب على بطاقة المصدر: "قد يكون السعر غير محدث".',
+      'إذا لم تحدث سعرك بعد 30 يوم يتم تعطيل عرض مصدرك وإزالة سعرك واسم النشاط تلقائياً مؤقتاً، سيصلك إشعار قبل انتهاء المدة بساعتين.',
+      'عند تحديثك للسعر يتم تفعيل عرض مصدرك بشكل تلقائي.',
+    ],
   },
   {
-    title: 'الخصوصية وحماية البيانات',
-    text: 'بيانات نشاطك التجاري المُدخلة ستكون مرئية للعموم ضمن صفحة ملفك. لن نشارك معلوماتك الشخصية مع أطراف ثالثة. يحق لك حذف أسعارك أو طلب إزالة حسابك في أي وقت.',
+    title: 'لماذا نقوم بإضافة هذه السياسات',
+    bullets: [
+      'نحن نريد ضمان عرض الأسعار بشكل دقيق ومحدث بانتظام لكي يطلع عليها المواطن السوري بشكل موثوق.',
+      'هدفنا تسهيل اطلاع المواطن على جميع الأسعار بشكل سريع وسهل وموثوق حسب موقعه أو المحافظة المحددة من خلال مساهمتكم في نشر وتحديث الأسعار.',
+      'عندما تقوم بالمساهمة في نشر الأسعار بشكل دقيق ومحدث دورياً، اعلم أن مساهمتك تعم بالفائدة إلى المجتمع السوري ولك أيضاً. وفقاً لدراساتنا هناك نسبة كبيرة جداً في الحصول على عملاء محتملين.',
+    ],
   },
   {
-    title: 'عواقب المخالفات',
-    text: 'في حال رصد أسعار مضللة أو مخالفة للسياسات، يحق للمنصة: تقليل درجة الموثوقية، تعليق نشاط المتجر مؤقتاً، أو إزالة الحساب نهائياً في حالات التكرار. نعتمد نظام تقييم المستخدمين للمراقبة المستمرة.',
+    title: 'ميزة قيد الدراسة',
+    bullets: [
+      'نحن نقوم بدراسة جدوى ميزة جديدة لمزودي الأسعار قد تحقق لهم دخلاً إضافياً من خلال مساهمتهم.',
+      'ملاحظة: الميزة قيد الدراسة وقد تكون غير مضمونة.',
+      'لمزيد من المعلومات حول السياسات يرجى قراءة سياسة الخصوصية لمزودي الأسعار.',
+    ],
   },
 ];
 
@@ -126,18 +150,19 @@ function PolicyModal({ onAccept, onAccept7Days, onClose }: {
     >
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       <motion.div
-        className="relative w-full max-w-md bg-card rounded-t-3xl shadow-2xl flex flex-col max-h-[90vh]"
+        className="relative w-full max-w-md bg-card rounded-t-3xl shadow-2xl flex flex-col max-h-[92vh]"
         initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
         transition={{ type: 'spring', damping: 24, stiffness: 360, mass: 0.9 }}
       >
+        {/* Header */}
         <div className="sticky top-0 bg-card px-4 pt-4 pb-3 border-b border-border rounded-t-3xl flex-shrink-0">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: '#f59e0b18' }}>
               <AlertCircle className="w-5 h-5" style={{ color: '#f59e0b' }} />
             </div>
             <div className="flex-1">
-              <h3 className="font-black text-sm leading-tight">سياسة إضافة الأسعار</h3>
-              <p className="text-xs text-muted-foreground mt-0.5">يرجى قراءة هذه السياسة بعناية قبل إضافة الأسعار</p>
+              <h3 className="font-black text-sm leading-tight">يرجى قراءة هذه الصفحة بعناية قبل إضافة الأسعار</h3>
+              <p className="text-[11px] text-muted-foreground mt-0.5">لضمان بقاء عرض أسعارك نشطة وموثوقة، يجب تحديثها بانتظام وفقاً للجدول الزمني التالي</p>
             </div>
             <button type="button" onClick={onClose} className="p-1.5 hover:bg-secondary rounded-lg">
               <X className="w-4 h-4" />
@@ -145,42 +170,66 @@ function PolicyModal({ onAccept, onAccept7Days, onClose }: {
           </div>
         </div>
 
+        {/* Scrollable content */}
         <div className="overflow-y-auto flex-1 px-4 py-3 flex flex-col gap-4">
           {POLICY_SECTIONS.map((sec, i) => (
-            <div key={i} className="flex flex-col gap-1.5">
+            <div key={i} className="rounded-2xl border border-border/60 p-3 flex flex-col gap-2">
               <h4 className="text-xs font-black text-foreground flex items-center gap-1.5">
-                <span className="w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-black text-white flex-shrink-0" style={{ background: '#D20073' }}>{i + 1}</span>
+                <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black text-white flex-shrink-0" style={{ background: '#D20073' }}>{i + 1}</span>
                 {sec.title}
               </h4>
-              <p className="text-[11px] leading-relaxed text-muted-foreground pr-5">{sec.text}</p>
+              <ul className="flex flex-col gap-1.5 pr-2">
+                {sec.bullets.map((b, bi) => (
+                  <li key={bi} className="flex items-start gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-primary/60 flex-shrink-0 mt-1.5" />
+                    <span className="text-[11px] leading-relaxed text-muted-foreground">{b}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           ))}
 
-          <div className="bg-secondary/50 rounded-2xl p-3 text-[10px] text-muted-foreground leading-relaxed border border-border/50">
-            باستخدام خاصية إضافة الأسعار، فإنك توافق على الشروط أعلاه وتقر بأن الأسعار المُدخلة دقيقة وتعكس الأسعار الفعلية لنشاطك التجاري.
+          {/* Privacy notice */}
+          <div className="bg-amber-50 dark:bg-amber-900/20 rounded-2xl p-3 text-[11px] text-amber-800 dark:text-amber-200 leading-relaxed border border-amber-200 dark:border-amber-800/40">
+            بصفتك عضواً لدينا في تزويد الأسعار يجب عليك الموافقة والإقرار بسياسة الخصوصية لدينا والالتزام بها قبل المساهمة في إضافة الأسعار.
           </div>
 
-          <button
-            type="button"
-            onClick={() => setAgreed(v => !v)}
-            className="flex items-start gap-2.5 text-right w-full"
-          >
-            <div className={`w-5 h-5 rounded-lg border-2 flex items-center justify-center flex-shrink-0 mt-0.5 transition-colors ${agreed ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>
-              {agreed && <CheckCircle className="w-3 h-3 text-white" />}
-            </div>
-            <p className="text-xs leading-relaxed text-foreground">
-              أقر بأنني قرأت وفهمت سياسة إضافة الأسعار وأوافق على الالتزام بها
-            </p>
-          </button>
+          {/* Privacy policy link + checkbox */}
+          <div className="flex flex-col gap-3">
+            <a
+              href="/app/privacy-vendors"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 text-xs font-bold text-primary underline underline-offset-2"
+              onClick={e => e.stopPropagation()}
+            >
+              <ExternalLink className="w-3.5 h-3.5 flex-shrink-0" />
+              سياسة الخصوصية لمزودي الأسعار
+            </a>
+
+            <button
+              type="button"
+              onClick={() => setAgreed(v => !v)}
+              className="flex items-start gap-2.5 text-right w-full"
+            >
+              <div className={`w-5 h-5 rounded-lg border-2 flex items-center justify-center flex-shrink-0 mt-0.5 transition-colors ${agreed ? 'bg-primary border-primary' : 'border-muted-foreground/60'}`}>
+                {agreed && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
+              </div>
+              <p className="text-xs leading-relaxed text-foreground">
+                أقر بأنني قرأت وفهمت سياسة الخصوصية لمزودي الأسعار وأوافق على الالتزام بها
+              </p>
+            </button>
+          </div>
         </div>
 
+        {/* Footer buttons */}
         <div className="flex-shrink-0 px-4 pb-4 pt-3 border-t border-border flex flex-col gap-2">
           <Button
             onClick={onAccept}
             disabled={!agreed}
             className="w-full h-11 font-black rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
           >
-            <CheckCircle className="w-4 h-4 ml-2" />
+            <Check className="w-4 h-4 ml-2" strokeWidth={3} />
             القبول والمتابعة
           </Button>
           <button
@@ -501,7 +550,7 @@ function PriceFormModal({
 
             {/* Frequency selector — always at top */}
             {!editData && (
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-2">
                 <label className="text-xs font-black text-foreground/70">تكرار التحديث *</label>
                 <div className="grid grid-cols-3 gap-2">
                   {([
@@ -524,6 +573,14 @@ function PriceFormModal({
                     </button>
                   ))}
                 </div>
+                {/* Description below selected option */}
+                <p className="text-[11px] text-muted-foreground bg-secondary/50 rounded-xl px-3 py-2 leading-relaxed">
+                  {updateFrequency === 'daily'
+                    ? '(السعر متغير بفترات متفاوتة يومياً تقريباً)'
+                    : updateFrequency === 'weekly'
+                    ? '(السعر متغير بفترات متفاوتة أسبوعياً تقريباً)'
+                    : '(السعر متغير بفترات متفاوتة شهرياً تقريباً)'}
+                </p>
               </div>
             )}
 
@@ -811,6 +868,7 @@ export default function VendorDashboard() {
   const handleRefresh = async () => {
     setIsRefreshing(true);
     await loadAll();
+    await new Promise(r => setTimeout(r, 300));
     setIsRefreshing(false);
   };
 
@@ -1012,7 +1070,59 @@ export default function VendorDashboard() {
         </button>
       </div>
 
-      <div className="px-4 pt-4 flex flex-col gap-4">
+      {/* Full skeleton overlay during refresh */}
+      {isRefreshing && (
+        <div className="px-4 pt-4 flex flex-col gap-4">
+          <div className="grid grid-cols-2 gap-3">
+            {[1,2].map(i => (
+              <Card key={i} className="border-none shadow-sm">
+                <CardContent className="p-3 flex items-center gap-2">
+                  <Skeleton className="w-9 h-9 rounded-xl flex-shrink-0" />
+                  <div className="flex-1 flex flex-col gap-1.5">
+                    <Skeleton className="h-6 w-12 rounded" />
+                    <Skeleton className="h-2.5 w-20 rounded" />
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            {[1,2,3].map(i => (
+              <Card key={i} className="border-none shadow-sm">
+                <CardContent className="p-3 flex flex-col gap-2 items-center">
+                  <Skeleton className="w-9 h-9 rounded-xl" />
+                  <Skeleton className="h-5 w-10 rounded" />
+                  <Skeleton className="h-2.5 w-14 rounded" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <Card className="border-none shadow-sm">
+            <CardContent className="p-4 flex gap-3 items-center">
+              <Skeleton className="w-14 h-14 rounded-2xl flex-shrink-0" />
+              <div className="flex-1 flex flex-col gap-2">
+                <Skeleton className="h-4 w-40 rounded" />
+                <Skeleton className="h-3 w-28 rounded" />
+                <Skeleton className="h-3 w-20 rounded" />
+              </div>
+            </CardContent>
+          </Card>
+          {[1,2,3,4].map(i => (
+            <Card key={i} className="border-none shadow-sm">
+              <CardContent className="p-4 flex gap-3 items-start">
+                <Skeleton className="w-9 h-9 rounded-xl flex-shrink-0" />
+                <div className="flex-1 flex flex-col gap-2">
+                  <Skeleton className="h-4 w-32 rounded" />
+                  <Skeleton className="h-3 w-44 rounded" />
+                  <Skeleton className="h-3 w-20 rounded" />
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <div className={`px-4 pt-4 flex flex-col gap-4 ${isRefreshing ? 'hidden' : ''}`}>
         {/* Stats row */}
         <div className="grid grid-cols-2 gap-3">
           {[
@@ -1048,7 +1158,7 @@ export default function VendorDashboard() {
                 {followersLoading ? (
                   <div className="w-8 h-6 bg-violet-100 dark:bg-violet-900/30 rounded animate-pulse mb-0.5" />
                 ) : (
-                  <p className="text-xl font-black" style={{ color: '#7c3aed' }}>{followers.length}</p>
+                  <p className="text-xl font-black" style={{ color: '#7c3aed' }}>{formatNum(followers.length, { decimals: 0 })}</p>
                 )}
                 <p className="text-[10px] text-muted-foreground">المتابعون</p>
               </div>
@@ -1110,8 +1220,8 @@ export default function VendorDashboard() {
         {activePage === 'ads' && (
           <div className="flex flex-col items-center gap-4 py-12 text-center px-4">
             <motion.div animate={{ scale: [1, 1.04, 1] }} transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
-              className="w-16 h-16 rounded-2xl flex items-center justify-center bg-amber-50 dark:bg-amber-900/20">
-              <Megaphone className="w-8 h-8 text-amber-500" />
+              className="w-16 h-16 rounded-2xl flex items-center justify-center" style={{ background: '#ef444418' }}>
+              <Megaphone className="w-8 h-8" style={{ color: '#ef4444' }} />
             </motion.div>
             <p className="font-black text-base">الإعلانات</p>
             <p className="text-sm text-muted-foreground leading-relaxed">هذه الخاصية قيد التطوير<br />ستتمكن قريباً من نشر إعلاناتك هنا</p>
@@ -1270,8 +1380,8 @@ export default function VendorDashboard() {
                             )}
                             {(p.priceBuy || p.priceSell) && !(p.productNameAr.includes('ذهب') || p.productNameAr.includes('فضة')) && (
                               <>
-                                {p.priceBuy && <span className="text-xs bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 px-2 py-0.5 rounded-lg">شراء: {formatNum(p.priceBuy, { decimals: 0 })}</span>}
-                                {p.priceSell && <span className="text-xs bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 px-2 py-0.5 rounded-lg">بيع: {formatNum(p.priceSell, { decimals: 0 })}</span>}
+                                {p.priceBuy && <span className="text-sm font-bold bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 px-2 py-0.5 rounded-lg">شراء: {formatNum(p.priceBuy, { decimals: 0 })}</span>}
+                                {p.priceSell && <span className="text-sm font-bold bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 px-2 py-0.5 rounded-lg">بيع: {formatNum(p.priceSell, { decimals: 0 })}</span>}
                               </>
                             )}
                           </div>

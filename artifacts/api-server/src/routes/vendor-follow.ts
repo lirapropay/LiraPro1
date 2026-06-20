@@ -35,7 +35,9 @@ router.post("/vendor/follow/:vendorId", requireSupabaseAuth, async (req, res): P
       .eq("id", followerUserId)
       .single();
     const fp = followerProfile as Record<string, unknown> | null;
-    let followerName = (fp?.full_name as string) || (fp?.username as string) || (fp?.email as string)?.split("@")[0] || "";
+    const rawUsername = (fp?.username as string) ?? "";
+    const sanitizedUsername = rawUsername.includes("@") ? rawUsername.split("@")[0] : rawUsername;
+    let followerName = (fp?.full_name as string) || sanitizedUsername || (fp?.email as string)?.split("@")[0] || "";
     // Fallback to auth API if profiles table has no useful data
     if (!followerName) {
       try {
@@ -203,7 +205,16 @@ router.get("/vendor/my-followers", requireSupabaseAuth, async (req, res): Promis
       return {
         id: f.id,
         userId: uid,
-        displayName: (p?.full_name as string) || (p?.username as string) || auth?.fullName || (f.follower_display_name as string) || "مستخدم",
+        displayName: (() => {
+          const raw = (p?.full_name as string) || (() => {
+            const u = (p?.username as string) ?? "";
+            return u.includes("@") ? u.split("@")[0] : u;
+          })() || auth?.fullName || (() => {
+            const d = (f.follower_display_name as string) ?? "";
+            return d.includes("@") ? d.split("@")[0] : d;
+          })() || "مستخدم";
+          return raw;
+        })(),
         avatarUrl: (p?.avatar_url as string) || auth?.avatarUrl || null,
         isVerified: !!(p?.is_verified),
         followedAt: f.created_at,

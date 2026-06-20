@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLocation, useRoute } from 'wouter';
 
 const BTN = 72;
-const PEEK = 8;
+const PEEK = 10;
 const EDGE_SNAP = 70;
 
 export function FloatingAiButton() {

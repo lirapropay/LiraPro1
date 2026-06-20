@@ -79,10 +79,13 @@ export default function FollowingPage() {
     );
   }, [vendors, search]);
 
+  const [location] = useLocation();
+
   useEffect(() => {
     if (user) void loadFollowings();
     else setLoading(false);
-  }, [user, loadFollowings]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, loadFollowings, location]);
 
   const handleUnfollow = async (v: FollowedVendor) => {
     setUnfollowing(true);

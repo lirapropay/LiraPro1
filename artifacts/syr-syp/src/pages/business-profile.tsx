@@ -389,7 +389,7 @@ export default function BusinessProfilePage() {
             {[
               'حدّث أسعارك يومياً لتبقى دقيقة وموثوقة',
               'أضف سعر الشراء والبيع لمزيد من الدقة',
-              'أضف ملاحظات توضيحية للمنتجات',
+              'أضف ملاحظات توضيحية للأسعار',
               'أضف 5 أسعار أو أكثر لرفع درجة الموثوقية',
             ].map((tip, i) => (
               <div key={i} className="flex items-start gap-2 text-xs text-muted-foreground">
