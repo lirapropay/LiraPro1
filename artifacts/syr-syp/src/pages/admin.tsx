@@ -3329,7 +3329,16 @@ export default function AdminPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => { void queryClient.invalidateQueries({ queryKey: ['admin-stats', token] }); void queryClient.invalidateQueries({ queryKey: ['admin-users', token] }); void queryClient.invalidateQueries({ queryKey: ['admin-vendors', token] }); void queryClient.invalidateQueries({ queryKey: ['admin-notifications'] }); }}
+            <button type="button" onClick={() => {
+              const keys = [
+                ['admin-stats', token], ['admin-users', token], ['admin-vendors', token],
+                ['admin-notifications'], ['admin-deletion-reqs', token], ['admin-verify-reqs', token],
+                ['admin-errors', token], ['admin-vendor-apps', token], ['admin-tickets'],
+                ['admin-support-convs', token], ['admin-buy-sell-overrides'], ['admin-broadcast'],
+                ['admin-gold-override'], ['admin-metal-rates'], ['admin-syp-rate'],
+              ];
+              keys.forEach(k => void queryClient.invalidateQueries({ queryKey: k }));
+            }}
               className="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition-colors">
               <RefreshCw className="w-4 h-4 text-white" />
             </button>
