@@ -15,6 +15,7 @@ export const vendorPricesTable = pgTable("vendor_prices", {
   governorate: text("governorate"),
   city: text("city"),
   isActive: boolean("is_active").notNull().default(true),
+  updateFrequency: text("update_frequency").notNull().default("daily"),
   expiresAt: timestamp("expires_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -38,6 +39,7 @@ export const updateVendorPriceSchema = z.object({
   governorate: z.string().optional().nullable(),
   city: z.string().optional().nullable(),
   isActive: z.boolean().optional(),
+  updateFrequency: z.enum(["daily", "weekly", "monthly"]).optional(),
 });
 
 export type InsertVendorPrice = z.infer<typeof insertVendorPriceSchema>;

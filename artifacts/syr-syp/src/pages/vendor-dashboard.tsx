@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useLocation } from 'wouter';
 import {
   ChevronLeft, Plus, Edit3, Trash2, Eye, TrendingUp, Star, BarChart2,
-  MapPin, Loader2, CheckCircle, Check, X, AlertCircle, RefreshCw, ExternalLink,
+  MapPin, Loader2, CheckCircle, Check, X, AlertCircle, XCircle, RefreshCw, ExternalLink,
   Building2, Shield, ShieldOff, ChevronDown, ChevronUp, DollarSign, Camera, MessageCircle, Timer,
   Users, Megaphone, ArrowLeft, UserCheck, BadgeCheck, Clock
 } from 'lucide-react';
@@ -362,6 +362,8 @@ interface VendorStats {
   trustScore: number;
   totalPrices: number;
   activePrices: number;
+  needsUpdatePrices: number;
+  disabledPrices: number;
   totalViews: number;
   businessName: string;
   category: string;
@@ -1175,7 +1177,9 @@ export default function VendorDashboard() {
         {/* Stats row */}
         <div className="grid grid-cols-2 gap-3">
           {[
-            { label: 'إجمالي الأسعار', value: stats?.totalPrices ?? 0, icon: DollarSign, color: '#22c55e' },
+            { label: 'أسعار نشطة', value: stats?.activePrices ?? 0, icon: DollarSign, color: '#22c55e' },
+            { label: 'تحتاج تحديث', value: stats?.needsUpdatePrices ?? 0, icon: AlertCircle, color: '#f97316' },
+            { label: 'معطلة', value: stats?.disabledPrices ?? 0, icon: XCircle, color: '#ef4444' },
             { label: 'إجمالي المشاهدات', value: stats?.totalViews ?? 0, icon: Eye, color: '#0284c7' },
           ].map(s => (
             <Card key={s.label} className="border-none shadow-sm">
@@ -1437,8 +1441,8 @@ export default function VendorDashboard() {
                               )}
                               {(p.priceBuy || p.priceSell) && !(p.productNameAr.includes('ذهب') || p.productNameAr.includes('فضة')) && (
                                 <>
-                                  {p.priceBuy && <span className="text-sm font-black bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 px-2.5 py-1 rounded-lg">شراء: {formatNum(p.priceBuy, { decimals: 0 })}</span>}
-                                  {p.priceSell && <span className="text-sm font-black bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 px-2.5 py-1 rounded-lg">بيع: {formatNum(p.priceSell, { decimals: 0 })}</span>}
+                                  {p.priceBuy && <span className="text-base font-black bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 px-2.5 py-1.5 rounded-lg">شراء: {formatNum(p.priceBuy, { decimals: 0 })}</span>}
+                                  {p.priceSell && <span className="text-base font-black bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 px-2.5 py-1.5 rounded-lg">بيع: {formatNum(p.priceSell, { decimals: 0 })}</span>}
                                 </>
                               )}
                             </div>
@@ -1475,6 +1479,8 @@ export default function VendorDashboard() {
                 <h3 className="font-black text-sm">إحصائياتك</h3>
                 {[
                   { label: 'الأسعار النشطة', value: stats?.activePrices ?? 0, color: '#22c55e' },
+                  { label: 'تحتاج تحديث', value: stats?.needsUpdatePrices ?? 0, color: '#f97316' },
+                  { label: 'المعطلة', value: stats?.disabledPrices ?? 0, color: '#ef4444' },
                   { label: 'إجمالي الأسعار', value: stats?.totalPrices ?? 0, color: '#003C32' },
                   { label: 'إجمالي المشاهدات', value: stats?.totalViews ?? 0, color: '#0284c7' },
                   { label: 'عدد المتابعين', value: followers.length, color: '#7c3aed' },

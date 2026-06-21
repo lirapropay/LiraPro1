@@ -19,7 +19,6 @@ router.get("/admin/vendors/:vendorId/prices", async (req, res): Promise<void> =>
     const { supabaseAdmin } = await import("../lib/supabase-admin.js");
     const raw = req.params.vendorId;
 
-    // The admin passes supabaseId (user_id). Resolve to the vendors.id record first.
     let resolvedId = raw;
     const { data: byId } = await supabaseAdmin!
       .from("vendors").select("id").eq("id", raw).maybeSingle();
@@ -67,6 +66,155 @@ router.delete("/admin/prices/:id", async (req, res): Promise<void> => {
     res.status(204).end();
   } catch (err) {
     req.log.error({ err }, "Failed to delete price");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// ── Get vendor followers (admin view) ─────────────────────────────────────────
+router.get("/admin/vendors/:vendorId/followers", async (req, res): Promise<void> => {
+  if (!checkAdmin(req, res)) return;
+  try {
+    const { supabaseAdmin } = await import("../lib/supabase-admin.js");
+    const { vendorId } = req.params;
+
+    // Resolve vendor_id
+    let resolvedId = vendorId;
+    const { data: byId } = await supabaseAdmin!.from("vendors").select("id").eq("id", vendorId).maybeSingle();
+    if (!byId) {
+      const { data: byUserId } = await supabaseAdmin!.from("vendors").select("id").eq("user_id", vendorId).maybeSingle();
+      if (byUserId) resolvedId = (byUserId as Record<string, unknown>).id as string;
+    }
+
+    const { data: followers } = await supabaseAdmin!
+      .from("vendor_followers")
+      .select("vendor_id, follower_user_id, follower_display_name, created_at")
+      .eq("vendor_id", resolvedId)
+      .order("created_at", { ascending: false });
+
+    // Get actions (removed/blocked) for this vendor
+    const { data: actions } = await supabaseAdmin!
+      .from("vendor_follower_actions")
+      .select("follower_user_id, action, created_at")
+      .eq("vendor_id", resolvedId);
+
+    const actionMap = new Map<string, string>();
+    for (const a of (actions ?? [])) {
+      const row = a as Record<string, unknown>;
+      actionMap.set(row.follower_user_id as string, row.action as string);
+    }
+
+    const result = (followers ?? []).map(f => {
+      const row = f as Record<string, unknown>;
+      const userId = row.follower_user_id as string;
+      return {
+        id: userId,
+        userId,
+        displayName: (row.follower_display_name as string) || "مستخدم",
+        followedAt: row.created_at as string,
+        status: actionMap.get(userId) ?? "active",
+      };
+    });
+
+    res.json(result);
+  } catch (err) {
+    req.log.error({ err }, "Failed to get vendor followers");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// ── Get vendor followers count ─────────────────────────────────────────────────
+router.get("/admin/vendors/:vendorId/followers-count", async (req, res): Promise<void> => {
+  if (!checkAdmin(req, res)) return;
+  try {
+    const { supabaseAdmin } = await import("../lib/supabase-admin.js");
+    const { vendorId } = req.params;
+
+    let resolvedId = vendorId;
+    const { data: byId } = await supabaseAdmin!.from("vendors").select("id").eq("id", vendorId).maybeSingle();
+    if (!byId) {
+      const { data: byUserId } = await supabaseAdmin!.from("vendors").select("id").eq("user_id", vendorId).maybeSingle();
+      if (byUserId) resolvedId = (byUserId as Record<string, unknown>).id as string;
+    }
+
+    const { count } = await supabaseAdmin!
+      .from("vendor_followers")
+      .select("*", { count: "exact", head: true })
+      .eq("vendor_id", resolvedId);
+
+    res.json({ count: count ?? 0 });
+  } catch (err) {
+    req.log.error({ err }, "Failed to get followers count");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// ── POST /admin/vendors/:vendorId/follower-actions — remove or block follower ─
+router.post("/admin/vendors/:vendorId/follower-actions", async (req, res): Promise<void> => {
+  if (!checkAdmin(req, res)) return;
+  try {
+    const { supabaseAdmin } = await import("../lib/supabase-admin.js");
+    const { vendorId } = req.params;
+    const { userId, action } = req.body as { userId: string; action: "removed" | "blocked" };
+
+    if (!userId || !["removed", "blocked"].includes(action)) {
+      res.status(400).json({ error: "Invalid parameters" }); return;
+    }
+
+    // Resolve vendor_id
+    let resolvedId = vendorId;
+    const { data: byId } = await supabaseAdmin!.from("vendors").select("id").eq("id", vendorId).maybeSingle();
+    if (!byId) {
+      const { data: byUserId } = await supabaseAdmin!.from("vendors").select("id").eq("user_id", vendorId).maybeSingle();
+      if (byUserId) resolvedId = (byUserId as Record<string, unknown>).id as string;
+    }
+
+    // Upsert the action
+    await supabaseAdmin!
+      .from("vendor_follower_actions")
+      .upsert(
+        { vendor_id: resolvedId, follower_user_id: userId, action, updated_at: new Date().toISOString() },
+        { onConflict: "vendor_id,follower_user_id" }
+      );
+
+    // If blocked, also remove from vendor_followers
+    if (action === "blocked") {
+      await supabaseAdmin!
+        .from("vendor_followers")
+        .delete()
+        .eq("vendor_id", resolvedId)
+        .eq("follower_user_id", userId);
+    }
+
+    res.json({ success: true });
+  } catch (err) {
+    req.log.error({ err }, "Failed to apply follower action");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// ── DELETE /admin/vendors/:vendorId/follower-actions/:userId — restore follower
+router.delete("/admin/vendors/:vendorId/follower-actions/:userId", async (req, res): Promise<void> => {
+  if (!checkAdmin(req, res)) return;
+  try {
+    const { supabaseAdmin } = await import("../lib/supabase-admin.js");
+    const { vendorId, userId } = req.params;
+
+    let resolvedId = vendorId;
+    const { data: byId } = await supabaseAdmin!.from("vendors").select("id").eq("id", vendorId).maybeSingle();
+    if (!byId) {
+      const { data: byUserId } = await supabaseAdmin!.from("vendors").select("id").eq("user_id", vendorId).maybeSingle();
+      if (byUserId) resolvedId = (byUserId as Record<string, unknown>).id as string;
+    }
+
+    await supabaseAdmin!
+      .from("vendor_follower_actions")
+      .delete()
+      .eq("vendor_id", resolvedId)
+      .eq("follower_user_id", userId);
+
+    res.json({ success: true });
+  } catch (err) {
+    req.log.error({ err }, "Failed to restore follower");
     res.status(500).json({ error: "Internal server error" });
   }
 });

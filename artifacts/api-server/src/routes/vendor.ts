@@ -625,14 +625,27 @@ router.get("/vendor/stats", requireSupabaseAuth, requireVendor, async (req, res)
     const [profile] = await db.select().from(vendorProfilesTable).where(eq(vendorProfilesTable.supabaseId, userId));
     const vendorDbId = (req as unknown as Record<string, unknown>).vendorDbId as string | undefined;
     const { data: pricesRaw } = vendorDbId
-      ? await supabaseAdmin!.from("vendor_prices").select("is_active").eq("vendor_id", vendorDbId)
+      ? await supabaseAdmin!.from("vendor_prices").select("is_active, updated_at, update_frequency, expires_at").eq("vendor_id", vendorDbId)
       : { data: [] };
-    const prices = pricesRaw ?? [];
-    const activePrices = prices.filter((p: Record<string, unknown>) => p.is_active).length;
+    const prices = (pricesRaw ?? []) as Array<Record<string, unknown>>;
+    const now = new Date();
+    const activePrices = prices.filter(p => p.is_active).length;
+    const disabledPrices = prices.filter(p => !p.is_active).length;
+    // "needs update" = active prices whose update window has passed
+    const needsUpdatePrices = prices.filter(p => {
+      if (!p.is_active) return false;
+      const updated = p.updated_at ? new Date(p.updated_at as string) : null;
+      if (!updated) return false;
+      const freq = (p.update_frequency as string) ?? "daily";
+      const thresholdMs = freq === "weekly" ? 7 * 86400000 : freq === "monthly" ? 30 * 86400000 : 86400000;
+      return (now.getTime() - updated.getTime()) > thresholdMs;
+    }).length;
     res.json({
       trustScore: profile?.trustScore ?? 50,
-      totalPrices: (prices as unknown[]).length,
+      totalPrices: prices.length,
       activePrices,
+      disabledPrices,
+      needsUpdatePrices,
       totalViews: 0,
       businessName: profile?.businessName,
       category: profile?.category,

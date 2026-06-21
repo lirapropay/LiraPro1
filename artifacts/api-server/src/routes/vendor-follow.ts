@@ -51,6 +51,18 @@ router.post("/vendor/follow/:vendorId", requireSupabaseAuth, async (req, res): P
     // Use the resolved vendors.id (handles user_id-based URLs from vendor dashboard)
     const resolvedVendorId = (vendor as Record<string, unknown>).id as string;
 
+    // Check if this user is blocked by the vendor admin
+    const { data: blockAction } = await supabaseAdmin!
+      .from("vendor_follower_actions")
+      .select("action")
+      .eq("vendor_id", resolvedVendorId)
+      .eq("follower_user_id", followerUserId)
+      .eq("action", "blocked")
+      .maybeSingle();
+    if (blockAction) {
+      res.status(403).json({ error: "Blocked" }); return;
+    }
+
     req.log.info({ followerUserId, resolvedVendorId, followerName }, "Attempting vendor follow upsert");
 
     // Insert/update follow — ignoreDuplicates:false so display name refreshes on re-follow

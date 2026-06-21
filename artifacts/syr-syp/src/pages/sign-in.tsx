@@ -97,12 +97,20 @@ export default function SignInPage() {
           100% { background-position: -200% center; }
         }
         .email-tw-shimmer {
-          background: linear-gradient(90deg, #16a34a 25%, rgba(255,255,255,0.95) 50%, #16a34a 75%);
+          background: linear-gradient(90deg, #16a34a 20%, #4ade80 45%, #bbf7d0 55%, #4ade80 65%, #16a34a 80%);
           background-size: 400% 100%;
           -webkit-background-clip: text;
           background-clip: text;
           color: transparent !important;
-          animation: email-slide-in 0.3s ease-out, shimmer-email 2s linear 0.3s infinite;
+          animation: email-slide-in 0.3s ease-out, shimmer-email 3.5s linear 0.3s infinite;
+          font-size: 0.875rem;
+          line-height: 1.25rem;
+          letter-spacing: 0;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          display: block;
+          max-width: 100%;
         }
         @keyframes dot-bounce {
           0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
@@ -141,19 +149,21 @@ export default function SignInPage() {
                   placeholder="example@email.com"
                   dir="ltr"
                   required
+                  autoComplete="off"
                   className={`h-11 rounded-xl transition-all pr-9 ${
                     emailExists === true ? 'border-green-500 focus-visible:ring-green-400' : ''
                   }`}
                   style={
                     emailShimmer
-                      ? { color: 'transparent', caretColor: '#22c55e', borderColor: '#16a34a' }
+                      ? { color: 'transparent', caretColor: '#22c55e', borderColor: '#16a34a', WebkitTextFillColor: 'transparent' }
                       : emailExists === true ? { borderColor: '#16a34a' } : {}
                   }
                 />
-                {/* Shimmer overlay — appears from the left when email is recognised */}
+                {/* Shimmer overlay — appears when email is recognised */}
                 {emailShimmer && (
-                  <div className="absolute inset-y-0 left-0 right-9 flex items-center pl-3 pointer-events-none overflow-hidden">
-                    <span dir="ltr" className="email-tw-shimmer text-sm font-normal">{email}</span>
+                  <div className="absolute inset-y-0 left-0 right-9 flex items-center pointer-events-none overflow-hidden"
+                    style={{ paddingLeft: '12px' }}>
+                    <span dir="ltr" className="email-tw-shimmer">{email}</span>
                   </div>
                 )}
                 {emailChecking && (

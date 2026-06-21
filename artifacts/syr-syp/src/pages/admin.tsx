@@ -1333,11 +1333,16 @@ function AdminSupportPanel({ initUserId, onImageClick, openConfirm, token, suppo
 }
 
 
-// ─── AdminVendorFollowersCount: shows followers count + clickable modal with search + CSV ─
-interface AdminFollower { id: string; userId: string; displayName: string; followedAt: string; }
+// ─── AdminVendorFollowersCount: shows followers count + clickable modal ─────────
+interface AdminFollower { id: string; userId: string; displayName: string; followedAt: string; status: string; }
 function AdminVendorFollowersCount({ supabaseId, token }: { supabaseId: string; token: string | null }) {
+  const queryClient = useQueryClient();
   const [modalOpen, setModalOpen] = React.useState(false);
   const [search, setSearch] = React.useState('');
+  const [followersTab, setFollowersTab] = React.useState<'active' | 'removed' | 'blocked'>('active');
+  const [actionTarget, setActionTarget] = React.useState<AdminFollower | null>(null);
+  const [actionLoading, setActionLoading] = React.useState(false);
+
   const { data: count } = useQuery<number>({
     queryKey: ['admin-vendor-followers-count', supabaseId, token],
     queryFn: async () => {
@@ -1349,7 +1354,7 @@ function AdminVendorFollowersCount({ supabaseId, token }: { supabaseId: string; 
     enabled: !!supabaseId && !!token,
     staleTime: 60_000,
   });
-  const { data: followersList = [], isFetching: followersLoading } = useQuery<AdminFollower[]>({
+  const { data: followersList = [], isFetching: followersLoading, refetch: refetchFollowers } = useQuery<AdminFollower[]>({
     queryKey: ['admin-vendor-followers-list', supabaseId, token],
     queryFn: async () => {
       const res = await fetch(`/api/admin/vendors/${supabaseId}/followers`, { headers: { 'X-Admin-Token': token! } });
@@ -1357,24 +1362,53 @@ function AdminVendorFollowersCount({ supabaseId, token }: { supabaseId: string; 
       return res.json() as Promise<AdminFollower[]>;
     },
     enabled: !!supabaseId && !!token && modalOpen,
-    staleTime: 30_000,
+    staleTime: 0,
   });
 
-  const filtered = followersList.filter(f =>
-    !search || f.displayName.includes(search) || f.userId.includes(search)
-  );
+  const activeFollowers = followersList.filter(f => f.status === 'active');
+  const removedFollowers = followersList.filter(f => f.status === 'removed');
+  const blockedFollowers = followersList.filter(f => f.status === 'blocked');
+
+  const filterFollowers = (list: AdminFollower[]) => !search.trim() ? list :
+    list.filter(f => f.displayName.toLowerCase().includes(search.toLowerCase()) || f.userId.toLowerCase().includes(search.toLowerCase()));
+
+  const doAction = async (follower: AdminFollower, action: 'removed' | 'blocked' | 'restore') => {
+    setActionLoading(true);
+    try {
+      if (action === 'restore') {
+        await fetch(`/api/admin/vendors/${supabaseId}/follower-actions/${follower.userId}`, {
+          method: 'DELETE', headers: { 'X-Admin-Token': token ?? '' }
+        });
+      } else {
+        await fetch(`/api/admin/vendors/${supabaseId}/follower-actions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Admin-Token': token ?? '' },
+          body: JSON.stringify({ userId: follower.userId, action }),
+        });
+      }
+      await refetchFollowers();
+      void queryClient.invalidateQueries({ queryKey: ['admin-vendor-followers-count', supabaseId, token] });
+    } finally {
+      setActionLoading(false);
+      setActionTarget(null);
+    }
+  };
 
   const exportCSV = () => {
-    const rows = [['الاسم', 'معرف المستخدم', 'تاريخ المتابعة']];
-    followersList.forEach(f => rows.push([f.displayName, f.userId, new Date(f.followedAt).toLocaleDateString('ar-SY')]));
+    const rows = [['الاسم', 'معرف المستخدم', 'تاريخ المتابعة', 'الحالة']];
+    followersList.forEach(f => rows.push([f.displayName, f.userId, new Date(f.followedAt).toLocaleDateString('ar-SY'), f.status]));
     const csv = rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
     a.download = `followers-${supabaseId.slice(0,8)}.csv`; a.click();
   };
 
+  const currentList = followersTab === 'active' ? filterFollowers(activeFollowers)
+    : followersTab === 'removed' ? filterFollowers(removedFollowers)
+    : filterFollowers(blockedFollowers);
+
   return (
     <>
-      <button type="button" onClick={() => setModalOpen(true)}
+      <button type="button" onClick={() => { setModalOpen(true); setFollowersTab('active'); setSearch(''); setActionTarget(null); }}
         className="flex-1 bg-white/10 hover:bg-white/20 rounded-xl px-1.5 py-1.5 text-center min-w-0 transition-colors active:scale-[.97]">
         <p className="font-black text-white text-xs leading-none mb-0.5">{count ?? '—'}</p>
         <p className="text-white/50 text-[8px]">متابع</p>
@@ -1386,15 +1420,17 @@ function AdminVendorFollowersCount({ supabaseId, token }: { supabaseId: string; 
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setModalOpen(false)} />
             <motion.div className="relative w-full max-w-sm bg-card rounded-t-3xl flex flex-col shadow-2xl mx-auto" dir="rtl"
-              style={{ maxHeight: '80vh' }}
+              style={{ maxHeight: '82vh' }}
               initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
               exit={{ y: 80, opacity: 0 }}
               transition={{ type: 'spring', damping: 26, stiffness: 380 }}
               onClick={e => e.stopPropagation()}>
-              <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+
+              {/* Header */}
+              <div className="flex items-center justify-between px-5 py-4 border-b border-border flex-shrink-0">
                 <div>
                   <p className="font-black text-sm">المتابعون</p>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">{count ?? 0} متابع</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">{activeFollowers.length} نشط · {removedFollowers.length} محذوف · {blockedFollowers.length} محظور</p>
                 </div>
                 <div className="flex items-center gap-2">
                   {followersList.length > 0 && (
@@ -1409,34 +1445,84 @@ function AdminVendorFollowersCount({ supabaseId, token }: { supabaseId: string; 
                   </button>
                 </div>
               </div>
-              <div className="px-4 py-2 border-b border-border">
+
+              {/* Tabs */}
+              <div className="flex gap-1 px-4 py-2 border-b border-border flex-shrink-0">
+                {([
+                  { id: 'active', label: 'متابعون', count: activeFollowers.length, color: 'bg-emerald-500 text-white' },
+                  { id: 'removed', label: 'محذوفون', count: removedFollowers.length, color: 'bg-amber-500 text-white' },
+                  { id: 'blocked', label: 'محظورون', count: blockedFollowers.length, color: 'bg-red-500 text-white' },
+                ] as const).map(tab => (
+                  <button type="button" key={tab.id}
+                    onClick={() => { setFollowersTab(tab.id); setSearch(''); setActionTarget(null); }}
+                    className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded-xl text-[11px] font-bold transition-all ${
+                      followersTab === tab.id ? tab.color : 'text-muted-foreground hover:bg-secondary/70'
+                    }`}>
+                    {tab.label}
+                    {tab.count > 0 && <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-black ${followersTab === tab.id ? 'bg-white/20' : 'bg-secondary'}`}>{tab.count}</span>}
+                  </button>
+                ))}
+              </div>
+
+              {/* Search */}
+              <div className="px-4 py-2 border-b border-border flex-shrink-0">
                 <input type="text" value={search} onChange={e => setSearch(e.target.value)}
                   placeholder="بحث بالاسم أو المعرّف..."
                   className="w-full rounded-xl bg-secondary px-3 py-2 text-sm outline-none" />
               </div>
-              <div className="flex-1 overflow-y-auto">
+
+              {/* List */}
+              <div className="flex-1 overflow-y-auto min-h-0">
                 {followersLoading ? (
-                  <div className="flex items-center justify-center py-10">
-                    <Loader2 className="w-5 h-5 animate-spin text-primary" />
-                  </div>
-                ) : filtered.length === 0 ? (
+                  <div className="flex items-center justify-center py-10"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>
+                ) : currentList.length === 0 ? (
                   <div className="text-center py-10 text-muted-foreground text-sm">
-                    {search ? 'لا نتائج للبحث' : 'لا يوجد متابعون بعد'}
+                    {search ? 'لا نتائج للبحث' :
+                      followersTab === 'active' ? 'لا يوجد متابعون نشطون' :
+                      followersTab === 'removed' ? 'لا يوجد متابعون محذوفون' :
+                      'لا يوجد متابعون محظورون'}
                   </div>
                 ) : (
                   <div className="divide-y divide-border">
-                    {filtered.map(f => (
-                      <div key={f.id} className="flex items-center gap-3 px-4 py-3">
-                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                          <span className="text-xs font-black text-primary">{f.displayName.charAt(0)}</span>
+                    {currentList.map(f => (
+                      <div key={f.id} className={`flex items-center gap-3 px-4 py-3 transition-colors ${actionTarget?.id === f.id ? 'bg-secondary/40' : 'hover:bg-secondary/20'}`}>
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
+                          f.status === 'blocked' ? 'bg-red-100 dark:bg-red-900/30' :
+                          f.status === 'removed' ? 'bg-amber-100 dark:bg-amber-900/30' :
+                          'bg-primary/10'
+                        }`}>
+                          <span className={`text-xs font-black ${
+                            f.status === 'blocked' ? 'text-red-600' :
+                            f.status === 'removed' ? 'text-amber-600' : 'text-primary'
+                          }`}>{f.displayName.charAt(0)}</span>
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="font-bold text-sm truncate">{f.displayName}</p>
-                          <p className="text-[10px] text-muted-foreground font-mono truncate" dir="ltr">{f.userId.slice(0,16)}…</p>
+                          <p className="text-[10px] text-muted-foreground font-mono truncate" dir="ltr">{f.userId.slice(0,14)}…</p>
+                          <p className="text-[9px] text-muted-foreground">{new Date(f.followedAt).toLocaleDateString('ar-SY')}</p>
                         </div>
-                        <p className="text-[10px] text-muted-foreground flex-shrink-0">
-                          {new Date(f.followedAt).toLocaleDateString('ar-SY')}
-                        </p>
+                        {/* Action buttons */}
+                        <div className="flex items-center gap-1 flex-shrink-0">
+                          {f.status === 'active' && (<>
+                            <button type="button" disabled={actionLoading}
+                              onClick={() => doAction(f, 'removed')}
+                              className="text-[10px] px-2 py-1 rounded-lg bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 hover:bg-amber-200 font-bold transition-colors disabled:opacity-50">
+                              حذف
+                            </button>
+                            <button type="button" disabled={actionLoading}
+                              onClick={() => doAction(f, 'blocked')}
+                              className="text-[10px] px-2 py-1 rounded-lg bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 hover:bg-red-200 font-bold transition-colors disabled:opacity-50">
+                              حظر
+                            </button>
+                          </>)}
+                          {(f.status === 'removed' || f.status === 'blocked') && (
+                            <button type="button" disabled={actionLoading}
+                              onClick={() => doAction(f, 'restore')}
+                              className="text-[10px] px-2 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-200 font-bold transition-colors disabled:opacity-50">
+                              استعادة
+                            </button>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -1969,6 +2055,7 @@ export default function AdminPage() {
   const [catView, setCatView] = useState<'categories' | 'vendors'>('categories');
   const [catSelectedId, setCatSelectedId] = useState<string | null>(null);
   const [vendorSearch, setVendorSearch] = useState('');
+  const [vendorStatusFilter, setVendorStatusFilter] = useState<'all' | 'active' | 'disabled' | 'restricted'>('all');
 
   // Action notification modal (shared for ban / delete / restrict / requests)
   interface ActionNotifState {
@@ -2663,13 +2750,6 @@ export default function AdminPage() {
           } : {}),
         }),
       });
-      // Hard delete the user from DB and Supabase auth
-      if (req.walletId) {
-        await fetch(`/api/admin/users/${req.walletId}`, {
-          method: 'DELETE',
-          headers: { 'X-Admin-Token': token ?? '' },
-        }).catch(() => {});
-      }
       await queryClient.invalidateQueries({ queryKey: ['admin-deletion-reqs', token] });
       await queryClient.invalidateQueries({ queryKey: ['admin-users', token] });
       await queryClient.invalidateQueries({ queryKey: ['admin-stats', token] });
@@ -6316,6 +6396,30 @@ export default function AdminPage() {
                 )}
               </div>
 
+              {/* Vendor Status Filter */}
+              <div className="flex gap-1.5 flex-wrap">
+                {([
+                  { id: 'all', label: 'الكل', count: vendors.length },
+                  { id: 'active', label: 'نشط', count: vendors.filter(v => v.isActive && !v.isRestricted).length, color: 'emerald' },
+                  { id: 'disabled', label: 'معطل', count: vendors.filter(v => !v.isActive).length, color: 'red' },
+                  { id: 'restricted', label: 'مقيد', count: vendors.filter(v => v.isRestricted).length, color: 'amber' },
+                ] as const).map(f => (
+                  <button type="button" key={f.id}
+                    onClick={() => setVendorStatusFilter(f.id)}
+                    className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold transition-all border ${
+                      vendorStatusFilter === f.id
+                        ? f.id === 'active' ? 'bg-emerald-500 text-white border-emerald-500'
+                          : f.id === 'disabled' ? 'bg-red-500 text-white border-red-500'
+                          : f.id === 'restricted' ? 'bg-amber-500 text-white border-amber-500'
+                          : 'bg-primary text-primary-foreground border-primary'
+                        : 'bg-background border-border text-muted-foreground hover:border-primary/40'
+                    }`}>
+                    {f.label}
+                    <span className={`text-[9px] px-1 rounded-full ${vendorStatusFilter === f.id ? 'bg-white/20' : 'bg-secondary'}`}>{f.count}</span>
+                  </button>
+                ))}
+              </div>
+
               {/* Vendors List */}
               {vendors.length === 0 ? (
                 <div className="flex flex-col items-center gap-3 py-10 text-center">
@@ -6326,6 +6430,9 @@ export default function AdminPage() {
               ) : (
                 <div className="flex flex-col gap-3">
                   {vendors.filter(v => {
+                    if (vendorStatusFilter === 'active' && (!v.isActive || v.isRestricted)) return false;
+                    if (vendorStatusFilter === 'disabled' && v.isActive) return false;
+                    if (vendorStatusFilter === 'restricted' && !v.isRestricted) return false;
                     if (!vendorSearch.trim()) return true;
                     const q = vendorSearch.toLowerCase();
                     return [(v.businessName ?? ''), (v.fullName ?? ''), (v.email ?? ''), (v.phone ?? '')].join(' ').toLowerCase().includes(q);
@@ -6360,8 +6467,7 @@ export default function AdminPage() {
                                 <div className="flex items-center justify-between gap-1 mb-0.5">
                                   <div className="flex items-center gap-1 min-w-0">
                                     <p className="font-black text-sm truncate leading-tight text-blue-600 dark:text-blue-400">{v.businessName}</p>
-                                    {legendaryVendors.has(v.id) && <GoldenBadge size={12} showGlow={true} />}
-                                    {v.isGolden && <GoldenBadge size={12} showGlow={false} />}
+                                    {(v.isGolden || legendaryVendors.has(v.id)) && <GoldenBadge size={12} showGlow={legendaryVendors.has(v.id)} />}
                                   </div>
                                   <div className="flex items-center gap-1 flex-shrink-0">
                                     <span className={`text-[8px] px-1.5 py-[2px] rounded-full font-black ${
@@ -7516,8 +7622,7 @@ export default function AdminPage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <p className="font-black text-base text-white leading-tight">{vendorDetail.businessName}</p>
-                        {legendaryVendors.has(vendorDetail.id) && <GoldenBadge size={16} showGlow />}
-                        {vendorDetail.isGolden && <GoldenBadge size={14} showGlow={false} />}
+                        {(vendorDetail.isGolden || legendaryVendors.has(vendorDetail.id)) && <GoldenBadge size={16} showGlow={legendaryVendors.has(vendorDetail.id)} />}
                       </div>
                       <p className="text-white/60 text-xs mt-0.5">{VENDOR_CATEGORIES_AR[vendorDetail.category] ?? vendorDetail.category}</p>
                       {(vendorDetail.governorate) && (
@@ -7732,76 +7837,6 @@ export default function AdminPage() {
                   )}
                 </div>
 
-                {/* ── VENDOR PRICES ── */}
-                {(vendorPricesLoading || vendorDetailPrices.length > 0) && (
-                  <div className="rounded-2xl border border-border bg-secondary/20 overflow-hidden">
-                    <div className="px-3 py-2.5 border-b border-border/50 flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="w-6 h-6 rounded-lg bg-primary/10 flex items-center justify-center">
-                          <DollarSign className="w-3.5 h-3.5 text-primary" />
-                        </div>
-                        <p className="text-[11px] font-black">الأسعار المرفوعة</p>
-                        <span className="text-[9px] text-muted-foreground bg-secondary px-1.5 py-0.5 rounded-full">{vendorDetailPrices.length}</span>
-                      </div>
-                      {vendorPricesLoading && <div className="w-3.5 h-3.5 rounded-full border-2 border-primary border-t-transparent animate-spin" />}
-                    </div>
-                    <div className="p-2 flex flex-col gap-1.5">
-                      {vendorDetailPrices.map(p => (
-                        <div key={p.id} className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs transition-opacity ${p.isActive ? 'bg-background/80' : 'bg-background/30 opacity-55'}`}>
-                          <div className="flex-1 min-w-0">
-                            <p className="font-bold truncate text-[11px]">{p.product}</p>
-                            <p className="text-[9px] text-muted-foreground">{p.category}</p>
-                          </div>
-                          <div className="flex items-center gap-1.5 flex-shrink-0">
-                            {p.priceBuy != null && <span className="text-green-600 font-bold text-[10px]">{p.priceBuy.toLocaleString()}<span className="text-[8px]">ش</span></span>}
-                            {p.priceSell != null && <span className="text-red-500 font-bold text-[10px]">{p.priceSell.toLocaleString()}<span className="text-[8px]">ب</span></span>}
-                            {p.priceBuy == null && p.priceSell == null && p.price != null && <span className="text-primary font-bold text-[10px]">{p.price.toLocaleString()}</span>}
-                            {p.unit && <span className="text-muted-foreground text-[9px]">/{p.unit}</span>}
-                            {/* Mini toggle for price visibility */}
-                            <button type="button"
-                              title={p.isActive ? 'إخفاء' : 'إظهار'}
-                              onClick={async () => {
-                                const tok = sessionStorage.getItem(ADMIN_TOKEN_KEY) ?? '';
-                                await fetch(`/api/admin/prices/${p.id}`, {
-                                  method: 'PATCH',
-                                  headers: { 'content-type': 'application/json', 'x-admin-token': tok },
-                                  body: JSON.stringify({ isActive: !p.isActive }),
-                                });
-                                queryClient.setQueryData<unknown[]>(['admin-vendor-prices', vendorDetail?.supabaseId, token], prev => (prev ?? []).map(x => (x as Record<string, unknown>)['id'] === p.id ? { ...(x as object), isActive: !p.isActive } : x));
-                              }}
-                              className={`relative w-8 h-4.5 h-[18px] rounded-full flex-shrink-0 transition-colors duration-300 ${p.isActive ? 'bg-green-500' : 'bg-muted border border-border'}`}>
-                              <motion.div
-                                className="absolute top-[3px] w-3 h-3 rounded-full bg-white shadow-sm"
-                                animate={{ x: p.isActive ? 14 : 2 }}
-                                transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                              />
-                            </button>
-                            {/* Delete */}
-                            <button type="button"
-                              title="حذف السعر"
-                              onClick={() => openConfirm({
-                                title: 'حذف السعر',
-                                body: 'هل أنت متأكد من حذف هذا السعر؟',
-                                destructive: true,
-                                confirmLabel: 'حذف',
-                                onConfirm: async () => {
-                                  const tok = sessionStorage.getItem(ADMIN_TOKEN_KEY) ?? '';
-                                  await fetch(`/api/admin/prices/${p.id}`, {
-                                    method: 'DELETE',
-                                    headers: { 'x-admin-token': tok },
-                                  });
-                                  queryClient.setQueryData<unknown[]>(['admin-vendor-prices', vendorDetail?.supabaseId, token], prev => (prev ?? []).filter(x => (x as Record<string, unknown>)['id'] !== p.id));
-                                },
-                              })}
-                              className="w-5 h-5 flex items-center justify-center rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 text-red-400 hover:text-red-600 transition-colors">
-                              <X className="w-3 h-3" />
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
 
                 {/* Vendor Activity Sparkline */}
                 {vendorDetailPrices.length > 0 && (() => {
@@ -8033,7 +8068,7 @@ export default function AdminPage() {
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className="text-[10px] font-bold">{r.displayName}</span>
-                                <span className="flex">{[1,2,3,4,5].map(s => <span key={s} className={`text-[10px] ${s <= r.rating ? 'text-amber-500' : 'text-muted-foreground/30'}`}>★</span>)}</span>
+                                <span className="flex">{[1,2,3,4,5].map(s => <span key={s} className={`text-[10px] ${s <= r.rating ? 'text-pink-500' : 'text-muted-foreground/30'}`}>★</span>)}</span>
                                 <span className="text-[9px] text-muted-foreground">{new Date(r.createdAt).toLocaleDateString('ar-SY')}</span>
                               </div>
                               {r.message && <p className="text-[10px] text-muted-foreground mt-0.5 line-clamp-2">{r.message}</p>}
@@ -8055,7 +8090,7 @@ export default function AdminPage() {
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-1.5 flex-wrap">
                                   <span className="text-[10px] font-bold">{r.userName}</span>
-                                  <span className="flex">{[1,2,3,4,5].map(s => <span key={s} className={`text-[10px] ${s <= r.rating ? 'text-amber-500' : 'text-muted-foreground/30'}`}>★</span>)}</span>
+                                  <span className="flex">{[1,2,3,4,5].map(s => <span key={s} className={`text-[10px] ${s <= r.rating ? 'text-pink-500' : 'text-muted-foreground/30'}`}>★</span>)}</span>
                                 </div>
                                 {r.comment && <p className="text-[10px] text-muted-foreground">{r.comment}</p>}
                               </div>
@@ -8072,7 +8107,7 @@ export default function AdminPage() {
                       <p className="text-[9px] font-bold text-amber-700 dark:text-amber-400">إضافة تقييم يدوي</p>
                       <input value={newRatingName} onChange={e => setNewRatingName(e.target.value)} placeholder="اسم المقيّم" className="border border-border rounded-xl px-2 py-1.5 text-xs bg-background focus:outline-none focus:ring-1 focus:ring-primary" />
                       <div className="flex gap-1">{[1,2,3,4,5].map(s => (
-                        <button type="button" key={s} onClick={() => setNewRatingStars(s)} className={`text-xl leading-none ${s <= newRatingStars ? 'text-amber-500' : 'text-muted-foreground/30'}`}>★</button>
+                        <button type="button" key={s} onClick={() => setNewRatingStars(s)} className={`text-xl leading-none ${s <= newRatingStars ? 'text-pink-500' : 'text-muted-foreground/30'}`}>★</button>
                       ))}</div>
                       <input value={newRatingComment} onChange={e => setNewRatingComment(e.target.value)} placeholder="تعليق (اختياري)" className="border border-border rounded-xl px-2 py-1.5 text-xs bg-background focus:outline-none focus:ring-1 focus:ring-primary" />
                       <button type="button" onClick={() => {
@@ -8102,7 +8137,12 @@ export default function AdminPage() {
                             <div className="flex-1 min-w-0">
                               <span className="text-[9px] text-muted-foreground">{new Date(r.created_at).toLocaleDateString('ar-SY')}</span>
                               <p className="text-[10px] font-bold mt-0.5">{r.reason}</p>
-                              <p className="text-[9px] text-muted-foreground font-mono">{r.reporter_user_id.slice(0, 12)}…</p>
+                                  <p className="text-[9px] text-muted-foreground">{
+                                (() => {
+                                  const u = users.find(x => x.supabaseId === r.reporter_user_id);
+                                  return u ? (u.fullName || u.email || r.reporter_user_id.slice(0, 12)) : r.reporter_user_id.slice(0, 12);
+                                })()
+                              }</p>
                             </div>
                           </div>
                         ))}
