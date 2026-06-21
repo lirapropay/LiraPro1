@@ -1201,13 +1201,13 @@ export default function VendorDashboard() {
         </div>
         {/* Second row: Followers + Ads */}
         <div className="grid grid-cols-2 gap-3">
-          <Card className="border-none shadow-sm cursor-pointer active:scale-[0.98] transition-transform"
+          <Card className="border-none shadow-sm cursor-pointer active:scale-[0.98] transition-transform ring-1 ring-violet-200/60 dark:ring-violet-800/30"
             onClick={() => setActivePage('followers')}>
             <CardContent className="p-3 flex items-center gap-2">
               <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: '#7c3aed18' }}>
                 <Users className="w-4 h-4" style={{ color: '#7c3aed' }} />
               </div>
-              <div>
+              <div className="flex-1 min-w-0">
                 {followersLoading ? (
                   <div className="w-8 h-6 bg-violet-100 dark:bg-violet-900/30 rounded animate-pulse mb-0.5" />
                 ) : (
@@ -1215,18 +1215,20 @@ export default function VendorDashboard() {
                 )}
                 <p className="text-[10px] text-muted-foreground">المتابعون</p>
               </div>
+              <ChevronLeft className="w-3.5 h-3.5 text-violet-400 flex-shrink-0" />
             </CardContent>
           </Card>
-          <Card className="border-none shadow-sm cursor-pointer active:scale-[0.98] transition-transform"
+          <Card className="border-none shadow-sm cursor-pointer active:scale-[0.98] transition-transform ring-1 ring-red-200/60 dark:ring-red-800/30"
             onClick={() => setActivePage('ads')}>
             <CardContent className="p-3 flex items-center gap-2">
               <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: '#ef444418' }}>
                 <Megaphone className="w-4 h-4" style={{ color: '#ef4444' }} />
               </div>
-              <div>
+              <div className="flex-1 min-w-0">
                 <p className="text-xl font-black" style={{ color: '#ef4444' }}>—</p>
                 <p className="text-[10px] text-muted-foreground">الإعلانات</p>
               </div>
+              <ChevronLeft className="w-3.5 h-3.5 text-red-400 flex-shrink-0" />
             </CardContent>
           </Card>
         </div>
@@ -1441,8 +1443,8 @@ export default function VendorDashboard() {
                               )}
                               {(p.priceBuy || p.priceSell) && !(p.productNameAr.includes('ذهب') || p.productNameAr.includes('فضة')) && (
                                 <>
-                                  {p.priceBuy && <span className="text-base font-black bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 px-2.5 py-1.5 rounded-lg">شراء: {formatNum(p.priceBuy, { decimals: 0 })}</span>}
-                                  {p.priceSell && <span className="text-base font-black bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 px-2.5 py-1.5 rounded-lg">بيع: {formatNum(p.priceSell, { decimals: 0 })}</span>}
+                                  {p.priceBuy && <span className="text-sm font-bold bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 px-2.5 py-1 rounded-lg">شراء: {formatNum(p.priceBuy, { decimals: 0 })}</span>}
+                                  {p.priceSell && <span className="text-sm font-bold bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 px-2.5 py-1 rounded-lg">بيع: {formatNum(p.priceSell, { decimals: 0 })}</span>}
                                 </>
                               )}
                             </div>

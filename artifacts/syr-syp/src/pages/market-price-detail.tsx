@@ -135,19 +135,21 @@ function setVote(businessName: string, vote: VoteType | null) {
   syncVendorRating(businessName, vote ? (vote >= 4 ? 'up' : vote <= 2 ? 'down' : null) : null);
 }
 
-function hasReported(businessName: string): boolean {
-  try { return (JSON.parse(localStorage.getItem(REPORTS_KEY) ?? '[]') as string[]).includes(businessName); }
+const reportsKey = (userId?: string) => userId ? `${REPORTS_KEY}-${userId}` : REPORTS_KEY;
+
+function hasReported(businessName: string, userId?: string): boolean {
+  try { return (JSON.parse(localStorage.getItem(reportsKey(userId)) ?? '[]') as string[]).includes(businessName); }
   catch { return false; }
 }
 
-function addReport(businessName: string, reason: string) {
+function addReport(businessName: string, reason: string, userId?: string) {
   try {
-    const list: string[] = JSON.parse(localStorage.getItem(REPORTS_KEY) ?? '[]');
+    const key = reportsKey(userId);
+    const list: string[] = JSON.parse(localStorage.getItem(key) ?? '[]');
     if (!list.includes(businessName)) {
       list.push(businessName);
-      localStorage.setItem(REPORTS_KEY, JSON.stringify(list));
+      localStorage.setItem(key, JSON.stringify(list));
     }
-    // Send to admin support convs as anonymous report
     const report = { businessName, reason, timestamp: Date.now() };
     const existing: typeof report[] = JSON.parse(localStorage.getItem('syp-vendor-report-list') ?? '[]');
     existing.push(report);
@@ -537,13 +539,13 @@ function SourceCard({
 }: { source: PriceSource; rank: number; onInfoClick: () => void; formatNum: (v: number, o?: { decimals?: number }) => string }) {
   const rankColor = rank <= 3 ? RANK_COLORS[rank - 1] : undefined;
   const [vote, setVoteState] = useState<VoteType | null>(() => getVote(source.businessName));
-  const [reported, setReported] = useState(() => hasReported(source.businessName));
+  const { getToken } = useAuth();
+  const { isSignedIn, user } = useUser();
+  const [reported, setReported] = useState(() => hasReported(source.businessName, user?.id));
   const [showReport, setShowReport] = useState(false);
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [pendingRating, setPendingRating] = useState<VoteType | null>(null);
   const [ratingComment, setRatingComment] = useState('');
-  const { getToken } = useAuth();
-  const { isSignedIn } = useUser();
 
   const handleVote = (v: VoteType) => {
     const next = vote === v ? null : v;
@@ -627,7 +629,16 @@ function SourceCard({
         )}
 
         <div className="flex items-center gap-2 flex-wrap">
-          {!(source.priceBuy && source.priceSell) && (
+          {source.priceBuy && source.priceSell ? (
+            <>
+              <span className="text-base font-black bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 px-2.5 py-1 rounded-lg">شراء: {formatNum(source.priceBuy, { decimals: 0 })}</span>
+              <span className="text-base font-black bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 px-2.5 py-1 rounded-lg">بيع: {formatNum(source.priceSell, { decimals: 0 })}</span>
+            </>
+          ) : source.priceBuy ? (
+            <span className="text-base font-black bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 px-2.5 py-1 rounded-lg">شراء: {formatNum(source.priceBuy, { decimals: 0 })}</span>
+          ) : source.priceSell ? (
+            <span className="text-base font-black bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 px-2.5 py-1 rounded-lg">بيع: {formatNum(source.priceSell, { decimals: 0 })}</span>
+          ) : (
             <span className="text-sm font-black text-primary">
               {formatNum(source.price, { decimals: 0 })} <span className="text-[9px] font-normal text-muted-foreground">ل.س</span>
             </span>
@@ -644,13 +655,13 @@ function SourceCard({
           <button type="button" onClick={() => openRatingModal(vote ?? 3)}
             className="flex items-center gap-0.5 group">
             {([1, 2, 3, 4, 5] as VoteType[]).map(star => (
-              <span key={star} className={`p-0.5 rounded transition-all ${(vote ?? 0) >= star ? 'text-amber-400' : 'text-muted-foreground/25 group-hover:text-amber-300'}`}>
-                <Star className={`w-3.5 h-3.5 ${(vote ?? 0) >= star ? 'fill-amber-400' : ''}`} />
+              <span key={star} className={`p-0.5 rounded transition-all ${(vote ?? 0) >= star ? 'text-pink-500' : 'text-muted-foreground/25 group-hover:text-pink-300'}`}>
+                <Star className={`w-3.5 h-3.5 ${(vote ?? 0) >= star ? 'fill-pink-500' : ''}`} />
               </span>
             ))}
           </button>
           {vote !== null && (
-            <span className="text-[9px] text-amber-500 font-bold">{vote}/5</span>
+            <span className="text-[9px] text-pink-500 font-bold">{vote}/5</span>
           )}
           <button type="button"
             onClick={() => !reported && setShowReport(true)}
@@ -664,7 +675,7 @@ function SourceCard({
     </div>
 
     {showReport && (
-      <ReportModal businessName={source.businessName} onClose={() => { setShowReport(false); setReported(hasReported(source.businessName)); }} />
+      <ReportModal businessName={source.businessName} onClose={() => { setShowReport(false); setReported(hasReported(source.businessName, user?.id)); }} />
     )}
 
     {/* Rating Modal */}
@@ -693,9 +704,9 @@ function SourceCard({
               {([1, 2, 3, 4, 5] as VoteType[]).map(star => (
                 <button key={star} type="button"
                   onClick={() => setPendingRating(star === pendingRating ? null : star)}
-                  className={`p-1 rounded-xl transition-all active:scale-90 ${(pendingRating ?? 0) >= star ? 'text-amber-400 scale-110' : 'text-muted-foreground/30 hover:text-amber-300'}`}
+                  className={`p-1 rounded-xl transition-all active:scale-90 ${(pendingRating ?? 0) >= star ? 'text-pink-500 scale-110' : 'text-muted-foreground/30 hover:text-pink-300'}`}
                 >
-                  <Star className={`w-8 h-8 ${(pendingRating ?? 0) >= star ? 'fill-amber-400' : ''}`} />
+                  <Star className={`w-8 h-8 ${(pendingRating ?? 0) >= star ? 'fill-pink-500' : ''}`} />
                 </button>
               ))}
             </div>

@@ -94,26 +94,67 @@ router.get("/admin/vendors/:vendorId/followers", async (req, res): Promise<void>
     // Get actions (removed/blocked) for this vendor
     const { data: actions } = await supabaseAdmin!
       .from("vendor_follower_actions")
-      .select("follower_user_id, action, created_at")
+      .select("follower_user_id, action, created_at, updated_at")
       .eq("vendor_id", resolvedId);
 
-    const actionMap = new Map<string, string>();
+    const actionMap = new Map<string, { action: string; updatedAt: string }>();
     for (const a of (actions ?? [])) {
       const row = a as Record<string, unknown>;
-      actionMap.set(row.follower_user_id as string, row.action as string);
+      actionMap.set(row.follower_user_id as string, {
+        action: row.action as string,
+        updatedAt: (row.updated_at ?? row.created_at) as string,
+      });
     }
 
-    const result = (followers ?? []).map(f => {
+    // Build result from vendor_followers
+    const followerUserIds = new Set<string>();
+    const result: { id: string; userId: string; displayName: string; followedAt: string; status: string }[] = [];
+
+    for (const f of (followers ?? [])) {
       const row = f as Record<string, unknown>;
       const userId = row.follower_user_id as string;
-      return {
+      followerUserIds.add(userId);
+      const act = actionMap.get(userId);
+      result.push({
         id: userId,
         userId,
         displayName: (row.follower_display_name as string) || "مستخدم",
         followedAt: row.created_at as string,
-        status: actionMap.get(userId) ?? "active",
-      };
+        status: act?.action ?? "active",
+      });
+    }
+
+    // Include blocked users who were removed from vendor_followers
+    const onlyInActions = (actions ?? []).filter(a => {
+      const row = a as Record<string, unknown>;
+      return !followerUserIds.has(row.follower_user_id as string);
     });
+    if (onlyInActions.length > 0) {
+      const userIds = onlyInActions.map(a => (a as Record<string, unknown>).follower_user_id as string);
+      const { data: profiles } = await supabaseAdmin!
+        .from("profiles")
+        .select("id, full_name, email")
+        .in("id", userIds);
+      const profileMap = new Map<string, { full_name?: string; email?: string }>();
+      for (const p of (profiles ?? [])) {
+        const pr = p as Record<string, unknown>;
+        profileMap.set(pr.id as string, { full_name: pr.full_name as string, email: pr.email as string });
+      }
+      for (const a of onlyInActions) {
+        const row = a as Record<string, unknown>;
+        const userId = row.follower_user_id as string;
+        const prof = profileMap.get(userId);
+        const displayName = prof?.full_name || (prof?.email ? (prof.email as string).split("@")[0] : "مستخدم");
+        const act = actionMap.get(userId);
+        result.push({
+          id: userId,
+          userId,
+          displayName,
+          followedAt: act?.updatedAt ?? (row.created_at as string),
+          status: act?.action ?? "removed",
+        });
+      }
+    }
 
     res.json(result);
   } catch (err) {

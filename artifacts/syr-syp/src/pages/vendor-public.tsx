@@ -72,8 +72,8 @@ function isStale(dateStr: string): boolean {
   return Date.now() - new Date(dateStr).getTime() > 24 * 60 * 60 * 1000;
 }
 
-const LOCAL_KEY = (name: string) => `syp-vendor-report-${name.replace(/\s/g, '-')}`;
-const hasReported = (name: string) => !!localStorage.getItem(LOCAL_KEY(name));
+const LOCAL_KEY = (name: string, userId?: string) => userId ? `syp-vendor-report-${name.replace(/\s/g, '-')}-${userId}` : `syp-vendor-report-${name.replace(/\s/g, '-')}`;
+const hasReported = (name: string, userId?: string) => !!localStorage.getItem(LOCAL_KEY(name, userId));
 const RATING_KEY = (vendorId: string) => `syp-vendor-rating-${vendorId}`;
 const getSavedRating = (vendorId: string): number => parseInt(localStorage.getItem(RATING_KEY(vendorId)) ?? '0') || 0;
 
@@ -115,7 +115,7 @@ export default function VendorPublicPage() {
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [pendingRating, setPendingRating] = useState<number>(0);
   const [ratingComment, setRatingComment] = useState('');
-  const [reported, setReported] = useState(() => hasReported(vendorId));
+  const [reported, setReported] = useState(() => hasReported(vendorId, user?.id));
   const [showReportModal, setShowReportModal] = useState(false);
   const [reportReason, setReportReason] = useState('');
   const [reportSending, setReportSending] = useState(false);
@@ -153,7 +153,7 @@ export default function VendorPublicPage() {
 
   useEffect(() => {
     setSavedRating(getSavedRating(vendorId));
-    setReported(hasReported(vendorId));
+    setReported(hasReported(vendorId, user?.id));
   }, [vendorId]);
 
   const handleFollow = async () => {
@@ -168,6 +168,7 @@ export default function VendorPublicPage() {
       const t = await getToken();
       const res = await fetch(`/api/vendor/follow/${vendorId}`, { method: 'POST', headers: { Authorization: `Bearer ${t}` } });
       if (res.ok) { setFollowing(true); setCachedFollow(vendorId, true); }
+      else if (res.status === 403) { toast.error('تم حظرك من متابعة هذا التاجر', { duration: 3500 }); }
     } catch { /**/ }
     setFollowLoading(false);
   };
@@ -217,7 +218,7 @@ export default function VendorPublicPage() {
   const submitReport = useCallback(async () => {
     if (!reportReason.trim()) return;
     setReportSending(true);
-    localStorage.setItem(LOCAL_KEY(vendorId), '1');
+    localStorage.setItem(LOCAL_KEY(vendorId, user?.id), '1');
     setReported(true);
     try {
       await fetch(`/api/vendor/report`, {
@@ -679,8 +680,8 @@ export default function VendorPublicPage() {
                 {[1,2,3,4,5].map(star => (
                   <button key={star} type="button"
                     onClick={() => setPendingRating(star === pendingRating ? 0 : star)}
-                    className={`p-1 rounded-xl transition-all active:scale-90 ${pendingRating >= star ? 'text-amber-400 scale-110' : 'text-muted-foreground/30 hover:text-amber-300'}`}>
-                    <Star className={`w-8 h-8 ${pendingRating >= star ? 'fill-amber-400' : ''}`} />
+                    className={`p-1 rounded-xl transition-all active:scale-90 ${pendingRating >= star ? 'text-pink-500 scale-110' : 'text-muted-foreground/30 hover:text-pink-300'}`}>
+                    <Star className={`w-8 h-8 ${pendingRating >= star ? 'fill-pink-500' : ''}`} />
                   </button>
                 ))}
               </div>

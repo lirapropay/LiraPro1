@@ -1335,7 +1335,7 @@ function AdminSupportPanel({ initUserId, onImageClick, openConfirm, token, suppo
 
 // ─── AdminVendorFollowersCount: shows followers count + clickable modal ─────────
 interface AdminFollower { id: string; userId: string; displayName: string; followedAt: string; status: string; }
-function AdminVendorFollowersCount({ supabaseId, token }: { supabaseId: string; token: string | null }) {
+function AdminVendorFollowersCount({ supabaseId, token, onViewUser }: { supabaseId: string; token: string | null; onViewUser?: (userId: string) => void }) {
   const queryClient = useQueryClient();
   const [modalOpen, setModalOpen] = React.useState(false);
   const [search, setSearch] = React.useState('');
@@ -1502,23 +1502,30 @@ function AdminVendorFollowersCount({ supabaseId, token }: { supabaseId: string; 
                           <p className="text-[9px] text-muted-foreground">{new Date(f.followedAt).toLocaleDateString('ar-SY')}</p>
                         </div>
                         {/* Action buttons */}
-                        <div className="flex items-center gap-1 flex-shrink-0">
+                        <div className="flex flex-col items-end gap-1 flex-shrink-0">
+                          {onViewUser && (
+                            <button type="button"
+                              onClick={() => { setModalOpen(false); onViewUser(f.userId); }}
+                              className="text-[10px] px-2 py-1 rounded-lg bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 hover:bg-blue-200 font-bold transition-colors w-full text-center">
+                              عرض
+                            </button>
+                          )}
                           {f.status === 'active' && (<>
                             <button type="button" disabled={actionLoading}
                               onClick={() => doAction(f, 'removed')}
-                              className="text-[10px] px-2 py-1 rounded-lg bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 hover:bg-amber-200 font-bold transition-colors disabled:opacity-50">
-                              حذف
+                              className="text-[10px] px-2 py-1 rounded-lg bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 hover:bg-amber-200 font-bold transition-colors disabled:opacity-50 w-full text-center">
+                              إزالة
                             </button>
                             <button type="button" disabled={actionLoading}
                               onClick={() => doAction(f, 'blocked')}
-                              className="text-[10px] px-2 py-1 rounded-lg bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 hover:bg-red-200 font-bold transition-colors disabled:opacity-50">
+                              className="text-[10px] px-2 py-1 rounded-lg bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 hover:bg-red-200 font-bold transition-colors disabled:opacity-50 w-full text-center">
                               حظر
                             </button>
                           </>)}
                           {(f.status === 'removed' || f.status === 'blocked') && (
                             <button type="button" disabled={actionLoading}
                               onClick={() => doAction(f, 'restore')}
-                              className="text-[10px] px-2 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-200 font-bold transition-colors disabled:opacity-50">
+                              className="text-[10px] px-2 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-200 font-bold transition-colors disabled:opacity-50 w-full text-center">
                               استعادة
                             </button>
                           )}
@@ -1965,6 +1972,8 @@ export default function AdminPage() {
     enabled: !!vendorDetailEdit?.supabaseId && !!token,
     staleTime: 0,
   });
+
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Legendary glow vendors (localStorage)
   const [legendaryVendors, setLegendaryVendors] = useState<Set<number>>(() => {
@@ -2735,6 +2744,9 @@ export default function AdminPage() {
   };
 
   const handleDeletionRequest = async (id: string, req: DeletionRequest) => {
+    queryClient.setQueryData<DeletionRequest[]>(['admin-deletion-reqs', token], prev =>
+      prev?.map(r => r.id === id ? { ...r, status: 'handled' } : r) ?? []
+    );
     try {
       await fetch(`/api/admin/deletion-requests/${id}`, {
         method: 'PATCH',
@@ -2750,10 +2762,12 @@ export default function AdminPage() {
           } : {}),
         }),
       });
-      await queryClient.invalidateQueries({ queryKey: ['admin-deletion-reqs', token] });
-      await queryClient.invalidateQueries({ queryKey: ['admin-users', token] });
-      await queryClient.invalidateQueries({ queryKey: ['admin-stats', token] });
-    } catch {}
+      void queryClient.invalidateQueries({ queryKey: ['admin-deletion-reqs', token] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-users', token] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-stats', token] });
+    } catch {
+      void queryClient.invalidateQueries({ queryKey: ['admin-deletion-reqs', token] });
+    }
   };
 
   const handleDeletionReject = async (id: string, req: DeletionRequest) => {
@@ -3329,7 +3343,8 @@ export default function AdminPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => {
+            <button type="button" disabled={isRefreshing} onClick={async () => {
+              setIsRefreshing(true);
               const keys = [
                 ['admin-stats', token], ['admin-users', token], ['admin-vendors', token],
                 ['admin-notifications'], ['admin-deletion-reqs', token], ['admin-verify-reqs', token],
@@ -3337,10 +3352,11 @@ export default function AdminPage() {
                 ['admin-support-convs', token], ['admin-buy-sell-overrides'], ['admin-broadcast'],
                 ['admin-gold-override'], ['admin-metal-rates'], ['admin-syp-rate'],
               ];
-              keys.forEach(k => void queryClient.invalidateQueries({ queryKey: k }));
+              await Promise.allSettled(keys.map(k => queryClient.invalidateQueries({ queryKey: k })));
+              setIsRefreshing(false);
             }}
-              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition-colors">
-              <RefreshCw className="w-4 h-4 text-white" />
+              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition-colors disabled:opacity-60">
+              <RefreshCw className={`w-4 h-4 text-white ${isRefreshing ? 'animate-spin' : ''}`} />
             </button>
             <button type="button"
               onClick={() => { sessionStorage.removeItem(ADMIN_TOKEN_KEY); setToken(null); }}
@@ -7655,7 +7671,7 @@ export default function AdminPage() {
                       <p className="font-black text-white text-xs leading-none mb-0.5">{vendorDetailEdit.trustScore}%</p>
                       <p className="text-white/50 text-[8px]">الموثوقية</p>
                     </div>
-                    <AdminVendorFollowersCount supabaseId={vendorDetail.supabaseId} token={token} />
+                    <AdminVendorFollowersCount supabaseId={vendorDetail.supabaseId} token={token} onViewUser={(userId) => { setActiveTab('users'); setUserSearch(userId.slice(0, 14)); }} />
                     <div className="flex-1 bg-white/10 rounded-xl px-1.5 py-1.5 text-center min-w-0">
                       <p className="font-black text-white text-[10px] leading-none mb-0.5 tabular-nums" dir="ltr">{(() => { const d = new Date(vendorDetail.createdAt); return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`; })()}</p>
                       <p className="text-white/50 text-[8px]">الانضمام</p>

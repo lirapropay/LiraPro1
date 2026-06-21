@@ -85,12 +85,19 @@ export const GoldenBadge = React.memo(function GoldenBadge({ size = 20, showGlow
     <motion.span
       style={{
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-        flexShrink: 0, width: size, height: size, cursor: 'default',
-        filter: showGlow ? 'drop-shadow(0 0 2px #FFD700cc) drop-shadow(0 0 4px #C8960066)' : undefined,
+        flexShrink: 0, width: size, height: size, cursor: 'default', position: 'relative',
+        filter: showGlow ? 'drop-shadow(0 0 3px #FFD700ff) drop-shadow(0 0 8px #F59E0Bcc) drop-shadow(0 0 14px #D9770666)' : undefined,
       }}
-      whileHover={{ scale: 1.12, filter: 'brightness(1.1) drop-shadow(0 0 5px #FFD700ff) drop-shadow(0 0 10px #C89600cc)' }}
+      animate={showGlow ? {
+        filter: [
+          'drop-shadow(0 0 3px #FFD700ff) drop-shadow(0 0 8px #F59E0Bcc) drop-shadow(0 0 14px #D9770666)',
+          'drop-shadow(0 0 6px #FFD700ff) drop-shadow(0 0 16px #F59E0Bff) drop-shadow(0 0 28px #D97706aa)',
+          'drop-shadow(0 0 3px #FFD700ff) drop-shadow(0 0 8px #F59E0Bcc) drop-shadow(0 0 14px #D9770666)',
+        ],
+      } : {}}
+      transition={showGlow ? { duration: 2.2, repeat: Infinity, ease: 'easeInOut' } : {}}
+      whileHover={{ scale: 1.12, filter: 'brightness(1.1) drop-shadow(0 0 8px #FFD700ff) drop-shadow(0 0 18px #C89600cc)' }}
       whileTap={{ scale: 0.95 }}
-      transition={{ type: 'spring', stiffness: 280, damping: 18 }}
     >
       <svg width={size} height={size} viewBox="0 0 100 100" style={{ overflow: 'visible' }} aria-label="موثّق">
         <defs>
