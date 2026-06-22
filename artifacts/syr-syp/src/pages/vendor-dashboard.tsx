@@ -6,7 +6,7 @@ import {
   ChevronLeft, Plus, Edit3, Trash2, Eye, TrendingUp, Star, BarChart2,
   MapPin, Loader2, CheckCircle, Check, X, AlertCircle, XCircle, RefreshCw, ExternalLink,
   Building2, Shield, ShieldOff, ChevronDown, ChevronUp, DollarSign, Camera, MessageCircle, Timer,
-  Users, Megaphone, ArrowLeft, UserCheck, BadgeCheck, Clock
+  Users, Megaphone, ArrowLeft, UserCheck, BadgeCheck, Clock, Share2, Download, Copy, Palette
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,32 @@ import { useAuth } from '@/context/auth-context';
 import { useApp } from '@/context/app-context';
 import { toast } from 'sonner';
 import { GoldenBadge } from '@/components/golden-badge';
+import { QRCodeSVG } from 'qrcode.react';
+
+const QR_GRADIENTS: [string, string][] = [
+  ['#ec4899', '#7c3aed'],
+  ['#003C32', '#c9972b'],
+  ['#f97316', '#ef4444'],
+  ['#0ea5e9', '#6366f1'],
+  ['#22c55e', '#0ea5e9'],
+  ['#1f2937', '#374151'],
+];
+
+function LpLogoQr({ size = 40 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="30" cy="30" r="30" fill="white" />
+      <path d="M 30 3 A 27 27 0 0 0 3 30 A 27 27 0 0 0 30 57 A 27 27 0 0 0 52 47" stroke="#1a5c3a" strokeWidth="4.5" fill="none" strokeLinecap="round" />
+      <path d="M 52 47 A 27 27 0 0 0 57 30 A 27 27 0 0 0 30 3" stroke="#c9972b" strokeWidth="4.5" fill="none" strokeLinecap="round" />
+      <path d="M 9 12 L 9 36 L 21 36" stroke="#1a5c3a" strokeWidth="4.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M 24 12 L 24 36" stroke="#c9972b" strokeWidth="4" fill="none" strokeLinecap="round" />
+      <path d="M 24 12 Q 44 12 44 22 Q 44 32 24 32" stroke="#c9972b" strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="25" y="41" width="4" height="10" rx="1.5" fill="#c9972b" />
+      <rect x="31" y="37" width="4" height="14" rx="1.5" fill="#c9972b" />
+      <rect x="37" y="33" width="4" height="18" rx="1.5" fill="#c9972b" />
+    </svg>
+  );
+}
 
 function EmptyRobotIcon() {
   const [gazeX, setGazeX] = useState(0);
@@ -820,6 +846,10 @@ export default function VendorDashboard() {
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [activePage, setActivePage] = useState<'dashboard' | 'followers' | 'ads'>('dashboard');
   const [showPolicyModal, setShowPolicyModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [qrGradientIdx, setQrGradientIdx] = useState(0);
+  const [qrFgColor, setQrFgColor] = useState('#003C32');
+  const qrCanvasRef = useRef<HTMLDivElement>(null);
 
   const authFetch = useCallback(async (url: string, opts?: RequestInit) => {
     const token = await getToken();
@@ -923,6 +953,15 @@ export default function VendorDashboard() {
   };
 
   const handleSavePrice = async (data: Record<string, string>) => {
+    if (!editPrice) {
+      const isDuplicate = prices.some(
+        p => p.productNameAr.trim().toLowerCase() === data.productNameAr.trim().toLowerCase()
+      );
+      if (isDuplicate) {
+        toast.error('هذا السعر مضاف مسبقاً');
+        return;
+      }
+    }
     try {
       const body = {
         productNameAr: data.productNameAr,
@@ -1111,14 +1150,23 @@ export default function VendorDashboard() {
             {activePage === 'followers' ? 'المتابعون' : activePage === 'ads' ? 'الإعلانات' : 'لوحة التحكم'}
           </span>
         </div>
-        <button type="button"
-          onClick={() => void handleRefresh()}
-          disabled={isRefreshing}
-          className="p-2 hover:bg-secondary rounded-xl transition-colors disabled:opacity-60"
-          title="تحديث البيانات"
-        >
-          <RefreshCw className={`w-4 h-4 text-muted-foreground transition-transform ${isRefreshing ? 'animate-spin' : ''}`} />
-        </button>
+        <div className="flex items-center gap-1">
+          <button type="button"
+            onClick={() => setShowShareModal(true)}
+            className="flex items-center gap-1 px-2.5 py-2 hover:bg-pink-50 dark:hover:bg-pink-900/20 rounded-xl transition-colors"
+          >
+            <Share2 className="w-4 h-4 text-pink-500" />
+            <span className="text-[11px] font-bold text-pink-500">مشاركة</span>
+          </button>
+          <button type="button"
+            onClick={() => void handleRefresh()}
+            disabled={isRefreshing}
+            className="p-2 hover:bg-secondary rounded-xl transition-colors disabled:opacity-60"
+            title="تحديث البيانات"
+          >
+            <RefreshCw className={`w-4 h-4 text-muted-foreground transition-transform ${isRefreshing ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       {/* Full skeleton overlay during refresh */}
@@ -1424,7 +1472,7 @@ export default function VendorDashboard() {
                                 <button type="button" onClick={() => { setEditPrice(p); setShowForm(true); }}
                                   className="flex items-center gap-1 px-2 py-1 hover:bg-primary/10 rounded-lg transition-colors">
                                   <Edit3 className="w-3.5 h-3.5 text-primary" />
-                                  <span className="text-[10px] font-bold text-primary">تعديل</span>
+                                  <span className="text-[10px] font-bold text-primary">تحديث</span>
                                 </button>
                                 <button type="button" onClick={() => handleDelete(p.id)}
                                   className="p-1.5 hover:bg-destructive/10 rounded-lg transition-colors">
@@ -1576,6 +1624,170 @@ export default function VendorDashboard() {
 
       {/* Hidden to keep imports */}
       <span className="hidden"><TrendingUp className="w-0 h-0" /></span>
+
+      {/* QR Share Modal */}
+      <AnimatePresence>
+        {showShareModal && profile && (
+          <motion.div
+            className="fixed inset-0 z-[200] flex items-end justify-center"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowShareModal(false)}
+          >
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+            <motion.div
+              className="relative w-full max-w-sm bg-card rounded-t-3xl shadow-2xl flex flex-col overflow-hidden"
+              dir="rtl"
+              style={{ maxHeight: '90vh' }}
+              initial={{ y: 100, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 100, opacity: 0 }}
+              transition={{ type: 'spring', damping: 26, stiffness: 380 }}
+              onClick={e => e.stopPropagation()}
+            >
+              {/* Drag handle */}
+              <div className="flex justify-center pt-3 pb-1 flex-shrink-0">
+                <div className="w-10 h-1 rounded-full bg-border" />
+              </div>
+              {/* Header */}
+              <div className="flex items-center justify-between px-5 py-3 border-b border-border flex-shrink-0">
+                <div>
+                  <p className="font-black text-sm">مشاركة الملف الشخصي</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">رمز QR خاص بنشاطك التجاري</p>
+                </div>
+                <button type="button" onClick={() => setShowShareModal(false)} className="w-7 h-7 flex items-center justify-center rounded-full hover:bg-secondary">
+                  <X className="w-4 h-4 text-muted-foreground" />
+                </button>
+              </div>
+              <div className="overflow-y-auto">
+                {/* QR Card Preview */}
+                <div className="p-5 flex flex-col items-center gap-4">
+                  <div
+                    ref={qrCanvasRef}
+                    className="w-full rounded-3xl p-6 flex flex-col items-center gap-4 shadow-xl"
+                    style={{ background: `linear-gradient(135deg, ${QR_GRADIENTS[qrGradientIdx][0]}, ${QR_GRADIENTS[qrGradientIdx][1]})` }}
+                  >
+                    {/* LP Logo + title */}
+                    <div className="flex items-center gap-2">
+                      <LpLogoQr size={28} />
+                      <span className="font-black text-white text-sm tracking-wide">LiraPro</span>
+                    </div>
+                    {/* QR Code Card */}
+                    <div className="relative bg-white rounded-2xl p-3.5 shadow-2xl">
+                      <QRCodeSVG
+                        value={`${typeof window !== 'undefined' ? window.location.origin : ''}/app/vendor-profile/${profile.id}`}
+                        size={180}
+                        level="H"
+                        fgColor={qrFgColor}
+                        bgColor="white"
+                      />
+                      {/* LP logo overlay in center */}
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <div className="rounded-xl bg-white shadow-md p-0.5">
+                          <LpLogoQr size={38} />
+                        </div>
+                      </div>
+                    </div>
+                    {/* Vendor name */}
+                    <div className="flex flex-col items-center gap-0.5">
+                      <span className="font-black text-white text-sm">{profile.businessName}</span>
+                      {profile.handle && <span className="text-white/70 text-[11px]">@{profile.handle}</span>}
+                    </div>
+                  </div>
+
+                  {/* Color gradient presets */}
+                  <div className="w-full flex flex-col gap-2">
+                    <div className="flex items-center gap-2">
+                      <Palette className="w-3.5 h-3.5 text-muted-foreground" />
+                      <span className="text-[11px] text-muted-foreground font-bold">لون الخلفية</span>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      {QR_GRADIENTS.map(([from, to], idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setQrGradientIdx(idx)}
+                          className={`w-8 h-8 rounded-xl flex-shrink-0 shadow-sm transition-all ${qrGradientIdx === idx ? 'ring-2 ring-offset-2 ring-primary scale-110' : 'hover:scale-105'}`}
+                          style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* QR color */}
+                  <div className="w-full flex items-center gap-3">
+                    <span className="text-[11px] text-muted-foreground font-bold shrink-0">لون الرمز</span>
+                    <div className="flex items-center gap-2">
+                      {['#003C32', '#1e1e1e', '#1d4ed8', '#9333ea', '#be185d'].map(c => (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => setQrFgColor(c)}
+                          className={`w-7 h-7 rounded-lg shadow-sm transition-all ${qrFgColor === c ? 'ring-2 ring-offset-1 ring-primary scale-110' : 'hover:scale-105'}`}
+                          style={{ background: c }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Action buttons */}
+                  <div className="w-full grid grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const svg = qrCanvasRef.current?.querySelector('svg');
+                        if (!svg) return;
+                        const serializer = new XMLSerializer();
+                        const svgStr = serializer.serializeToString(svg);
+                        const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url; a.download = `${profile.businessName}-qr.svg`; a.click();
+                        URL.revokeObjectURL(url);
+                        toast.success('تم تنزيل رمز QR');
+                      }}
+                      className="flex flex-col items-center gap-1.5 py-3 rounded-2xl bg-secondary hover:bg-secondary/80 transition-colors"
+                    >
+                      <Download className="w-4.5 h-4.5 text-primary" />
+                      <span className="text-[10px] font-bold">تنزيل</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const url = `${window.location.origin}/app/vendor-profile/${profile.id}`;
+                        await navigator.clipboard.writeText(url);
+                        toast.success('تم نسخ الرابط');
+                      }}
+                      className="flex flex-col items-center gap-1.5 py-3 rounded-2xl bg-secondary hover:bg-secondary/80 transition-colors"
+                    >
+                      <Copy className="w-4.5 h-4.5 text-primary" />
+                      <span className="text-[10px] font-bold">نسخ الرابط</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const url = `${window.location.origin}/app/vendor-profile/${profile.id}`;
+                        if (navigator.share) {
+                          await navigator.share({ title: profile.businessName, text: `تابع ${profile.businessName} على LiraPro`, url }).catch(() => {});
+                        } else {
+                          await navigator.clipboard.writeText(url);
+                          toast.success('تم نسخ الرابط');
+                        }
+                      }}
+                      className="flex flex-col items-center gap-1.5 py-3 rounded-2xl bg-pink-50 dark:bg-pink-900/20 hover:bg-pink-100 dark:hover:bg-pink-900/30 transition-colors"
+                    >
+                      <Share2 className="w-4.5 h-4.5 text-pink-500" />
+                      <span className="text-[10px] font-bold text-pink-600 dark:text-pink-400">مشاركة</span>
+                    </button>
+                  </div>
+                  <div className="pb-4" />
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Logo lightbox */}
       <AnimatePresence>

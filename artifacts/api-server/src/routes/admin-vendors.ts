@@ -253,6 +253,14 @@ router.delete("/admin/vendors/:vendorId/follower-actions/:userId", async (req, r
       .eq("vendor_id", resolvedId)
       .eq("follower_user_id", userId);
 
+    // Re-add to vendor_followers to restore the follow relationship
+    await supabaseAdmin!
+      .from("vendor_followers")
+      .upsert(
+        { vendor_id: resolvedId, follower_user_id: userId, followed_at: new Date().toISOString() },
+        { onConflict: "vendor_id,follower_user_id" }
+      );
+
     res.json({ success: true });
   } catch (err) {
     req.log.error({ err }, "Failed to restore follower");

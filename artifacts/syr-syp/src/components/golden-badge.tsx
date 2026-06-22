@@ -86,13 +86,13 @@ export const GoldenBadge = React.memo(function GoldenBadge({ size = 20, showGlow
       style={{
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
         flexShrink: 0, width: size, height: size, cursor: 'default', position: 'relative',
-        filter: showGlow ? 'drop-shadow(0 0 3px #FFD700ff) drop-shadow(0 0 8px #F59E0Bcc) drop-shadow(0 0 14px #D9770666)' : undefined,
+        filter: showGlow ? 'drop-shadow(0 0 6px #B8860Bcc) drop-shadow(0 0 14px #DAA52099) drop-shadow(0 0 26px #99690044)' : undefined,
       }}
       animate={showGlow ? {
         filter: [
-          'drop-shadow(0 0 3px #FFD700ff) drop-shadow(0 0 8px #F59E0Bcc) drop-shadow(0 0 14px #D9770666)',
-          'drop-shadow(0 0 6px #FFD700ff) drop-shadow(0 0 16px #F59E0Bff) drop-shadow(0 0 28px #D97706aa)',
-          'drop-shadow(0 0 3px #FFD700ff) drop-shadow(0 0 8px #F59E0Bcc) drop-shadow(0 0 14px #D9770666)',
+          'drop-shadow(0 0 6px #B8860Bcc) drop-shadow(0 0 14px #DAA52099) drop-shadow(0 0 26px #99690044)',
+          'drop-shadow(0 0 10px #B8860Bff) drop-shadow(0 0 22px #DAA520cc) drop-shadow(0 0 40px #99690066)',
+          'drop-shadow(0 0 6px #B8860Bcc) drop-shadow(0 0 14px #DAA52099) drop-shadow(0 0 26px #99690044)',
         ],
       } : {}}
       transition={showGlow ? { duration: 2.2, repeat: Infinity, ease: 'easeInOut' } : {}}

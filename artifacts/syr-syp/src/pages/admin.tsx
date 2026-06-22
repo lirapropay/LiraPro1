@@ -7,7 +7,7 @@ import {
   Check, UserCheck, FileX, Building2, User, CheckCircle2, XCircle, Plus, Loader2,
   Phone, Mail, MapPin, Ban, Search, Activity, Globe, Database, Save,
   LayoutDashboard, MessageSquare, Clock, BarChart2, ChevronDown, ChevronRight,
-  ChevronUp, CalendarDays, Hash, Info, Wifi, BadgeCheck,
+  ChevronUp, ChevronLeft, CalendarDays, Hash, Info, Wifi, BadgeCheck,
   ShieldCheck, MessageCircle, AlertOctagon, Coins as CoinsIcon, Tag, Timer, Mic,
   Image as ImageIcon, Paperclip, LifeBuoy, TicketCheck, Flag,
   ThumbsUp, ThumbsDown, Sparkles, UserX, Smartphone,
@@ -1342,6 +1342,7 @@ function AdminVendorFollowersCount({ supabaseId, token, onViewUser }: { supabase
   const [followersTab, setFollowersTab] = React.useState<'active' | 'removed' | 'blocked'>('active');
   const [actionTarget, setActionTarget] = React.useState<AdminFollower | null>(null);
   const [actionLoading, setActionLoading] = React.useState(false);
+  const [pendingAction, setPendingAction] = React.useState<{ follower: AdminFollower; action: 'removed' | 'blocked' } | null>(null);
 
   const { data: count } = useQuery<number>({
     queryKey: ['admin-vendor-followers-count', supabaseId, token],
@@ -1483,56 +1484,83 @@ function AdminVendorFollowersCount({ supabaseId, token, onViewUser }: { supabase
                       'لا يوجد متابعون محظورون'}
                   </div>
                 ) : (
+                  <>
+                  {/* Pending action confirmation */}
+                  {pendingAction && (
+                    <div className="mx-3 mt-3 mb-1 p-3 rounded-2xl border border-red-200 dark:border-red-800/40 bg-red-50 dark:bg-red-900/20">
+                      <p className="text-[11px] font-black text-red-700 dark:text-red-400">
+                        {pendingAction.action === 'removed' ? 'إزالة' : 'حظر'} {pendingAction.follower.displayName}؟
+                      </p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">
+                        {pendingAction.action === 'removed' ? 'سيتم إزالة هذا المتابع من القائمة' : 'سيتم حظر هذا المستخدم ومنعه من المتابعة مجدداً'}
+                      </p>
+                      <div className="flex items-center gap-2 mt-2">
+                        <button type="button" disabled={actionLoading}
+                          onClick={async () => { await doAction(pendingAction.follower, pendingAction.action); setPendingAction(null); }}
+                          className={`flex-1 h-7 rounded-xl text-[11px] font-black text-white transition-colors disabled:opacity-50 ${pendingAction.action === 'blocked' ? 'bg-red-500 hover:bg-red-600' : 'bg-amber-500 hover:bg-amber-600'}`}>
+                          {actionLoading ? '...' : 'تأكيد'}
+                        </button>
+                        <button type="button" onClick={() => setPendingAction(null)}
+                          className="flex-1 h-7 rounded-xl text-[11px] font-bold bg-secondary hover:bg-secondary/80 transition-colors">
+                          إلغاء
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   <div className="divide-y divide-border">
                     {currentList.map(f => (
-                      <div key={f.id} className={`flex items-center gap-3 px-4 py-3 transition-colors ${actionTarget?.id === f.id ? 'bg-secondary/40' : 'hover:bg-secondary/20'}`}>
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
-                          f.status === 'blocked' ? 'bg-red-100 dark:bg-red-900/30' :
-                          f.status === 'removed' ? 'bg-amber-100 dark:bg-amber-900/30' :
-                          'bg-primary/10'
-                        }`}>
-                          <span className={`text-xs font-black ${
-                            f.status === 'blocked' ? 'text-red-600' :
-                            f.status === 'removed' ? 'text-amber-600' : 'text-primary'
-                          }`}>{f.displayName.charAt(0)}</span>
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-bold text-sm truncate">{f.displayName}</p>
-                          <p className="text-[10px] text-muted-foreground font-mono truncate" dir="ltr">{f.userId.slice(0,14)}…</p>
-                          <p className="text-[9px] text-muted-foreground">{new Date(f.followedAt).toLocaleDateString('ar-SY')}</p>
-                        </div>
-                        {/* Action buttons */}
-                        <div className="flex flex-col items-end gap-1 flex-shrink-0">
+                      <div key={f.id} className={`px-4 py-3 transition-colors ${actionTarget?.id === f.id ? 'bg-secondary/40' : 'hover:bg-secondary/20'}`}>
+                        {/* Horizontal action buttons at top */}
+                        <div className="flex items-center gap-1 mb-2.5">
                           {onViewUser && (
                             <button type="button"
                               onClick={() => { setModalOpen(false); onViewUser(f.userId); }}
-                              className="text-[10px] px-2 py-1 rounded-lg bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 hover:bg-blue-200 font-bold transition-colors w-full text-center">
+                              className="text-[10px] px-2.5 py-1 rounded-lg bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 hover:bg-blue-200 font-bold transition-colors">
                               عرض
                             </button>
                           )}
                           {f.status === 'active' && (<>
                             <button type="button" disabled={actionLoading}
-                              onClick={() => doAction(f, 'removed')}
-                              className="text-[10px] px-2 py-1 rounded-lg bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 hover:bg-amber-200 font-bold transition-colors disabled:opacity-50 w-full text-center">
+                              onClick={() => { setActionTarget(f); setPendingAction({ follower: f, action: 'removed' }); }}
+                              className="text-[10px] px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 hover:bg-amber-200 font-bold transition-colors disabled:opacity-50">
                               إزالة
                             </button>
                             <button type="button" disabled={actionLoading}
-                              onClick={() => doAction(f, 'blocked')}
-                              className="text-[10px] px-2 py-1 rounded-lg bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 hover:bg-red-200 font-bold transition-colors disabled:opacity-50 w-full text-center">
+                              onClick={() => { setActionTarget(f); setPendingAction({ follower: f, action: 'blocked' }); }}
+                              className="text-[10px] px-2.5 py-1 rounded-lg bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 hover:bg-red-200 font-bold transition-colors disabled:opacity-50">
                               حظر
                             </button>
                           </>)}
                           {(f.status === 'removed' || f.status === 'blocked') && (
                             <button type="button" disabled={actionLoading}
                               onClick={() => doAction(f, 'restore')}
-                              className="text-[10px] px-2 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-200 font-bold transition-colors disabled:opacity-50 w-full text-center">
+                              className="text-[10px] px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-200 font-bold transition-colors disabled:opacity-50">
                               استعادة
                             </button>
                           )}
                         </div>
+                        {/* User info row */}
+                        <div className="flex items-center gap-3">
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
+                            f.status === 'blocked' ? 'bg-red-100 dark:bg-red-900/30' :
+                            f.status === 'removed' ? 'bg-amber-100 dark:bg-amber-900/30' :
+                            'bg-primary/10'
+                          }`}>
+                            <span className={`text-xs font-black ${
+                              f.status === 'blocked' ? 'text-red-600' :
+                              f.status === 'removed' ? 'text-amber-600' : 'text-primary'
+                            }`}>{f.displayName.charAt(0)}</span>
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-bold text-sm truncate">{f.displayName}</p>
+                            <p className="text-[10px] text-muted-foreground font-mono truncate" dir="ltr">{f.userId.slice(0,14)}…</p>
+                            <p className="text-[9px] text-muted-foreground">{new Date(f.followedAt).toLocaleDateString('ar-SY')}</p>
+                          </div>
+                        </div>
                       </div>
                     ))}
                   </div>
+                  </>
                 )}
               </div>
             </motion.div>
@@ -7663,9 +7691,10 @@ export default function AdminPage() {
                   <div className="flex gap-1.5 mt-3">
                     <button type="button"
                       onClick={() => setVendorPricesModalOpen(true)}
-                      className="flex-1 bg-white/10 hover:bg-white/18 rounded-xl px-1.5 py-1.5 text-center transition-colors active:scale-[.97] min-w-0">
+                      className="flex-1 bg-white/10 hover:bg-white/18 rounded-xl px-1.5 py-1.5 text-center transition-colors active:scale-[.97] min-w-0 relative">
                       <p className="font-black text-white text-xs leading-none mb-0.5">{vendorDetailPrices.length}</p>
                       <p className="text-white/50 text-[8px]">الأسعار</p>
+                      <ChevronLeft className="absolute top-1 left-1 w-2.5 h-2.5 text-white/30" />
                     </button>
                     <div className="flex-1 bg-white/10 rounded-xl px-1.5 py-1.5 text-center min-w-0">
                       <p className="font-black text-white text-xs leading-none mb-0.5">{vendorDetailEdit.trustScore}%</p>
@@ -7713,7 +7742,7 @@ export default function AdminPage() {
                   <div className="flex items-center justify-between gap-3 px-3.5 py-3">
                     <div className="flex items-center gap-3 flex-1 min-w-0">
                       <div className="w-9 h-9 rounded-xl bg-amber-500/12 flex items-center justify-center flex-shrink-0">
-                        <GoldenBadge size={16} showGlow={legendaryVendors.has(vendorDetail.id)} />
+                        <GoldenBadge size={18} showGlow={legendaryVendors.has(vendorDetail.id)} />
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-xs font-black leading-tight">{legendaryVendors.has(vendorDetail.id) ? 'Legendary مفعّل ✦' : 'Legendary معطّل'}</p>
@@ -8515,35 +8544,68 @@ export default function AdminPage() {
                   <div className="text-center py-10 text-muted-foreground text-sm">لا توجد أسعار مرفوعة بعد</div>
                 )}
                 {vendorDetailPrices.map(p => (
-                  <div key={p.id} className={`flex items-center gap-2 px-3 py-2.5 rounded-2xl border transition-opacity ${p.isActive ? 'bg-background border-border' : 'bg-secondary/30 border-border/40 opacity-60'}`}>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-bold text-sm truncate">{p.product}</p>
-                      <p className="text-[10px] text-muted-foreground">{p.category}</p>
-                    </div>
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      {p.priceBuy != null && <span className="text-green-600 font-bold text-xs">{p.priceBuy.toLocaleString()}<span className="text-[9px]"> ش</span></span>}
-                      {p.priceSell != null && <span className="text-red-500 font-bold text-xs">{p.priceSell.toLocaleString()}<span className="text-[9px]"> ب</span></span>}
-                      {p.priceBuy == null && p.priceSell == null && p.price != null && <span className="text-primary font-bold text-xs">{p.price.toLocaleString()}</span>}
-                      {p.unit && <span className="text-muted-foreground text-[10px]">/{p.unit}</span>}
-                      <button type="button" title={p.isActive ? 'إخفاء' : 'إظهار'}
-                        onClick={async () => {
-                          const tok = sessionStorage.getItem(ADMIN_TOKEN_KEY) ?? '';
-                          await fetch(`/api/admin/prices/${p.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json', 'x-admin-token': tok }, body: JSON.stringify({ isActive: !p.isActive }) });
-                          queryClient.setQueryData<unknown[]>(['admin-vendor-prices', vendorDetail.supabaseId, token], prev => (prev ?? []).map(x => (x as Record<string, unknown>)['id'] === p.id ? { ...(x as object), isActive: !p.isActive } : x));
-                        }}
-                        className={`relative w-9 h-[18px] rounded-full flex-shrink-0 transition-colors duration-300 ${p.isActive ? 'bg-green-500' : 'bg-muted border border-border'}`}>
-                        <motion.div className="absolute top-[3px] w-3 h-3 rounded-full bg-white shadow-sm"
-                          animate={{ x: p.isActive ? 14 : 2 }} transition={{ type: 'spring', stiffness: 500, damping: 30 }} />
-                      </button>
-                      <button type="button" title="حذف"
-                        onClick={() => openConfirm({ title: 'حذف السعر', body: 'هل أنت متأكد من حذف هذا السعر؟', destructive: true, confirmLabel: 'حذف', onConfirm: async () => {
-                          const tok = sessionStorage.getItem(ADMIN_TOKEN_KEY) ?? '';
-                          await fetch(`/api/admin/prices/${p.id}`, { method: 'DELETE', headers: { 'x-admin-token': tok } });
-                          queryClient.setQueryData<unknown[]>(['admin-vendor-prices', vendorDetail.supabaseId, token], prev => (prev ?? []).filter(x => (x as Record<string, unknown>)['id'] !== p.id));
-                        }})}
-                        className="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 text-red-400 hover:text-red-600 transition-colors">
-                        <X className="w-3.5 h-3.5" />
-                      </button>
+                  <div key={p.id} className={`rounded-2xl border overflow-hidden transition-all ${p.isActive ? 'bg-background border-border' : 'bg-secondary/30 border-border/40 opacity-70'}`}>
+                    {/* Status strip */}
+                    <div className={`h-1 w-full ${p.isActive ? 'bg-emerald-500' : 'bg-muted-foreground/30'}`} />
+                    <div className="px-3 py-2.5">
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <p className="font-bold text-sm truncate">{p.product}</p>
+                            <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full shrink-0 ${p.isActive ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' : 'bg-secondary text-muted-foreground'}`}>
+                              {p.isActive ? 'نشط' : 'معطل'}
+                            </span>
+                          </div>
+                          {p.category && <p className="text-[10px] text-muted-foreground mt-0.5">{p.category}</p>}
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button type="button" title={p.isActive ? 'إخفاء' : 'إظهار'}
+                            onClick={async () => {
+                              const tok = sessionStorage.getItem(ADMIN_TOKEN_KEY) ?? '';
+                              await fetch(`/api/admin/prices/${p.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json', 'x-admin-token': tok }, body: JSON.stringify({ isActive: !p.isActive }) });
+                              queryClient.setQueryData<unknown[]>(['admin-vendor-prices', vendorDetail.supabaseId, token], prev => (prev ?? []).map(x => (x as Record<string, unknown>)['id'] === p.id ? { ...(x as object), isActive: !p.isActive } : x));
+                            }}
+                            className={`relative w-9 h-5 rounded-full flex-shrink-0 transition-colors duration-300 ${p.isActive ? 'bg-emerald-500' : 'bg-muted border border-border'}`}>
+                            <motion.div className="absolute top-[4px] w-3 h-3 rounded-full bg-white shadow-sm"
+                              animate={{ x: p.isActive ? 14 : 2 }} transition={{ type: 'spring', stiffness: 500, damping: 30 }} />
+                          </button>
+                          <button type="button" title="حذف"
+                            onClick={() => openConfirm({ title: 'حذف السعر', body: 'هل أنت متأكد من حذف هذا السعر؟', destructive: true, confirmLabel: 'حذف', onConfirm: async () => {
+                              const tok = sessionStorage.getItem(ADMIN_TOKEN_KEY) ?? '';
+                              await fetch(`/api/admin/prices/${p.id}`, { method: 'DELETE', headers: { 'x-admin-token': tok } });
+                              queryClient.setQueryData<unknown[]>(['admin-vendor-prices', vendorDetail.supabaseId, token], prev => (prev ?? []).filter(x => (x as Record<string, unknown>)['id'] !== p.id));
+                            }})}
+                            className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 text-red-400 hover:text-red-600 transition-colors">
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                      {/* Price badges */}
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {p.priceBuy != null && (
+                          <span className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold border border-emerald-200 dark:border-emerald-800/30">
+                            <span className="text-[9px] text-emerald-500">شراء</span>
+                            {p.priceBuy.toLocaleString()}
+                          </span>
+                        )}
+                        {p.priceSell != null && (
+                          <span className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-[11px] font-bold border border-red-200 dark:border-red-800/30">
+                            <span className="text-[9px] text-red-400">بيع</span>
+                            {p.priceSell.toLocaleString()}
+                          </span>
+                        )}
+                        {p.priceBuy == null && p.priceSell == null && p.price != null && (
+                          <span className="px-2 py-0.5 rounded-lg bg-primary/8 text-primary text-[11px] font-bold border border-primary/20">
+                            {p.price.toLocaleString()}
+                          </span>
+                        )}
+                        {p.unit && <span className="text-muted-foreground text-[10px]">/ {p.unit}</span>}
+                        {p.updatedAt && (
+                          <span className="text-[9px] text-muted-foreground mr-auto">
+                            {new Date(p.updatedAt).toLocaleDateString('ar-SY')}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}

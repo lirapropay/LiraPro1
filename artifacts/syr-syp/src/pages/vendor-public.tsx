@@ -83,7 +83,7 @@ function StarRow({ avg, count }: { avg: number; count: number }) {
       <div className="flex gap-0.5">
         {[1, 2, 3, 4, 5].map(s => (
           <Star key={s}
-            className={`w-4 h-4 ${s <= Math.round(avg) ? 'text-primary fill-primary' : 'text-muted-foreground/30 fill-muted-foreground/10'}`}
+            className={`w-4 h-4 ${s <= Math.round(avg) ? 'text-pink-500 fill-pink-500' : 'text-muted-foreground/30 fill-muted-foreground/10'}`}
           />
         ))}
       </div>
@@ -426,7 +426,7 @@ export default function VendorPublicPage() {
               <div className="flex gap-0.5">
                 {[1,2,3,4,5].map(s => (
                   <Star key={s}
-                    className={`w-4 h-4 transition-colors ${savedRating >= s ? 'text-amber-400 fill-amber-400' : 'text-muted-foreground/30 group-hover:text-amber-300'}`} />
+                    className={`w-4 h-4 transition-colors ${savedRating >= s ? 'text-pink-500 fill-pink-500' : 'text-muted-foreground/30 group-hover:text-pink-300'}`} />
                 ))}
               </div>
               <span className="text-xs text-muted-foreground font-bold">

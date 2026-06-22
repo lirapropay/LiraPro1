@@ -629,8 +629,16 @@ router.get("/vendor/stats", requireSupabaseAuth, requireVendor, async (req, res)
       : { data: [] };
     const prices = (pricesRaw ?? []) as Array<Record<string, unknown>>;
     const now = new Date();
+    const h = 3600000;
     const activePrices = prices.filter(p => p.is_active).length;
-    const disabledPrices = prices.filter(p => !p.is_active).length;
+    const disabledPrices = prices.filter(p => {
+      if (!p.is_active) return true;
+      const updated = p.updated_at ? new Date(p.updated_at as string) : null;
+      if (!updated) return false;
+      const freq = (p.update_frequency as string) ?? "daily";
+      const expireMs = freq === "weekly" ? 7 * 24 * h : freq === "monthly" ? 30 * 24 * h : 48 * h;
+      return (now.getTime() - updated.getTime()) > expireMs;
+    }).length;
     // "needs update" = active prices whose update window has passed
     const needsUpdatePrices = prices.filter(p => {
       if (!p.is_active) return false;
