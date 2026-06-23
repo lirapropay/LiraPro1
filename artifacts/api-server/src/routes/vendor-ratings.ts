@@ -361,7 +361,7 @@ router.get("/vendor/public/:vendorId", async (req, res): Promise<void> => {
     const [ratingsRes, followersRes, pricesRes] = await Promise.all([
       supabaseAdmin!.from("vendor_ratings").select("rating").eq("vendor_id", vid),
       supabaseAdmin!.from("vendor_followers").select("id", { count: "exact", head: true }).eq("vendor_id", vid),
-      supabaseAdmin!.from("vendor_prices").select("id, item_name, category_id, buy_price, sell_price, unit, notes, updated_at")
+      supabaseAdmin!.from("vendor_prices").select("id, item_name, category_id, buy_price, sell_price, unit, notes, updated_at, update_frequency")
         .eq("vendor_id", vid).eq("is_active", true).order("updated_at", { ascending: false }),
     ]);
 
@@ -388,16 +388,25 @@ router.get("/vendor/public/:vendorId", async (req, res): Promise<void> => {
       avgRating,
       ratingCount: ratings.length,
       followerCount: followersRes.count ?? 0,
-      prices: (pricesRes.data ?? []).map((p: Record<string, unknown>) => ({
-        id: p.id,
-        itemName: p.item_name,
-        category: p.category_id,
-        priceBuy: p.buy_price ?? null,
-        priceSell: p.sell_price ?? null,
-        unit: p.unit,
-        notes: p.notes ?? null,
-        updatedAt: p.updated_at,
-      })),
+      prices: (pricesRes.data ?? [])
+        .filter((p: Record<string, unknown>) => {
+          const updatedAt = p.updated_at as string | undefined;
+          const freq = (p.update_frequency as string) ?? 'daily';
+          if (!updatedAt) return true;
+          const elapsed = Date.now() - new Date(updatedAt).getTime();
+          const expireMs = freq === 'daily' ? 48 * 3_600_000 : freq === 'weekly' ? 7 * 24 * 3_600_000 : 30 * 24 * 3_600_000;
+          return elapsed < expireMs;
+        })
+        .map((p: Record<string, unknown>) => ({
+          id: p.id,
+          itemName: p.item_name,
+          category: p.category_id,
+          priceBuy: p.buy_price ?? null,
+          priceSell: p.sell_price ?? null,
+          unit: p.unit,
+          notes: p.notes ?? null,
+          updatedAt: p.updated_at,
+        })),
     });
   } catch (err) {
     res.status(500).json({ error: "Internal server error" });

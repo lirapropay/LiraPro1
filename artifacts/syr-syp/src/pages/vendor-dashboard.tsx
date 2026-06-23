@@ -16,14 +16,19 @@ import { useApp } from '@/context/app-context';
 import { toast } from 'sonner';
 import { GoldenBadge } from '@/components/golden-badge';
 import { QRCodeSVG } from 'qrcode.react';
+import { toPng } from 'html-to-image';
 
 const QR_GRADIENTS: [string, string][] = [
-  ['#ec4899', '#7c3aed'],
+  ['#003C32', '#1a5c3a'],
   ['#003C32', '#c9972b'],
+  ['#1f2937', '#374151'],
+  ['#0f172a', '#1e3a5f'],
+  ['#ec4899', '#7c3aed'],
   ['#f97316', '#ef4444'],
   ['#0ea5e9', '#6366f1'],
   ['#22c55e', '#0ea5e9'],
-  ['#1f2937', '#374151'],
+  ['#7c3aed', '#a855f7'],
+  ['#0f766e', '#0ea5e9'],
 ];
 
 function LpLogoQr({ size = 40 }: { size?: number }) {
@@ -249,18 +254,21 @@ function PolicyModal({ onAccept, onAccept7Days, onClose }: {
                 {sec.title}
               </h4>
               <ul className="flex flex-col gap-2 pr-2">
-                {sec.bullets.map((b, bi) => (
-                  <li key={bi} className="flex items-start gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-primary/60 flex-shrink-0 mt-2" />
-                    <span className="text-sm leading-relaxed text-foreground/75">{b}</span>
-                  </li>
-                ))}
+                {sec.bullets.map((b, bi) => {
+                  const isNote = b.startsWith('ملاحظة');
+                  return (
+                    <li key={bi} className="flex items-start gap-1.5">
+                      <span className="w-2 h-2 rounded-full flex-shrink-0 mt-1.5" style={{ background: isNote ? '#ef4444' : '#f97316' }} />
+                      <span className={`text-sm font-bold leading-relaxed ${isNote ? 'text-red-500 dark:text-red-400' : 'text-foreground/85'}`}>{b}</span>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           ))}
 
           {/* Privacy notice */}
-          <div className="bg-amber-50 dark:bg-amber-900/20 rounded-2xl p-3 text-[11px] text-amber-800 dark:text-amber-200 leading-relaxed border border-amber-200 dark:border-amber-800/40">
+          <div className="bg-amber-50 dark:bg-amber-900/20 rounded-2xl p-4 text-sm font-medium text-amber-800 dark:text-amber-200 leading-relaxed border border-amber-200 dark:border-amber-800/40">
             بصفتك عضواً لدينا في تزويد الأسعار يجب عليك الموافقة والإقرار بسياسة الخصوصية لدينا والالتزام بها قبل المساهمة في إضافة الأسعار.
           </div>
 
@@ -562,6 +570,16 @@ function PriceFormModal({
   );
   const [saving, setSaving] = useState(false);
 
+  // Auto-compute متوسط السعر for currency when buy+sell are set
+  useEffect(() => {
+    if (!isCurrency) return;
+    const buy = parseFloat(form.priceBuy);
+    const sell = parseFloat(form.priceSell);
+    if (!isNaN(buy) && !isNaN(sell) && buy > 0 && sell > 0) {
+      setForm(f => ({ ...f, price: ((buy + sell) / 2).toFixed(0) }));
+    }
+  }, [form.priceBuy, form.priceSell, isCurrency]);
+
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm(f => ({ ...f, [k]: e.target.value }));
 
@@ -628,6 +646,7 @@ function PriceFormModal({
             {!editData && (
               <div className="flex flex-col gap-2">
                 <label className="text-xs font-black text-foreground/70">تكرار التحديث *</label>
+                <p className="text-[10px] font-bold" style={{ color: '#f97316' }}>⚠ اختر الخيار الذي يتوافق مع تكرار تغيُّر السعر الفعلي لديك</p>
                 <div className="grid grid-cols-3 gap-2">
                   {([
                     { val: 'daily',   label: 'يومياً',   sub: '48 ساعة' },
@@ -671,9 +690,13 @@ function PriceFormModal({
                   <label className="text-xs font-bold text-foreground/70">إلى عملة</label>
                   <CurrencySelectWithFlag value={toCurrency} onChange={setToCurrency} placeholder="اختر العملة الهدف" />
                 </div>
-                {inp('السعر الرئيسي', 'price', '0', 'number', false)}
                 {inp('سعر الشراء', 'priceBuy', '0', 'number')}
                 {inp('سعر البيع', 'priceSell', '0', 'number')}
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-sm font-black text-foreground/80">متوسط السعر <span className="text-[10px] font-normal text-muted-foreground">(يُحسب تلقائياً)</span></label>
+                  <input type="number" value={form.price} readOnly placeholder="يُحسب من شراء + بيع"
+                    className="border border-border rounded-xl px-3 py-3 text-base bg-secondary/40 text-primary font-black focus:outline-none cursor-default" />
+                </div>
                 {inp('ملاحظات', 'notes', 'معلومات إضافية...')}
               </>
             )}
@@ -809,7 +832,7 @@ function PriceFormModal({
             {!isCurrency && !isGold && !isFuel && !isCrypto && !isConstruction && !isGenericGoods && !isTransport && !isElectronics && (
               <>
                 {inp('اسم المنتج / الخدمة *', 'productNameAr', 'مثال: منتج أو خدمة', 'text', true)}
-                {inp('السعر الرئيسي *', 'price', '0', 'number', true)}
+                {inp('متوسط السعر *', 'price', '0', 'number', true)}
                 {inp('سعر الشراء (اختياري)', 'priceBuy', '0', 'number')}
                 {inp('سعر البيع (اختياري)', 'priceSell', '0', 'number')}
                 {inp('الوحدة', 'unit', 'مثال: قطعة، كغ')}
@@ -848,7 +871,6 @@ export default function VendorDashboard() {
   const [showPolicyModal, setShowPolicyModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [qrGradientIdx, setQrGradientIdx] = useState(0);
-  const [qrFgColor, setQrFgColor] = useState('#003C32');
   const qrCanvasRef = useRef<HTMLDivElement>(null);
 
   const authFetch = useCallback(async (url: string, opts?: RequestInit) => {
@@ -1225,23 +1247,30 @@ export default function VendorDashboard() {
         {/* Stats row */}
         <div className="grid grid-cols-2 gap-3">
           {[
-            { label: 'أسعار نشطة', value: stats?.activePrices ?? 0, icon: DollarSign, color: '#22c55e' },
-            { label: 'تحتاج تحديث', value: stats?.needsUpdatePrices ?? 0, icon: AlertCircle, color: '#f97316' },
-            { label: 'معطلة', value: stats?.disabledPrices ?? 0, icon: XCircle, color: '#ef4444' },
-            { label: 'إجمالي المشاهدات', value: stats?.totalViews ?? 0, icon: Eye, color: '#0284c7' },
+            { label: 'أسعار نشطة', value: stats?.activePrices ?? 0, icon: DollarSign, color: '#22c55e', clickable: true },
+            { label: 'تحتاج تحديث', value: stats?.needsUpdatePrices ?? 0, icon: AlertCircle, color: '#f97316', clickable: true },
+            { label: 'معطلة', value: stats?.disabledPrices ?? 0, icon: XCircle, color: '#ef4444', clickable: true },
+            { label: 'إجمالي المشاهدات', value: stats?.totalViews ?? 0, icon: Eye, color: '#0284c7', clickable: false },
           ].map(s => (
-            <Card key={s.label} className="border-none shadow-sm">
+            <Card key={s.label}
+              className={`border-none shadow-sm transition-all ${s.clickable ? 'cursor-pointer active:scale-[0.97]' : ''}`}
+              style={s.clickable && s.value > 0 ? { boxShadow: `0 0 0 1.5px ${s.color}35, 0 2px 8px ${s.color}15` } : {}}
+              onClick={s.clickable ? () => { setActiveTab('prices'); setTimeout(() => { document.getElementById('prices-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80); } : undefined}
+            >
               <CardContent className="p-3 flex items-center gap-2">
                 <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: s.color + '18' }}>
                   <s.icon className="w-4 h-4" style={{ color: s.color }} />
                 </div>
-                <div>
+                <div className="flex-1 min-w-0">
                   {isRefreshing ? (
                     <div className="w-10 h-6 bg-secondary rounded animate-pulse mb-0.5" />
                   ) : (
                     <p className="text-xl font-black" style={{ color: s.color }}>{formatNum(s.value, { decimals: 0 })}</p>
                   )}
-                  <p className="text-[10px] text-muted-foreground">{s.label}</p>
+                  <div className="flex items-center gap-1">
+                    <p className="text-[10px] text-muted-foreground">{s.label}</p>
+                    {s.clickable && s.value > 0 && <ChevronLeft className="w-2.5 h-2.5 text-muted-foreground/60 flex-shrink-0" />}
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -1449,7 +1478,7 @@ export default function VendorDashboard() {
                 <p className="text-xs text-muted-foreground/60">اضغط على "إضافة سعر جديد" للبدء</p>
               </div>
             ) : (
-              <div className="flex flex-col gap-2">
+              <div id="prices-list" className="flex flex-col gap-2">
                 {prices.map(p => {
                   const isExpired = !!p.isExpired;
                   const isStale   = !isExpired && !!p.isStale;
@@ -1480,22 +1509,38 @@ export default function VendorDashboard() {
                                 </button>
                               </div>
                             </div>
-                            <div className="flex flex-wrap gap-1.5 items-center">
-                              <span className="text-base font-black bg-primary/10 text-primary px-2.5 py-1 rounded-lg">
-                                {formatNum(p.price, { decimals: 0 })} {p.unit}
-                              </span>
-                              {p.priceBuy && (p.productNameAr.includes('ذهب') || p.productNameAr.includes('فضة')) && (
+                            {/* Price display */}
+                            {p.priceBuy && (p.productNameAr.includes('ذهب') || p.productNameAr.includes('فضة')) ? (
+                              <div className="flex flex-wrap gap-1.5 items-center">
+                                <span className="text-base font-black bg-primary/10 text-primary px-2.5 py-1 rounded-lg">
+                                  {formatNum(p.price, { decimals: 0 })} {p.unit}
+                                </span>
                                 <span className="text-sm font-bold bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 px-2.5 py-1 rounded-lg">
                                   ${formatNum(p.priceBuy, { decimals: 3 })} / غ
                                 </span>
-                              )}
-                              {(p.priceBuy || p.priceSell) && !(p.productNameAr.includes('ذهب') || p.productNameAr.includes('فضة')) && (
-                                <>
-                                  {p.priceBuy && <span className="text-sm font-bold bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 px-2.5 py-1 rounded-lg">شراء: {formatNum(p.priceBuy, { decimals: 0 })}</span>}
-                                  {p.priceSell && <span className="text-sm font-bold bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 px-2.5 py-1 rounded-lg">بيع: {formatNum(p.priceSell, { decimals: 0 })}</span>}
-                                </>
-                              )}
-                            </div>
+                              </div>
+                            ) : (p.priceBuy || p.priceSell) ? (
+                              <div className="grid grid-cols-3 gap-1.5 rounded-xl overflow-hidden">
+                                <div className="flex flex-col items-center bg-secondary/60 rounded-xl py-1.5 px-1">
+                                  <span className="text-[9px] text-muted-foreground font-bold">متوسط</span>
+                                  <span className="text-sm font-black text-primary tabular-nums">{formatNum(p.price, { decimals: 0 })}</span>
+                                </div>
+                                <div className="flex flex-col items-center bg-green-50 dark:bg-green-900/20 rounded-xl py-1.5 px-1">
+                                  <span className="text-[9px] text-green-600 dark:text-green-400 font-bold">شراء</span>
+                                  <span className="text-sm font-black text-green-700 dark:text-green-300 tabular-nums">{p.priceBuy ? formatNum(p.priceBuy, { decimals: 0 }) : '—'}</span>
+                                </div>
+                                <div className="flex flex-col items-center bg-red-50 dark:bg-red-900/20 rounded-xl py-1.5 px-1">
+                                  <span className="text-[9px] text-red-600 dark:text-red-400 font-bold">بيع</span>
+                                  <span className="text-sm font-black text-red-700 dark:text-red-300 tabular-nums">{p.priceSell ? formatNum(p.priceSell, { decimals: 0 }) : '—'}</span>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="flex flex-wrap gap-1.5 items-center">
+                                <span className="text-base font-black bg-primary/10 text-primary px-2.5 py-1 rounded-lg">
+                                  {formatNum(p.price, { decimals: 0 })} {p.unit}
+                                </span>
+                              </div>
+                            )}
                             {/* Views/quantity/notes row + status badge */}
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
@@ -1665,33 +1710,32 @@ export default function VendorDashboard() {
                 <div className="p-5 flex flex-col items-center gap-4">
                   <div
                     ref={qrCanvasRef}
-                    className="w-full rounded-3xl p-6 flex flex-col items-center gap-4 shadow-xl"
+                    className="w-full rounded-3xl p-5 flex flex-col items-center gap-3 shadow-xl"
                     style={{ background: `linear-gradient(135deg, ${QR_GRADIENTS[qrGradientIdx][0]}, ${QR_GRADIENTS[qrGradientIdx][1]})` }}
                   >
-                    {/* LP Logo + title */}
-                    <div className="flex items-center gap-2">
-                      <LpLogoQr size={28} />
-                      <span className="font-black text-white text-sm tracking-wide">LiraPro</span>
-                    </div>
-                    {/* QR Code Card */}
-                    <div className="relative bg-white rounded-2xl p-3.5 shadow-2xl">
-                      <QRCodeSVG
-                        value={`${typeof window !== 'undefined' ? window.location.origin : ''}/app/vendor-profile/${profile.id}`}
-                        size={180}
-                        level="H"
-                        fgColor={qrFgColor}
-                        bgColor="white"
-                      />
-                      {/* LP logo overlay in center */}
-                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                        <div className="rounded-xl bg-white shadow-md p-0.5">
-                          <LpLogoQr size={38} />
+                    {/* Header text */}
+                    <span className="font-black text-white/90 text-xs tracking-widest uppercase">LiraPro</span>
+                    {/* White card: QR + names */}
+                    <div className="bg-white rounded-2xl px-5 pt-4 pb-4 flex flex-col items-center gap-3 shadow-2xl w-full">
+                      <div className="relative">
+                        <QRCodeSVG
+                          value={`${typeof window !== 'undefined' ? window.location.origin : ''}/app/vendor-profile/${profile.id}`}
+                          size={150}
+                          level="H"
+                          fgColor="#003C32"
+                          bgColor="white"
+                        />
+                        {/* LP logo overlay */}
+                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                          <div className="rounded-xl bg-white shadow-md p-0.5">
+                            <LpLogoQr size={32} />
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    {/* Vendor name */}
-                    <div className="flex flex-col items-center gap-0.5">
-                      <span className="font-black text-white text-sm">{profile.businessName}</span>
+                      <div className="w-full border-t border-[#003C32]/10 pt-2.5 flex flex-col items-center gap-0.5">
+                        <span className="font-black text-[#003C32] text-sm tracking-wide">LiraPro</span>
+                        <span className="font-bold text-[#003C32]/70 text-xs">{profile.businessName}</span>
+                      </div>
                     </div>
                   </div>
 
@@ -1699,9 +1743,9 @@ export default function VendorDashboard() {
                   <div className="w-full flex flex-col gap-2">
                     <div className="flex items-center gap-2">
                       <Palette className="w-3.5 h-3.5 text-muted-foreground" />
-                      <span className="text-[11px] text-muted-foreground font-bold">لون الخلفية</span>
+                      <span className="text-[11px] text-muted-foreground font-bold">لون البطاقة</span>
                     </div>
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex flex-wrap gap-2">
                       {QR_GRADIENTS.map(([from, to], idx) => (
                         <button
                           key={idx}
@@ -1714,42 +1758,25 @@ export default function VendorDashboard() {
                     </div>
                   </div>
 
-                  {/* QR color */}
-                  <div className="w-full flex items-center gap-3">
-                    <span className="text-[11px] text-muted-foreground font-bold shrink-0">لون الرمز</span>
-                    <div className="flex items-center gap-2">
-                      {['#003C32', '#1e1e1e', '#1d4ed8', '#9333ea', '#be185d'].map(c => (
-                        <button
-                          key={c}
-                          type="button"
-                          onClick={() => setQrFgColor(c)}
-                          className={`w-7 h-7 rounded-lg shadow-sm transition-all ${qrFgColor === c ? 'ring-2 ring-offset-1 ring-primary scale-110' : 'hover:scale-105'}`}
-                          style={{ background: c }}
-                        />
-                      ))}
-                    </div>
-                  </div>
-
                   {/* Action buttons */}
                   <div className="w-full grid grid-cols-3 gap-2">
                     <button
                       type="button"
                       onClick={async () => {
-                        const svg = qrCanvasRef.current?.querySelector('svg');
-                        if (!svg) return;
-                        const serializer = new XMLSerializer();
-                        const svgStr = serializer.serializeToString(svg);
-                        const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
-                        const url = URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url; a.download = `${profile.businessName}-qr.svg`; a.click();
-                        URL.revokeObjectURL(url);
-                        toast.success('تم تنزيل رمز QR');
+                        if (!qrCanvasRef.current) return;
+                        try {
+                          const png = await toPng(qrCanvasRef.current, { quality: 1, pixelRatio: 3 });
+                          const a = document.createElement('a');
+                          a.href = png;
+                          a.download = `${profile.businessName}-qr.png`;
+                          a.click();
+                          toast.success('تم تنزيل بطاقة QR');
+                        } catch { toast.error('فشل التنزيل'); }
                       }}
                       className="flex flex-col items-center gap-1.5 py-3 rounded-2xl bg-secondary hover:bg-secondary/80 transition-colors"
                     >
                       <Download className="w-4.5 h-4.5 text-primary" />
-                      <span className="text-[10px] font-bold">تنزيل</span>
+                      <span className="text-[10px] font-bold">تنزيل PNG</span>
                     </button>
                     <button
                       type="button"
