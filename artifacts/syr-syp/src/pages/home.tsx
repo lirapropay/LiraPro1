@@ -705,73 +705,73 @@ function LocalMarketSection() {
                                 ) : (
                                   /* ── SMALL CARD ── */
                                   <div className="rounded-2xl overflow-hidden shadow-md" style={{ background: CARD_BG }}>
-                                    <div className="px-3 pt-3 pb-2 flex flex-col gap-2">
+                                    <div className="px-3.5 pt-3.5 pb-3 flex flex-col gap-2.5">
                                       {/* Top row: icon (left) + name + badges (right) */}
-                                      <div className="flex items-center gap-2.5">
-                                        {/* FIRST in RTL DOM → physical RIGHT: badges */}
-                                        <div className="flex flex-col items-start gap-1 flex-1 min-w-0">
+                                      <div className="flex items-center gap-3">
+                                        {/* FIRST in RTL DOM → physical RIGHT: badges + name */}
+                                        <div className="flex flex-col items-start gap-1.5 flex-1 min-w-0">
                                           <div className="flex items-center gap-1.5">
                                             <div className="flex items-center gap-1 px-2 py-0.5 rounded-full" style={{ background: 'rgba(74,222,128,0.15)', border: '1px solid rgba(74,222,128,0.25)' }}>
                                               <motion.span className="w-1.5 h-1.5 rounded-full bg-green-400 flex-shrink-0"
                                                 animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 1.5, repeat: Infinity }}
                                                 style={{ boxShadow: '0 0 4px #4ade80' }} />
                                               <ShieldCheck className="w-3 h-3 text-green-400 flex-shrink-0" />
-                                              <span className="text-green-400 text-[9px] font-bold">موثوق</span>
+                                              <span className="text-green-400 text-[10px] font-bold">موثوق</span>
                                             </div>
                                             <div className="flex items-center gap-0.5">
-                                              <Users className="w-3 h-3 flex-shrink-0" style={{ color: '#f472b6' }} />
-                                              <span className="text-[9px]" style={{ color: 'rgba(255,255,255,0.45)' }}>{p.sourceCount} {p.sourceCount === 1 ? 'مصدر' : 'مصادر'}</span>
+                                              <Users className="w-3.5 h-3.5 flex-shrink-0" style={{ color: '#f472b6' }} />
+                                              <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.45)' }}>{p.sourceCount} {p.sourceCount === 1 ? 'مصدر' : 'مصادر'}</span>
                                             </div>
                                           </div>
-                                          <p className="text-white font-bold text-xs leading-snug truncate w-full text-right">{p.productNameAr}</p>
+                                          <p className="text-white font-bold text-sm leading-snug truncate w-full text-right">{p.productNameAr}</p>
                                         </div>
                                         {/* LAST in RTL DOM → physical LEFT: icon */}
-                                        <div className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: CARD_ICON_BG }}>
-                                          <CategoryIcon category={cat} className="w-5 h-5" color="#4ade80" />
+                                        <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: CARD_ICON_BG }}>
+                                          <CategoryIcon category={cat} className="w-6 h-6" color="#4ade80" />
                                         </div>
                                       </div>
 
                                       {/* Bottom row: all prices in ONE horizontal row */}
-                                      <div className="flex items-center gap-0" style={{ borderTop: '1px solid rgba(255,255,255,0.07)', paddingTop: 6 }}>
+                                      <div className="flex items-center gap-0" style={{ borderTop: '1px solid rgba(255,255,255,0.07)', paddingTop: 8 }}>
                                         {/* متوسط السعر */}
-                                        <div className="flex-1 flex items-center justify-center gap-1 min-w-0">
+                                        <div className="flex-1 flex items-center justify-center gap-1 min-w-0 overflow-hidden">
                                           <span role="button" onClick={e => { e.stopPropagation(); setShowAvgPriceInfo(true); }} className="flex-shrink-0 cursor-pointer">
                                             <Info className="w-3 h-3" style={{ color: 'rgba(255,255,255,0.35)' }} />
                                           </span>
-                                          <span className="text-[9px] whitespace-nowrap" style={{ color: 'rgba(255,255,255,0.4)' }}>متوسط</span>
-                                          <span className="text-white font-black text-sm whitespace-nowrap">{formatNum(mainPrice, { decimals: 0 })}</span>
-                                          <span className="text-white/40 text-[9px] whitespace-nowrap">ل.س</span>
+                                          <span className="text-[10px] whitespace-nowrap" style={{ color: 'rgba(255,255,255,0.4)' }}>متوسط</span>
+                                          <span className="text-white font-black text-base whitespace-nowrap">{formatNum(mainPrice, { decimals: 0 })}</span>
+                                          <span className="text-white/40 text-[10px] whitespace-nowrap flex-shrink-0">ل.س</span>
                                         </div>
                                         {hasBuySell && avgBuy && avgSell && (
                                           <>
-                                            <div style={{ width: 1, height: 20, background: 'rgba(255,255,255,0.1)', flexShrink: 0 }} />
-                                            {/* سعر البيع */}
-                                            <div className="flex-1 flex items-center justify-center gap-1 min-w-0">
-                                              <div className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#dc2626' }}>
-                                                <ChevronDown className="w-2.5 h-2.5 text-white" />
+                                            <div style={{ width: 1, height: 24, background: 'rgba(255,255,255,0.1)', flexShrink: 0 }} />
+                                            {/* سعر الشراء — moved to middle */}
+                                            <div className="flex-1 flex items-center justify-center gap-1 min-w-0 overflow-hidden">
+                                              <div className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#16a34a' }}>
+                                                <ChevronUp className="w-3 h-3 text-white" />
                                               </div>
-                                              <span className="text-[9px] text-red-400 font-bold whitespace-nowrap">بيع</span>
-                                              <span className="text-red-400 font-black text-sm whitespace-nowrap">{formatNum(avgSell, { decimals: 0 })}</span>
-                                              <span className="text-red-400/50 text-[9px] whitespace-nowrap">ل.س</span>
+                                              <span className="text-[10px] text-green-400 font-bold whitespace-nowrap">شراء</span>
+                                              <span className="text-green-400 font-black text-base whitespace-nowrap">{formatNum(avgBuy, { decimals: 0 })}</span>
+                                              <span className="text-green-400/50 text-[10px] whitespace-nowrap flex-shrink-0">ل.س</span>
                                             </div>
-                                            <div style={{ width: 1, height: 20, background: 'rgba(255,255,255,0.1)', flexShrink: 0 }} />
-                                            {/* سعر الشراء */}
-                                            <div className="flex-1 flex items-center justify-center gap-1 min-w-0">
-                                              <div className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#16a34a' }}>
-                                                <ChevronUp className="w-2.5 h-2.5 text-white" />
+                                            <div style={{ width: 1, height: 24, background: 'rgba(255,255,255,0.1)', flexShrink: 0 }} />
+                                            {/* سعر البيع — moved to end */}
+                                            <div className="flex-1 flex items-center justify-center gap-1 min-w-0 overflow-hidden">
+                                              <div className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#dc2626' }}>
+                                                <ChevronDown className="w-3 h-3 text-white" />
                                               </div>
-                                              <span className="text-[9px] text-green-400 font-bold whitespace-nowrap">شراء</span>
-                                              <span className="text-green-400 font-black text-sm whitespace-nowrap">{formatNum(avgBuy, { decimals: 0 })}</span>
-                                              <span className="text-green-400/50 text-[9px] whitespace-nowrap">ل.س</span>
+                                              <span className="text-[10px] text-red-400 font-bold whitespace-nowrap">بيع</span>
+                                              <span className="text-red-400 font-black text-base whitespace-nowrap">{formatNum(avgSell, { decimals: 0 })}</span>
+                                              <span className="text-red-400/50 text-[10px] whitespace-nowrap flex-shrink-0">ل.س</span>
                                             </div>
                                           </>
                                         )}
                                         {!hasBuySell && p.minPrice < p.maxPrice && (
                                           <>
-                                            <div style={{ width: 1, height: 20, background: 'rgba(255,255,255,0.1)', flexShrink: 0 }} />
-                                            <div className="flex-1 flex items-center justify-center gap-1 min-w-0">
-                                              <span className="text-[9px] whitespace-nowrap" style={{ color: 'rgba(255,255,255,0.4)' }}>النطاق</span>
-                                              <span className="text-white/70 font-bold text-xs whitespace-nowrap" dir="ltr">{formatNum(p.minPrice, { decimals: 0 })}–{formatNum(p.maxPrice, { decimals: 0 })}</span>
+                                            <div style={{ width: 1, height: 24, background: 'rgba(255,255,255,0.1)', flexShrink: 0 }} />
+                                            <div className="flex-1 flex items-center justify-center gap-1 min-w-0 overflow-hidden">
+                                              <span className="text-[10px] whitespace-nowrap" style={{ color: 'rgba(255,255,255,0.4)' }}>النطاق</span>
+                                              <span className="text-white/70 font-bold text-sm whitespace-nowrap" dir="ltr">{formatNum(p.minPrice, { decimals: 0 })}–{formatNum(p.maxPrice, { decimals: 0 })}</span>
                                             </div>
                                           </>
                                         )}
