@@ -5,7 +5,7 @@ import { useAlertChecker } from '@/components/notifications-panel';
 import { motion, AnimatePresence } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
-import { TrendingUp, Newspaper, Search, ExternalLink, Gem, CreditCard, Clock, Stethoscope, ShoppingCart, Zap, Smartphone, MapPin, Building2, ChevronDown, X, RefreshCw, Store, Navigation, Loader2, Phone, ShoppingBag, Leaf, Sprout, Wrench, Truck, Bitcoin, Car, UserPlus, UserCheck, Share2, Star } from "lucide-react";
+import { TrendingUp, Newspaper, Search, ExternalLink, Gem, CreditCard, Clock, Stethoscope, ShoppingCart, Zap, Smartphone, MapPin, Building2, ChevronDown, ChevronUp, X, RefreshCw, Store, Navigation, Loader2, Phone, ShoppingBag, Leaf, Sprout, Wrench, Truck, Bitcoin, Car, UserPlus, UserCheck, Share2, Star, Users, ShieldCheck, Info } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Link, useLocation, useSearch } from 'wouter';
@@ -87,6 +87,11 @@ function _formatRelativeAr(dateStr: string): string {
   if (h < 24) return `منذ ${h}س`;
   return `منذ ${Math.floor(h / 24)}ي`;
 }
+
+const CURRENCY_PRIORITY = ['USD', 'EUR', 'TRY', 'SAR', 'AED', 'EGP'];
+const CURRENCY_INITIAL_SHOW = 6;
+const CARD_BG = '#0f2318';
+const CARD_ICON_BG = '#1a3525';
 
 const CATS_FILTER = [
   { id: 'currency', label: 'صرافة' },
@@ -222,8 +227,9 @@ function LocalMarketSection() {
   const [detectedCity, setDetectedCity] = useState('');
   const [showGovPicker, setShowGovPicker] = useState(false);
   const [category, setCategory] = useState(() => {
-    try { return new URLSearchParams(searchStr).get('cat') ?? ''; } catch { return ''; }
+    try { return new URLSearchParams(searchStr).get('cat') ?? 'currency'; } catch { return 'currency'; }
   });
+  const [currencyExpanded, setCurrencyExpanded] = useState(false);
   const [geoLoading, setGeoLoading] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
   const [autoLocated, setAutoLocated] = useState(false);
@@ -498,175 +504,278 @@ function LocalMarketSection() {
                   )}
                 </div>
 
-                {/* Price cards — source names above each card */}
-                <div className="flex flex-col gap-3">
-                  {catPrices.map((p, idx) => {
-                    const cardKey = `${cat}-${idx}`;
-                    const isExpanded = expandedVendors.has(cardKey);
-                    const visibleSources = isExpanded ? p.sources : p.sources.slice(0, 3);
-                    const hasMoreSources = p.sources.length > 3;
-                    const mainPrice = Math.round(p.weightedAvg || p.avgPrice);
-                    const hasBuySell = p.sources.some(s => s.priceBuy && s.priceSell);
-                    const srcsBuy = p.sources.filter(s => s.priceBuy);
-                    const srcsSell = p.sources.filter(s => s.priceSell);
-                    const avgBuy = hasBuySell && srcsBuy.length
-                      ? Math.round(srcsBuy.reduce((a, s) => a + (s.priceBuy ?? 0), 0) / srcsBuy.length)
-                      : null;
-                    const avgSell = hasBuySell && srcsSell.length
-                      ? Math.round(srcsSell.reduce((a, s) => a + (s.priceSell ?? 0), 0) / srcsSell.length)
-                      : null;
+                {/* Price cards — sorted, source names above each card */}
+                {(() => {
+                  const sortedPrices = cat === 'currency'
+                    ? [...catPrices].sort((a, b) => {
+                        const name = (p: MarketPrice) => (p.productName ?? '') + ' ' + (p.productNameAr ?? '');
+                        const ai = CURRENCY_PRIORITY.findIndex(c => name(a).includes(c));
+                        const bi = CURRENCY_PRIORITY.findIndex(c => name(b).includes(c));
+                        return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+                      })
+                    : catPrices;
+                  const hasMoreCurrencies = cat === 'currency' && sortedPrices.length > CURRENCY_INITIAL_SHOW;
+                  const visiblePrices = hasMoreCurrencies && !currencyExpanded
+                    ? sortedPrices.slice(0, CURRENCY_INITIAL_SHOW)
+                    : sortedPrices;
 
-                    return (
-                      <div key={idx} className="flex flex-col gap-1.5">
-                        {/* Source names — max 3, expand button if more */}
-                        {p.sources.length > 0 && (
-                          <div className="flex flex-wrap gap-1 px-0.5">
-                            {visibleSources.map((src, si) => (
-                              <button type="button"
-                                key={si}
-                                onClick={() => {
-                                  const vid = (src as unknown as Record<string, unknown>).vendorId as string | undefined;
-                                  setVendorPopup({
-                                    vendorId: vid ?? '',
-                                    name: src.businessName, logoUrl: src.logoUrl,
-                                    phone: src.phone, address: src.address,
-                                    governorate: src.governorate, city: src.city,
-                                    isGolden: (src as unknown as Record<string, unknown>).isGolden as boolean ?? false,
-                                    avgRating: (src as unknown as Record<string, unknown>).avgRating as number | null ?? null,
-                                    ratingCount: (src as unknown as Record<string, unknown>).ratingCount as number ?? 0,
-                                  });
-                                  if (vid) {
-                                    const cached = getCachedFollow(vid);
-                                    if (cached !== undefined) {
-                                      setFollowingMap(prev => ({ ...prev, [vid]: cached }));
-                                    }
-                                    if (user) {
-                                      getToken().then(t =>
-                                        fetch(`/api/vendor/follow/${vid}/status`, { headers: { Authorization: `Bearer ${t}` } })
-                                          .then(r => r.ok ? r.json() : null)
-                                          .then((d: { following?: boolean } | null) => {
-                                            if (d) {
-                                              setFollowingMap(prev => ({ ...prev, [vid]: !!d.following }));
-                                              setCachedFollow(vid, !!d.following);
-                                            }
-                                          }).catch(() => {})
-                                      );
-                                    }
-                                  }
-                                }}
-                                className="flex items-center gap-1 px-2 py-0.5 rounded-full border transition-all active:scale-95 bg-primary/[.08] border-primary/25"
-                              >
-                                {src.logoUrl && (
-                                  <img src={src.logoUrl} className="w-3 h-3 rounded-full object-cover flex-shrink-0" alt="" />
-                                )}
-                                <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 break-all">{src.businessName}</span>
-                                <GoldenBadge size={11} />
-                              </button>
-                            ))}
-                            {hasMoreSources && (
-                              <button type="button"
-                                onClick={() => setExpandedVendors(prev => {
-                                  const next = new Set(prev);
-                                  if (next.has(cardKey)) next.delete(cardKey); else next.add(cardKey);
-                                  return next;
-                                })}
-                                className="flex items-center gap-0.5 px-2 py-0.5 rounded-full border border-border text-[10px] font-bold text-muted-foreground hover:bg-secondary transition-colors"
-                              >
-                                {isExpanded ? 'عرض أقل' : `توسيع +${p.sources.length - 3}`}
-                              </button>
-                            )}
-                          </div>
-                        )}
+                  return (
+                    <>
+                      <div className="flex flex-col gap-3">
+                        {visiblePrices.map((p, idx) => {
+                          const cardKey = `${cat}-${idx}`;
+                          const isExpanded = expandedVendors.has(cardKey);
+                          const visibleSources = isExpanded ? p.sources : p.sources.slice(0, 3);
+                          const hasMoreSources = p.sources.length > 3;
+                          const mainPrice = Math.round(p.weightedAvg || p.avgPrice);
+                          const hasBuySell = p.sources.some(s => s.priceBuy && s.priceSell);
+                          const srcsBuy = p.sources.filter(s => s.priceBuy);
+                          const srcsSell = p.sources.filter(s => s.priceSell);
+                          const avgBuy = hasBuySell && srcsBuy.length
+                            ? Math.round(srcsBuy.reduce((a, s) => a + (s.priceBuy ?? 0), 0) / srcsBuy.length)
+                            : null;
+                          const avgSell = hasBuySell && srcsSell.length
+                            ? Math.round(srcsSell.reduce((a, s) => a + (s.priceSell ?? 0), 0) / srcsSell.length)
+                            : null;
+                          const isBig = idx === 0;
 
-                        {/* Price card */}
-                        <motion.button
-                          onClick={() => navigate(`/app/market-price/${p.category}/${encodeURIComponent(p.productNameAr)}`)}
-                          className="w-full text-right"
-                          initial={{ opacity: 0, y: 6 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: idx * 0.04 }}
-                          whileTap={{ scale: 0.985 }}
-                        >
-                          {idx === 0 ? (
-                            <div className="rounded-2xl overflow-hidden shadow-lg bg-gradient-to-br from-primary to-primary/80">
-                              <div className="p-5">
-                                <div className="flex items-start justify-between mb-3">
-                                  <div className="flex flex-col gap-1 flex-1 min-w-0">
-                                    <div className="flex items-center gap-2">
-                                      <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold flex-shrink-0"
-                                        style={{ background: 'rgba(74,222,128,0.2)', color: '#4ade80', border: '1px solid rgba(74,222,128,0.3)' }}>
-                                        <motion.span className="w-1.5 h-1.5 rounded-full bg-green-400"
-                                          animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 1.5, repeat: Infinity }}
-                                          style={{ boxShadow: '0 0 4px #4ade80' }} />
-                                        موثوق
+                          return (
+                            <div key={idx} className="flex flex-col gap-1.5">
+                              {/* Source names */}
+                              {p.sources.length > 0 && (
+                                <div className="flex flex-wrap gap-1 px-0.5">
+                                  {visibleSources.map((src, si) => (
+                                    <button type="button"
+                                      key={si}
+                                      onClick={() => {
+                                        const vid = (src as unknown as Record<string, unknown>).vendorId as string | undefined;
+                                        setVendorPopup({
+                                          vendorId: vid ?? '',
+                                          name: src.businessName, logoUrl: src.logoUrl,
+                                          phone: src.phone, address: src.address,
+                                          governorate: src.governorate, city: src.city,
+                                          isGolden: (src as unknown as Record<string, unknown>).isGolden as boolean ?? false,
+                                          avgRating: (src as unknown as Record<string, unknown>).avgRating as number | null ?? null,
+                                          ratingCount: (src as unknown as Record<string, unknown>).ratingCount as number ?? 0,
+                                        });
+                                        if (vid) {
+                                          const cached = getCachedFollow(vid);
+                                          if (cached !== undefined) setFollowingMap(prev => ({ ...prev, [vid]: cached }));
+                                          if (user) {
+                                            getToken().then(t =>
+                                              fetch(`/api/vendor/follow/${vid}/status`, { headers: { Authorization: `Bearer ${t}` } })
+                                                .then(r => r.ok ? r.json() : null)
+                                                .then((d: { following?: boolean } | null) => {
+                                                  if (d) { setFollowingMap(prev => ({ ...prev, [vid]: !!d.following })); setCachedFollow(vid, !!d.following); }
+                                                }).catch(() => {})
+                                            );
+                                          }
+                                        }
+                                      }}
+                                      className="flex items-center gap-1 px-2 py-0.5 rounded-full border transition-all active:scale-95 bg-primary/[.08] border-primary/25"
+                                    >
+                                      {src.logoUrl && <img src={src.logoUrl} className="w-3 h-3 rounded-full object-cover flex-shrink-0" alt="" />}
+                                      <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 break-all">{src.businessName}</span>
+                                      <GoldenBadge size={11} />
+                                    </button>
+                                  ))}
+                                  {hasMoreSources && (
+                                    <button type="button"
+                                      onClick={() => setExpandedVendors(prev => {
+                                        const next = new Set(prev);
+                                        if (next.has(cardKey)) next.delete(cardKey); else next.add(cardKey);
+                                        return next;
+                                      })}
+                                      className="flex items-center gap-0.5 px-2 py-0.5 rounded-full border border-border text-[10px] font-bold text-muted-foreground hover:bg-secondary transition-colors"
+                                    >
+                                      {isExpanded ? 'عرض أقل' : `توسيع +${p.sources.length - 3}`}
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+
+                              {/* Price card — new dark green design */}
+                              <motion.button
+                                onClick={() => navigate(`/app/market-price/${p.category}/${encodeURIComponent(p.productNameAr)}`)}
+                                className="w-full text-right"
+                                initial={{ opacity: 0, y: 6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ delay: idx * 0.04 }}
+                                whileTap={{ scale: 0.985 }}
+                              >
+                                {isBig ? (
+                                  /* ── BIG CARD (first item) ── */
+                                  <div className="rounded-2xl overflow-hidden shadow-lg" style={{ background: CARD_BG }}>
+                                    <div className="p-4 flex flex-col gap-3">
+                                      {/* Top row: icon left, badges right */}
+                                      <div className="flex items-start justify-between">
+                                        <div className="flex flex-col items-center gap-2">
+                                          <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ background: CARD_ICON_BG }}>
+                                            <CategoryIcon category={cat} className="w-6 h-6" color="#4ade80" />
+                                          </div>
+                                          <ExternalLink className="w-3.5 h-3.5" style={{ color: 'rgba(255,255,255,0.25)' }} />
+                                        </div>
+                                        <div className="flex flex-col items-end gap-1.5">
+                                          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full" style={{ background: 'rgba(74,222,128,0.15)', border: '1px solid rgba(74,222,128,0.25)' }}>
+                                            <motion.span className="w-1.5 h-1.5 rounded-full bg-green-400 flex-shrink-0"
+                                              animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 1.5, repeat: Infinity }}
+                                              style={{ boxShadow: '0 0 4px #4ade80' }} />
+                                            <ShieldCheck className="w-3 h-3 text-green-400 flex-shrink-0" />
+                                            <span className="text-green-400 text-[10px] font-bold">موثوق</span>
+                                          </div>
+                                          <div className="flex items-center gap-1" style={{ color: 'rgba(255,255,255,0.38)' }}>
+                                            <Users className="w-3 h-3" />
+                                            <span className="text-[10px]">{p.sourceCount} {p.sourceCount === 1 ? 'مصدر' : 'مصادر'}</span>
+                                          </div>
+                                        </div>
                                       </div>
-                                      <span className="text-white/50 text-[9px]">{p.sourceCount} {p.sourceCount === 1 ? 'مصدر' : 'مصادر'}</span>
+
+                                      {/* Currency name */}
+                                      <p className="text-white font-bold text-sm leading-snug text-right">{p.productNameAr}</p>
+
+                                      {/* Avg price row */}
+                                      <div className="flex items-center justify-between">
+                                        <div className="flex items-center gap-1" style={{ color: 'rgba(255,255,255,0.38)' }}>
+                                          <Info className="w-3 h-3" />
+                                          <span className="text-[10px]">متوسط السعر</span>
+                                        </div>
+                                        <div className="flex items-baseline gap-1.5">
+                                          <span className="text-white font-black text-2xl">{formatNum(mainPrice, { decimals: 0 })}</span>
+                                          <span className="text-sm font-normal" style={{ color: 'rgba(255,255,255,0.45)' }}>ل.س</span>
+                                        </div>
+                                      </div>
+
+                                      {/* Buy / Sell section */}
+                                      {hasBuySell && avgBuy && avgSell ? (
+                                        <>
+                                          <div style={{ height: 1, background: 'rgba(255,255,255,0.08)' }} />
+                                          <div className="flex items-stretch gap-3">
+                                            {/* سعر الشراء — right */}
+                                            <div className="flex-1 flex flex-col gap-1 items-end">
+                                              <span className="text-green-400 text-[10px] font-bold">سعر الشراء</span>
+                                              <div className="flex items-center gap-2">
+                                                <span className="text-white font-black text-xl">{formatNum(avgBuy, { decimals: 0 })}</span>
+                                                <span className="text-xs" style={{ color: 'rgba(255,255,255,0.4)' }}>ل.س</span>
+                                                <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#16a34a' }}>
+                                                  <ChevronUp className="w-4 h-4 text-white" />
+                                                </div>
+                                              </div>
+                                            </div>
+                                            <div style={{ width: 1, background: 'rgba(255,255,255,0.08)' }} />
+                                            {/* سعر البيع — left */}
+                                            <div className="flex-1 flex flex-col gap-1 items-start">
+                                              <span className="text-red-400 text-[10px] font-bold">سعر البيع</span>
+                                              <div className="flex items-center gap-2">
+                                                <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#dc2626' }}>
+                                                  <ChevronDown className="w-4 h-4 text-white" />
+                                                </div>
+                                                <span className="text-white font-black text-xl">{formatNum(avgSell, { decimals: 0 })}</span>
+                                                <span className="text-xs" style={{ color: 'rgba(255,255,255,0.4)' }}>ل.س</span>
+                                              </div>
+                                            </div>
+                                          </div>
+                                        </>
+                                      ) : p.minPrice < p.maxPrice ? (
+                                        <>
+                                          <div style={{ height: 1, background: 'rgba(255,255,255,0.08)' }} />
+                                          <div className="flex items-center justify-between text-[10px]">
+                                            <span style={{ color: 'rgba(255,255,255,0.38)' }}>النطاق</span>
+                                            <span className="text-white font-bold" dir="ltr">{formatNum(p.minPrice, { decimals: 0 })} — {formatNum(p.maxPrice, { decimals: 0 })}</span>
+                                          </div>
+                                        </>
+                                      ) : null}
                                     </div>
-                                    <p className="text-white font-bold text-xs mt-1 truncate">{p.productNameAr}</p>
-                                    <div className="flex items-baseline gap-2">
-                                      <span className="text-white font-bold text-2xl">{formatNum(mainPrice, { decimals: 0 })}</span>
-                                      <span className="text-white/60 text-sm">ل.س</span>
+                                  </div>
+                                ) : (
+                                  /* ── SMALL CARD (rest) ── */
+                                  <div className="rounded-2xl overflow-hidden shadow-md" style={{ background: CARD_BG }}>
+                                    <div className="p-3 flex items-center gap-3">
+                                      {/* Left: icon */}
+                                      <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: CARD_ICON_BG }}>
+                                        <CategoryIcon category={cat} className="w-5 h-5" color="#4ade80" />
+                                      </div>
+
+                                      {/* Center: name + prices */}
+                                      <div className="flex-1 min-w-0 flex flex-col gap-1">
+                                        <p className="text-white font-bold text-xs truncate text-right">{p.productNameAr}</p>
+                                        <div className="flex items-center gap-3 flex-wrap">
+                                          {/* avg */}
+                                          <div className="flex flex-col gap-0.5 items-end">
+                                            <span className="text-[9px]" style={{ color: 'rgba(255,255,255,0.38)' }}>متوسط السعر</span>
+                                            <span className="text-white font-black text-sm">{formatNum(mainPrice, { decimals: 0 })}</span>
+                                          </div>
+                                          {hasBuySell && avgBuy && avgSell && (
+                                            <>
+                                              {/* sell */}
+                                              <div className="flex flex-col gap-0.5 items-center">
+                                                <span className="text-red-400 text-[9px] font-bold">سعر البيع</span>
+                                                <div className="flex items-center gap-1">
+                                                  <div className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#dc2626' }}>
+                                                    <ChevronDown className="w-2.5 h-2.5 text-white" />
+                                                  </div>
+                                                  <span className="text-white font-black text-sm">{formatNum(avgSell, { decimals: 0 })}</span>
+                                                </div>
+                                              </div>
+                                              {/* buy */}
+                                              <div className="flex flex-col gap-0.5 items-center">
+                                                <span className="text-green-400 text-[9px] font-bold">سعر الشراء</span>
+                                                <div className="flex items-center gap-1">
+                                                  <span className="text-white font-black text-sm">{formatNum(avgBuy, { decimals: 0 })}</span>
+                                                  <div className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#16a34a' }}>
+                                                    <ChevronUp className="w-2.5 h-2.5 text-white" />
+                                                  </div>
+                                                </div>
+                                              </div>
+                                            </>
+                                          )}
+                                          {!hasBuySell && p.minPrice < p.maxPrice && (
+                                            <span className="text-[10px] font-bold" style={{ color: 'rgba(255,255,255,0.5)' }} dir="ltr">
+                                              {formatNum(p.minPrice, { decimals: 0 })}–{formatNum(p.maxPrice, { decimals: 0 })}
+                                            </span>
+                                          )}
+                                        </div>
+                                      </div>
+
+                                      {/* Right: badges + ext link */}
+                                      <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
+                                        <div className="flex items-center gap-1 px-2 py-0.5 rounded-full" style={{ background: 'rgba(74,222,128,0.15)', border: '1px solid rgba(74,222,128,0.25)' }}>
+                                          <motion.span className="w-1 h-1 rounded-full bg-green-400 flex-shrink-0"
+                                            animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 1.5, repeat: Infinity }} />
+                                          <ShieldCheck className="w-2.5 h-2.5 text-green-400" />
+                                          <span className="text-green-400 text-[9px] font-bold">موثوق</span>
+                                        </div>
+                                        <div className="flex items-center gap-0.5" style={{ color: 'rgba(255,255,255,0.35)' }}>
+                                          <Users className="w-2.5 h-2.5" />
+                                          <span className="text-[9px]">{p.sourceCount} {p.sourceCount === 1 ? 'مصدر' : 'مصادر'}</span>
+                                        </div>
+                                        <ExternalLink className="w-3 h-3" style={{ color: 'rgba(255,255,255,0.22)' }} />
+                                      </div>
                                     </div>
                                   </div>
-                                  <div className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 mr-3"
-                                    style={{ background: 'rgba(255,255,255,0.12)' }}>
-                                    <CategoryIcon category={cat} className="w-5 h-5" color="rgba(255,255,255,0.8)" />
-                                  </div>
-                                </div>
-                                {hasBuySell && avgBuy && avgSell ? (
-                                  <div className="flex gap-6 border-t border-white/10 pt-3">
-                                    <div><p className="text-white/50 text-[10px]">سعر الشراء</p><p className="text-white font-black text-2xl">{formatNum(avgBuy, { decimals: 0 })} <span className="text-sm font-normal text-white/60">ل.س</span></p></div>
-                                    <div><p className="text-white/50 text-[10px]">سعر البيع</p><p className="text-white font-black text-2xl">{formatNum(avgSell, { decimals: 0 })} <span className="text-sm font-normal text-white/60">ل.س</span></p></div>
-                                  </div>
-                                ) : p.minPrice < p.maxPrice ? (
-                                  <div className="flex items-center justify-between text-[10px] border-t border-white/10 pt-3">
-                                    <span className="text-white/50">النطاق</span>
-                                    <span className="text-white/80 font-bold" dir="ltr">{formatNum(p.minPrice, { decimals: 0 })} — {formatNum(p.maxPrice, { decimals: 0 })}</span>
-                                  </div>
-                                ) : null}
-                              </div>
+                                )}
+                              </motion.button>
                             </div>
-                          ) : (
-                            <div className="rounded-2xl overflow-hidden shadow-md bg-gradient-to-br from-primary to-primary/80">
-                              <div className="p-4 flex items-center justify-between">
-                                <div className="flex flex-col gap-1 items-start">
-                                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold w-fit"
-                                    style={{ background: 'rgba(74,222,128,0.2)', border: '1px solid rgba(74,222,128,0.3)' }}>
-                                    <motion.span className="w-1.5 h-1.5 rounded-full bg-green-400"
-                                      animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 1.5, repeat: Infinity }}
-                                      style={{ boxShadow: '0 0 4px #4ade80' }} />
-                                    <span className="text-green-400 font-bold">موثوق</span>
-                                  </div>
-                                  {hasBuySell && avgBuy && avgSell ? (
-                                    <div className="flex gap-2 text-base font-black text-white/90">
-                                      <span>ش: {formatNum(avgBuy, { decimals: 0 })}</span>
-                                      <span>ب: {formatNum(avgSell, { decimals: 0 })}</span>
-                                    </div>
-                                  ) : p.minPrice < p.maxPrice ? (
-                                    <span className="text-[10px] text-white/60" dir="ltr">
-                                      {formatNum(p.minPrice, { decimals: 0 })} — {formatNum(p.maxPrice, { decimals: 0 })}
-                                    </span>
-                                  ) : null}
-                                  <span className="text-[9px] text-white/50">{p.sourceCount} {p.sourceCount === 1 ? 'مصدر' : 'مصادر'}</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <div className="text-right">
-                                    <p className="text-white font-bold text-xs">{p.productNameAr}</p>
-                                    <p className="font-bold text-base text-white">{formatNum(mainPrice, { decimals: 0 })}<span className="text-xs font-normal text-white/60"> ل.س</span></p>
-                                  </div>
-                                  <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
-                                    style={{ background: 'rgba(255,255,255,0.12)' }}>
-                                    <CategoryIcon category={cat} className="w-4 h-4" color="rgba(255,255,255,0.8)" />
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          )}
-                        </motion.button>
+                          );
+                        })}
                       </div>
-                    );
-                  })}
-                </div>
+
+                      {/* Expand / collapse button for currency */}
+                      {hasMoreCurrencies && (
+                        <button
+                          type="button"
+                          onClick={() => setCurrencyExpanded(v => !v)}
+                          className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl border transition-all active:scale-95"
+                          style={{ background: CARD_BG, borderColor: 'rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.6)' }}
+                        >
+                          <span className="text-[11px] font-bold">
+                            {currencyExpanded ? 'عرض أقل' : `عرض ${sortedPrices.length - CURRENCY_INITIAL_SHOW} عملات أخرى`}
+                          </span>
+                          <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${currencyExpanded ? 'rotate-180' : ''}`} />
+                        </button>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
             );
           })}
