@@ -9,6 +9,7 @@ import { TrendingUp, Newspaper, Search, ExternalLink, Gem, CreditCard, Clock, St
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Link, useLocation, useSearch } from 'wouter';
+import { useTheme } from 'next-themes';
 import { useApp } from '@/context/app-context';
 import { useUser, useAuth } from '@/context/auth-context';
 import { useVendorFollowCache } from '@/context/vendor-follow-context';
@@ -90,8 +91,6 @@ function _formatRelativeAr(dateStr: string): string {
 
 const CURRENCY_PRIORITY = ['USD', 'EUR', 'TRY', 'SAR', 'AED', 'EGP'];
 const CURRENCY_INITIAL_SHOW = 6;
-const CARD_BG = '#0f2318';
-const CARD_ICON_BG = '#1a3525';
 
 const CATS_FILTER = [
   { id: 'currency', label: 'صرافة' },
@@ -606,12 +605,10 @@ function LocalMarketSection() {
                               >
                                 {isBig ? (
                                   /* ── BIG CARD ── */
-                                  <div className="rounded-2xl overflow-hidden shadow-lg" style={{ background: CARD_BG }}>
+                                  <div className="rounded-2xl overflow-hidden shadow-lg price-card">
                                     <div className="p-4 flex flex-col gap-3">
-
-                                      {/* Row 1: badges(right/first-in-RTL) + icon(left/last-in-RTL) */}
+                                      {/* Row 1 */}
                                       <div className="flex items-start justify-between gap-3">
-                                        {/* FIRST in DOM → physical RIGHT in RTL: badges */}
                                         <div className="flex flex-col items-start gap-2 flex-1">
                                           <div className="flex items-center gap-2">
                                             <div className="flex items-center gap-1.5 px-3 py-1 rounded-full" style={{ background: 'rgba(74,222,128,0.15)', border: '1px solid rgba(74,222,128,0.25)' }}>
@@ -623,60 +620,51 @@ function LocalMarketSection() {
                                             </div>
                                             <div className="flex items-center gap-1">
                                               <Users className="w-3.5 h-3.5" style={{ color: '#f472b6' }} />
-                                              <span className="text-[11px]" style={{ color: 'rgba(255,255,255,0.4)' }}>{p.sourceCount} {p.sourceCount === 1 ? 'مصدر' : 'مصادر'}</span>
+                                              <span className="text-[11px]" style={{ color: 'var(--pc-text-muted)' }}>{p.sourceCount} {p.sourceCount === 1 ? 'مصدر' : 'مصادر'}</span>
                                             </div>
                                           </div>
-                                          {/* Currency name */}
-                                          <p className="text-white font-bold text-base leading-snug text-right">{p.productNameAr}</p>
+                                          <p className="font-bold text-base leading-snug text-right" style={{ color: 'var(--pc-text)' }}>{p.productNameAr}</p>
                                         </div>
-                                        {/* LAST in DOM → physical LEFT in RTL: icon + ext-link */}
                                         <div className="flex flex-col items-center gap-2 flex-shrink-0">
-                                          <div className="w-14 h-14 rounded-2xl flex items-center justify-center" style={{ background: CARD_ICON_BG }}>
+                                          <div className="w-14 h-14 rounded-2xl flex items-center justify-center price-card-icon-bg">
                                             <CategoryIcon category={cat} className="w-7 h-7" color="#4ade80" />
                                           </div>
-                                          <ExternalLink className="w-4 h-4" style={{ color: 'rgba(255,255,255,0.3)' }} />
+                                          <ExternalLink className="w-4 h-4" style={{ color: 'var(--pc-text-muted)' }} />
                                         </div>
                                       </div>
-
-                                      {/* Row 2: avg price — grouped together on the right */}
+                                      {/* Row 2: avg price */}
                                       <div className="flex items-center gap-2">
-                                        <span className="font-black text-3xl text-white">{formatNum(mainPrice, { decimals: 0 })}</span>
-                                        <span className="text-sm font-bold text-white/50">ل.س</span>
-                                        <div style={{ width: 1, height: 22, background: 'rgba(255,255,255,0.18)', flexShrink: 0 }} />
+                                        <span className="font-black text-3xl" style={{ color: 'var(--pc-text)' }}>{formatNum(mainPrice, { decimals: 0 })}</span>
+                                        <span className="text-sm font-semibold" style={{ color: 'var(--pc-text-dim)' }}>ل.س</span>
+                                        <div style={{ width: 1, height: 22, background: 'var(--pc-divider)', flexShrink: 0 }} />
                                         <span
                                           role="button"
                                           onClick={e => { e.stopPropagation(); setShowAvgPriceInfo(true); }}
                                           className="flex items-center gap-1 active:opacity-70 cursor-pointer"
-                                          style={{ color: 'rgba(255,255,255,0.45)' }}
+                                          style={{ color: 'var(--pc-text-muted)' }}
                                         >
                                           <Info className="w-3.5 h-3.5 flex-shrink-0" />
                                           <span className="text-[11px]">متوسط السعر</span>
                                         </span>
                                       </div>
-
-                                      {/* Buy / Sell section */}
+                                      {/* Buy / Sell */}
                                       {hasBuySell && avgBuy && avgSell ? (
                                         <>
-                                          <div style={{ height: 1, background: 'rgba(255,255,255,0.1)' }} />
+                                          <div style={{ height: 1, background: 'var(--pc-divider)' }} />
                                           <div className="flex items-stretch gap-0">
-                                            {/* سعر الشراء — right half: circle at far right, price to its left */}
                                             <div className="flex-1 flex flex-col gap-1 px-2">
                                               <span className="text-green-400 text-[11px] font-bold text-right">سعر الشراء</span>
                                               <div className="flex items-center justify-between">
-                                                {/* circle FIRST → far RIGHT in RTL */}
                                                 <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#16a34a' }}>
                                                   <ChevronUp className="w-5 h-5 text-white" />
                                                 </div>
-                                                {/* price LAST → LEFT in RTL */}
                                                 <div className="flex items-baseline gap-1">
                                                   <span className="text-green-400 font-black text-2xl">{formatNum(avgBuy, { decimals: 0 })}</span>
-                                                  <span className="text-green-400/70 text-sm font-bold">ل.س</span>
+                                                  <span className="text-green-400/70 text-sm font-semibold">ل.س</span>
                                                 </div>
                                               </div>
                                             </div>
-                                            {/* Vertical divider */}
-                                            <div style={{ width: 1, background: 'rgba(255,255,255,0.1)', flexShrink: 0 }} />
-                                            {/* سعر البيع — left half: ل.س on other side of number */}
+                                            <div style={{ width: 1, background: 'var(--pc-divider)', flexShrink: 0 }} />
                                             <div className="flex-1 flex flex-col gap-1 px-2">
                                               <span className="text-red-400 text-[11px] font-bold text-right">سعر البيع</span>
                                               <div className="flex items-center justify-between" dir="ltr">
@@ -684,7 +672,7 @@ function LocalMarketSection() {
                                                   <ChevronDown className="w-5 h-5 text-white" />
                                                 </div>
                                                 <div className="flex items-baseline gap-1">
-                                                  <span className="text-red-400/70 text-sm font-bold">ل.س</span>
+                                                  <span className="text-red-400/70 text-sm font-semibold">ل.س</span>
                                                   <span className="text-red-400 font-black text-2xl">{formatNum(avgSell, { decimals: 0 })}</span>
                                                 </div>
                                               </div>
@@ -693,9 +681,9 @@ function LocalMarketSection() {
                                         </>
                                       ) : p.minPrice < p.maxPrice ? (
                                         <>
-                                          <div style={{ height: 1, background: 'rgba(255,255,255,0.1)' }} />
+                                          <div style={{ height: 1, background: 'var(--pc-divider)' }} />
                                           <div className="flex items-center justify-between text-[11px]">
-                                            <span style={{ color: 'rgba(255,255,255,0.4)' }}>النطاق</span>
+                                            <span style={{ color: 'var(--pc-text-muted)' }}>النطاق</span>
                                             <span className="text-amber-400 font-bold" dir="ltr">{formatNum(p.minPrice, { decimals: 0 })} — {formatNum(p.maxPrice, { decimals: 0 })}</span>
                                           </div>
                                         </>
@@ -704,11 +692,10 @@ function LocalMarketSection() {
                                   </div>
                                 ) : (
                                   /* ── SMALL CARD ── */
-                                  <div className="rounded-2xl overflow-hidden shadow-md" style={{ background: CARD_BG }}>
+                                  <div className="rounded-2xl overflow-hidden shadow-md price-card">
                                     <div className="px-3.5 pt-3.5 pb-3 flex flex-col gap-2.5">
-                                      {/* Top row: icon (left) + name + badges (right) */}
+                                      {/* Top row */}
                                       <div className="flex items-center gap-3">
-                                        {/* FIRST in RTL DOM → physical RIGHT: badges + name */}
                                         <div className="flex flex-col items-start gap-1.5 flex-1 min-w-0">
                                           <div className="flex items-center gap-1.5">
                                             <div className="flex items-center gap-1 px-2 py-0.5 rounded-full" style={{ background: 'rgba(74,222,128,0.15)', border: '1px solid rgba(74,222,128,0.25)' }}>
@@ -720,36 +707,32 @@ function LocalMarketSection() {
                                             </div>
                                             <div className="flex items-center gap-0.5">
                                               <Users className="w-3.5 h-3.5 flex-shrink-0" style={{ color: '#f472b6' }} />
-                                              <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.45)' }}>{p.sourceCount} {p.sourceCount === 1 ? 'مصدر' : 'مصادر'}</span>
+                                              <span className="text-[10px]" style={{ color: 'var(--pc-text-muted)' }}>{p.sourceCount} {p.sourceCount === 1 ? 'مصدر' : 'مصادر'}</span>
                                             </div>
                                           </div>
-                                          <p className="text-white font-bold text-sm leading-snug truncate w-full text-right">{p.productNameAr}</p>
+                                          <p className="font-bold text-sm leading-snug truncate w-full text-right" style={{ color: 'var(--pc-text)' }}>{p.productNameAr}</p>
                                         </div>
-                                        {/* LAST in RTL DOM → physical LEFT: icon */}
-                                        <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: CARD_ICON_BG }}>
+                                        <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 price-card-icon-bg">
                                           <CategoryIcon category={cat} className="w-6 h-6" color="#4ade80" />
                                         </div>
                                       </div>
-
-                                      {/* Bottom row: 3 price columns, each VERTICAL (label+icon top, number bottom) */}
-                                      <div className="flex items-stretch gap-0" style={{ borderTop: '1px solid rgba(255,255,255,0.07)', paddingTop: 8 }}>
-                                        {/* متوسط السعر */}
+                                      {/* Bottom row: 3 price columns */}
+                                      <div className="flex items-stretch gap-0" style={{ borderTop: '1px solid var(--pc-divider)', paddingTop: 8 }}>
                                         <div className="flex-1 flex flex-col items-center gap-1 min-w-0">
                                           <div className="flex items-center justify-center gap-1 w-full">
                                             <span role="button" onClick={e => { e.stopPropagation(); setShowAvgPriceInfo(true); }} className="flex-shrink-0 cursor-pointer">
-                                              <Info className="w-3 h-3" style={{ color: 'rgba(255,255,255,0.35)' }} />
+                                              <Info className="w-3 h-3" style={{ color: 'var(--pc-text-muted)' }} />
                                             </span>
-                                            <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.4)' }}>متوسط</span>
+                                            <span className="text-[10px]" style={{ color: 'var(--pc-text-muted)' }}>متوسط</span>
                                           </div>
                                           <div className="flex items-center justify-center gap-0.5 w-full">
-                                            <span className="text-white font-black text-base leading-none">{formatNum(mainPrice, { decimals: 0 })}</span>
-                                            <span className="text-white/40 text-[9px] leading-none">ل.س</span>
+                                            <span className="font-black text-base leading-none" style={{ color: 'var(--pc-text)' }}>{formatNum(mainPrice, { decimals: 0 })}</span>
+                                            <span className="text-[9px] leading-none font-semibold" style={{ color: 'var(--pc-text-dim)' }}>ل.س</span>
                                           </div>
                                         </div>
                                         {hasBuySell && avgBuy && avgSell && (
                                           <>
-                                            <div style={{ width: 1, alignSelf: 'stretch', background: 'rgba(255,255,255,0.1)', flexShrink: 0 }} />
-                                            {/* سعر الشراء */}
+                                            <div style={{ width: 1, alignSelf: 'stretch', background: 'var(--pc-divider)', flexShrink: 0 }} />
                                             <div className="flex-1 flex flex-col items-center gap-1 min-w-0">
                                               <div className="flex items-center justify-center gap-1 w-full">
                                                 <div className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#16a34a' }}>
@@ -759,11 +742,10 @@ function LocalMarketSection() {
                                               </div>
                                               <div className="flex items-center justify-center gap-0.5 w-full">
                                                 <span className="text-green-400 font-black text-base leading-none">{formatNum(avgBuy, { decimals: 0 })}</span>
-                                                <span className="text-green-400/50 text-[9px] leading-none">ل.س</span>
+                                                <span className="text-green-400/70 text-[9px] leading-none font-semibold">ل.س</span>
                                               </div>
                                             </div>
-                                            <div style={{ width: 1, alignSelf: 'stretch', background: 'rgba(255,255,255,0.1)', flexShrink: 0 }} />
-                                            {/* سعر البيع */}
+                                            <div style={{ width: 1, alignSelf: 'stretch', background: 'var(--pc-divider)', flexShrink: 0 }} />
                                             <div className="flex-1 flex flex-col items-center gap-1 min-w-0">
                                               <div className="flex items-center justify-center gap-1 w-full">
                                                 <div className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#dc2626' }}>
@@ -773,17 +755,17 @@ function LocalMarketSection() {
                                               </div>
                                               <div className="flex items-center justify-center gap-0.5 w-full">
                                                 <span className="text-red-400 font-black text-base leading-none">{formatNum(avgSell, { decimals: 0 })}</span>
-                                                <span className="text-red-400/50 text-[9px] leading-none">ل.س</span>
+                                                <span className="text-red-400/70 text-[9px] leading-none font-semibold">ل.س</span>
                                               </div>
                                             </div>
                                           </>
                                         )}
                                         {!hasBuySell && p.minPrice < p.maxPrice && (
                                           <>
-                                            <div style={{ width: 1, alignSelf: 'stretch', background: 'rgba(255,255,255,0.1)', flexShrink: 0 }} />
+                                            <div style={{ width: 1, alignSelf: 'stretch', background: 'var(--pc-divider)', flexShrink: 0 }} />
                                             <div className="flex-1 flex flex-col items-center gap-1 min-w-0">
-                                              <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.4)' }}>النطاق</span>
-                                              <span className="text-white/70 font-bold text-sm" dir="ltr">{formatNum(p.minPrice, { decimals: 0 })}–{formatNum(p.maxPrice, { decimals: 0 })}</span>
+                                              <span className="text-[10px]" style={{ color: 'var(--pc-text-muted)' }}>النطاق</span>
+                                              <span className="font-bold text-sm" style={{ color: 'var(--pc-text-dim)' }} dir="ltr">{formatNum(p.minPrice, { decimals: 0 })}–{formatNum(p.maxPrice, { decimals: 0 })}</span>
                                             </div>
                                           </>
                                         )}
@@ -803,7 +785,7 @@ function LocalMarketSection() {
                           type="button"
                           onClick={() => setCurrencyExpanded(v => !v)}
                           className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl border transition-all active:scale-95"
-                          style={{ background: CARD_BG, borderColor: 'rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.6)' }}
+                          style={{ borderColor: 'var(--pc-divider)', color: 'var(--pc-text-muted)' }}
                         >
                           <span className="text-[11px] font-bold">
                             {currencyExpanded ? 'عرض أقل' : `عرض ${sortedPrices.length - CURRENCY_INITIAL_SHOW} عملات أخرى`}
@@ -1313,7 +1295,7 @@ export default function HomePage() {
     return usdToSyp / codeRate;
   }
 
-  const KARATS = [24, 22, 21, 18, 14];
+  const KARATS = [24, 21, 18, 14];
 
   return (
     <motion.div initial="hidden" animate="visible" variants={containerVariants} className="flex flex-col gap-6">
@@ -1472,61 +1454,57 @@ export default function HomePage() {
                 return (
                   <motion.div key={cur.code} variants={itemVariants}>
                     <Link href={`/app/currency/${cur.code}`}>
-                      <div className="rounded-2xl overflow-hidden shadow-lg active:scale-[0.98] transition-transform cursor-pointer" style={{ background: CARD_BG }}>
+                      <div className="rounded-2xl overflow-hidden shadow-lg active:scale-[0.98] transition-transform cursor-pointer price-card">
                         <div className="px-4 pt-4 pb-3">
                           {/* Top row */}
                           <div className="flex items-start gap-3 mb-4">
-                            {/* FIRST in RTL → physical RIGHT: badges + name */}
                             <div className="flex flex-col gap-2 flex-1 min-w-0">
                               <div className="flex items-center gap-2">
                                 <LiveBadge />
                                 <div className="flex items-center gap-1" style={{ color: isUp ? '#86efac' : '#fca5a5' }}>
-                                  <motion.span
-                                    animate={{ y: isUp ? [-1.5, 1.5] : [1.5, -1.5] }}
-                                    transition={{ duration: 0.9, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}
-                                    className="text-xs font-bold"
-                                  >
+                                  <motion.span animate={{ y: isUp ? [-1.5, 1.5] : [1.5, -1.5] }} transition={{ duration: 0.9, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }} className="text-xs font-bold">
                                     {isUp ? '▲' : '▼'}
                                   </motion.span>
                                   <span className="text-[10px] font-bold" dir="ltr">{Math.abs(change).toFixed(2)}%</span>
                                 </div>
                               </div>
-                              <p className="text-white font-black text-lg leading-snug">{name} ({cur.code})</p>
+                              <p className="font-black text-lg leading-snug" style={{ color: 'var(--pc-text)' }}>{name} ({cur.code})</p>
                             </div>
-                            {/* LAST in RTL → physical LEFT: flag icon */}
                             <div className="flex flex-col items-center gap-2 flex-shrink-0">
-                              <div className="w-14 h-14 rounded-2xl flex items-center justify-center" style={{ background: CARD_ICON_BG }}>
+                              <div className="w-14 h-14 rounded-2xl flex items-center justify-center price-card-icon-bg">
                                 <CurrencyFlag code={cur.code} className="w-8 h-8" />
                               </div>
-                              <ExternalLink className="w-4 h-4" style={{ color: 'rgba(255,255,255,0.3)' }} />
+                              <ExternalLink className="w-4 h-4" style={{ color: 'var(--pc-text-muted)' }} />
                             </div>
                           </div>
                           {/* Main price */}
-                          <div className="flex items-center gap-3 mb-3" style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 12 }}>
-                            <span className="font-black text-3xl text-white">{formatNum(rate, { decimals: 0 })}</span>
-                            <span className="text-sm font-bold text-white/50">ل.س</span>
+                          <div className="flex items-center gap-3 mb-3" style={{ borderTop: '1px solid var(--pc-divider)', paddingTop: 12 }}>
+                            <span className="font-black text-3xl" style={{ color: 'var(--pc-text)' }}>{formatNum(rate, { decimals: 0 })}</span>
+                            <span className="text-sm font-semibold" style={{ color: 'var(--pc-text-dim)' }}>ل.س</span>
+                            <div style={{ width: 1, height: 22, background: 'var(--pc-divider)', flexShrink: 0 }} />
+                            <span className="text-[11px]" style={{ color: 'var(--pc-text-muted)' }}>متوسط السعر</span>
                             {ratesData.is_manual_rate && <ManualBadge updatedAt={ratesData.manual_updated_at ?? undefined} />}
                           </div>
                           {/* Buy / sell */}
-                          <div className="grid grid-cols-2 gap-3" style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 12 }}>
+                          <div className="grid grid-cols-2 gap-3" style={{ borderTop: '1px solid var(--pc-divider)', paddingTop: 12 }}>
                             <div>
-                              <p className="text-white/50 text-[10px] mb-1.5">{t('buyPrice')}</p>
+                              <p className="text-[10px] mb-1.5" style={{ color: 'var(--pc-text-muted)' }}>{t('buyPrice')}</p>
                               <div className="flex items-center gap-1.5">
                                 <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#16a34a' }}>
                                   <ChevronUp className="w-3.5 h-3.5 text-white" />
                                 </div>
                                 <span className="text-green-400 font-black text-base">{formatNum(buyR, { decimals: 0 })}</span>
-                                <span className="text-green-400/50 text-[10px]">ل.س</span>
+                                <span className="text-green-400/70 text-[10px] font-semibold">ل.س</span>
                               </div>
                             </div>
                             <div>
-                              <p className="text-white/50 text-[10px] mb-1.5">{t('sellPrice')}</p>
+                              <p className="text-[10px] mb-1.5" style={{ color: 'var(--pc-text-muted)' }}>{t('sellPrice')}</p>
                               <div className="flex items-center gap-1.5">
                                 <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#dc2626' }}>
                                   <ChevronDown className="w-3.5 h-3.5 text-white" />
                                 </div>
                                 <span className="text-red-400 font-black text-base">{formatNum(sellR, { decimals: 0 })}</span>
-                                <span className="text-red-400/50 text-[10px]">ل.س</span>
+                                <span className="text-red-400/70 text-[10px] font-semibold">ل.س</span>
                               </div>
                             </div>
                           </div>
@@ -1540,42 +1518,36 @@ export default function HomePage() {
               return (
                 <motion.div key={cur.code} variants={itemVariants}>
                   <Link href={`/app/currency/${cur.code}`}>
-                    <div className="rounded-2xl overflow-hidden shadow-md active:scale-[0.98] transition-transform cursor-pointer" style={{ background: CARD_BG }}>
+                    <div className="rounded-2xl overflow-hidden shadow-md active:scale-[0.98] transition-transform cursor-pointer price-card">
                       <div className="px-3.5 pt-3.5 pb-3 flex flex-col gap-2.5">
                         {/* Top row */}
                         <div className="flex items-center gap-3">
-                          {/* FIRST in RTL → physical RIGHT: badge + name */}
                           <div className="flex flex-col items-start gap-1.5 flex-1 min-w-0">
                             <div className="flex items-center gap-1.5">
                               <LiveBadge />
                               <div className="flex items-center gap-1" style={{ color: isUp ? '#86efac' : '#fca5a5' }}>
-                                <motion.span
-                                  animate={{ y: isUp ? [-1.5, 1.5] : [1.5, -1.5] }}
-                                  transition={{ duration: 0.9, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}
-                                  className="text-[11px] font-bold"
-                                >
+                                <motion.span animate={{ y: isUp ? [-1.5, 1.5] : [1.5, -1.5] }} transition={{ duration: 0.9, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }} className="text-[11px] font-bold">
                                   {isUp ? '▲' : '▼'}
                                 </motion.span>
                                 <span className="text-[10px] font-bold" dir="ltr">{Math.abs(change).toFixed(2)}%</span>
                               </div>
                             </div>
-                            <p className="text-white font-bold text-sm leading-snug truncate w-full text-right">{name} ({cur.code})</p>
+                            <p className="font-bold text-sm leading-snug truncate w-full text-right" style={{ color: 'var(--pc-text)' }}>{name} ({cur.code})</p>
                           </div>
-                          {/* LAST in RTL → physical LEFT: flag icon */}
-                          <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: CARD_ICON_BG }}>
+                          <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 price-card-icon-bg">
                             <CurrencyFlag code={cur.code} className="w-7 h-7" />
                           </div>
                         </div>
                         {/* Bottom: 3 price columns vertical */}
-                        <div className="flex items-stretch gap-0" style={{ borderTop: '1px solid rgba(255,255,255,0.07)', paddingTop: 8 }}>
+                        <div className="flex items-stretch gap-0" style={{ borderTop: '1px solid var(--pc-divider)', paddingTop: 8 }}>
                           <div className="flex-1 flex flex-col items-center gap-1 min-w-0">
-                            <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.4)' }}>سعر</span>
+                            <span className="text-[10px]" style={{ color: 'var(--pc-text-muted)' }}>متوسط</span>
                             <div className="flex items-center justify-center gap-0.5 w-full">
-                              <span className="text-white font-black text-base leading-none">{formatNum(rate, { decimals: 0 })}</span>
-                              <span className="text-white/40 text-[9px] leading-none">ل.س</span>
+                              <span className="font-black text-base leading-none" style={{ color: 'var(--pc-text)' }}>{formatNum(rate, { decimals: 0 })}</span>
+                              <span className="text-[9px] leading-none font-semibold" style={{ color: 'var(--pc-text-dim)' }}>ل.س</span>
                             </div>
                           </div>
-                          <div style={{ width: 1, alignSelf: 'stretch', background: 'rgba(255,255,255,0.1)', flexShrink: 0 }} />
+                          <div style={{ width: 1, alignSelf: 'stretch', background: 'var(--pc-divider)', flexShrink: 0 }} />
                           <div className="flex-1 flex flex-col items-center gap-1 min-w-0">
                             <div className="flex items-center justify-center gap-1 w-full">
                               <div className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#16a34a' }}>
@@ -1585,10 +1557,10 @@ export default function HomePage() {
                             </div>
                             <div className="flex items-center justify-center gap-0.5 w-full">
                               <span className="text-green-400 font-black text-base leading-none">{formatNum(buyR, { decimals: 0 })}</span>
-                              <span className="text-green-400/50 text-[9px] leading-none">ل.س</span>
+                              <span className="text-green-400/70 text-[9px] leading-none font-semibold">ل.س</span>
                             </div>
                           </div>
-                          <div style={{ width: 1, alignSelf: 'stretch', background: 'rgba(255,255,255,0.1)', flexShrink: 0 }} />
+                          <div style={{ width: 1, alignSelf: 'stretch', background: 'var(--pc-divider)', flexShrink: 0 }} />
                           <div className="flex-1 flex flex-col items-center gap-1 min-w-0">
                             <div className="flex items-center justify-center gap-1 w-full">
                               <div className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#dc2626' }}>
@@ -1598,7 +1570,7 @@ export default function HomePage() {
                             </div>
                             <div className="flex items-center justify-center gap-0.5 w-full">
                               <span className="text-red-400 font-black text-base leading-none">{formatNum(sellR, { decimals: 0 })}</span>
-                              <span className="text-red-400/50 text-[9px] leading-none">ل.س</span>
+                              <span className="text-red-400/70 text-[9px] leading-none font-semibold">ل.س</span>
                             </div>
                           </div>
                         </div>
@@ -1623,52 +1595,156 @@ export default function HomePage() {
         </div>
 
         {loadingGold ? (
-          <div className="grid grid-cols-2 gap-4">
-            {[1,2,3,4,5].map(i => <Skeleton key={i} className="h-20 w-full rounded-xl" />)}
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-48 w-full rounded-2xl" />
+            <div className="grid grid-cols-3 gap-3">
+              {[1,2,3].map(i => <Skeleton key={i} className="h-32 w-full rounded-2xl" />)}
+            </div>
           </div>
-        ) : goldData ? (
-          <div className="grid grid-cols-2 gap-4">
-            {(goldData.karats ?? [])
-              .filter(k => KARATS.includes(k.karat))
-              .sort((a, b) => b.karat - a.karat)
-              .map((karat) => {
-                const buy = getBuyRate(karat.pricePerGramSYP);
-                const sell = getSellRate(karat.pricePerGramSYP);
-                return (
-                  <motion.div key={karat.karat} variants={itemVariants}>
-                    <Link href={`/app/gold/${karat.karat}`}>
-                      <Card className="border-border shadow-sm cursor-pointer active:scale-[0.97] transition-transform hover:border-yellow-400/50">
-                        <CardContent className="p-4">
-                          <div className="flex items-center justify-between mb-1.5">
-                            <p className="text-xs font-bold">{language === 'ar' ? 'عيار' : 'Karat'} {karat.karat}</p>
-                            <div className="flex items-center gap-1">
+        ) : goldData ? (() => {
+          const bigKarat = (goldData.karats ?? []).find(k => k.karat === 21);
+          const smallKaratNums = [24, 18, 14];
+          const smallKarats = smallKaratNums.map(n => (goldData.karats ?? []).find(k => k.karat === n)).filter(Boolean) as typeof goldData.karats;
+          return (
+            <div className="flex flex-col gap-3">
+              {/* Big card — karat 21 */}
+              {bigKarat && (
+                <motion.div variants={itemVariants}>
+                  <Link href="/app/gold/21">
+                    <div className="rounded-2xl overflow-hidden shadow-lg active:scale-[0.98] transition-transform cursor-pointer price-card">
+                      <div className="p-4 flex flex-col gap-3">
+                        {/* Top row */}
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex flex-col items-start gap-2 flex-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <div className="flex items-center gap-1.5 px-3 py-1 rounded-full" style={{ background: 'rgba(74,222,128,0.15)', border: '1px solid rgba(74,222,128,0.25)' }}>
+                                <motion.span className="w-1.5 h-1.5 rounded-full bg-green-400 flex-shrink-0"
+                                  animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 1.5, repeat: Infinity }}
+                                  style={{ boxShadow: '0 0 4px #4ade80' }} />
+                                <span className="text-green-400 text-[11px] font-bold">مباشر</span>
+                              </div>
                               {goldData.isManual && <ManualBadge updatedAt={goldData.updatedAt ?? undefined} />}
-                              <span className="text-[9px] bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 px-1.5 rounded font-bold">
-                                {(karat.purity * 100).toFixed(0)}%
+                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded" style={{ background: 'rgba(245,158,11,0.18)', color: '#f59e0b' }}>
+                                {(bigKarat.purity * 100).toFixed(0)}% نقاء
                               </span>
                             </div>
+                            <p className="font-black text-lg" style={{ color: 'var(--pc-text)' }}>ذهب عيار 21</p>
+                            <p className="text-xs" style={{ color: 'var(--pc-text-muted)' }}>سعر الغرام / ليرة سورية</p>
                           </div>
-                          <h3 className="text-sm font-bold text-primary dark:text-white">
-                            {formatNum(karat.pricePerGramSYP, { decimals: 0 })} <span className="text-[10px] font-normal">ل.س</span>
-                          </h3>
-                          <div className="flex gap-1.5 text-[9px] text-foreground/60 dark:text-white/70 mt-1.5">
-                            <span>{language === 'ar' ? 'ش' : 'B'}: {formatNum(buy, { decimals: 0 })}</span>
-                            <span>{language === 'ar' ? 'ب' : 'S'}: {formatNum(sell, { decimals: 0 })}</span>
-                          </div>
-                          {isMarketOpen && (
-                            <div className="flex items-center gap-1 mt-1.5">
-                              <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                              <span className="text-[9px] text-green-600 dark:text-green-400 font-semibold">{t('live')}</span>
+                          <div className="flex flex-col items-center gap-2 flex-shrink-0">
+                            <div className="w-14 h-14 rounded-2xl flex items-center justify-center price-card-icon-bg">
+                              <Gem className="w-7 h-7 text-yellow-400" />
                             </div>
+                            <ExternalLink className="w-4 h-4" style={{ color: 'var(--pc-text-muted)' }} />
+                          </div>
+                        </div>
+                        {/* Main price */}
+                        <div className="flex items-center gap-2" style={{ borderTop: '1px solid var(--pc-divider)', paddingTop: 10 }}>
+                          <span className="font-black text-3xl" style={{ color: 'var(--pc-text)' }}>{formatNum(bigKarat.pricePerGramSYP, { decimals: 0 })}</span>
+                          <span className="text-sm font-semibold" style={{ color: 'var(--pc-text-dim)' }}>ل.س</span>
+                          <div style={{ width: 1, height: 22, background: 'var(--pc-divider)', flexShrink: 0 }} />
+                          <span className="text-[11px]" style={{ color: 'var(--pc-text-muted)' }}>متوسط السعر</span>
+                          {bigKarat.pricePerGramUSD != null && (
+                            <span className="text-xs text-yellow-500 font-bold mr-auto">${formatNum(bigKarat.pricePerGramUSD, { decimals: 2 })}</span>
                           )}
-                        </CardContent>
-                      </Card>
-                    </Link>
-                  </motion.div>
-                );
-              })}
-          </div>
-        ) : null}
+                        </div>
+                        {/* Buy / sell */}
+                        <div style={{ height: 1, background: 'var(--pc-divider)' }} />
+                        <div className="flex items-stretch gap-0">
+                          <div className="flex-1 flex flex-col gap-1.5 px-2">
+                            <span className="text-green-400 text-[11px] font-bold text-right">سعر الشراء</span>
+                            <div className="flex items-center justify-between">
+                              <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#16a34a' }}>
+                                <ChevronUp className="w-5 h-5 text-white" />
+                              </div>
+                              <div className="flex items-baseline gap-1">
+                                <span className="text-green-400 font-black text-2xl">{formatNum(getBuyRate(bigKarat.pricePerGramSYP), { decimals: 0 })}</span>
+                                <span className="text-green-400/70 text-sm font-semibold">ل.س</span>
+                              </div>
+                            </div>
+                          </div>
+                          <div style={{ width: 1, background: 'var(--pc-divider)', flexShrink: 0 }} />
+                          <div className="flex-1 flex flex-col gap-1.5 px-2">
+                            <span className="text-red-400 text-[11px] font-bold text-right">سعر البيع</span>
+                            <div className="flex items-center justify-between" dir="ltr">
+                              <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#dc2626' }}>
+                                <ChevronDown className="w-5 h-5 text-white" />
+                              </div>
+                              <div className="flex items-baseline gap-1">
+                                <span className="text-red-400/70 text-sm font-semibold">ل.س</span>
+                                <span className="text-red-400 font-black text-2xl">{formatNum(getSellRate(bigKarat.pricePerGramSYP), { decimals: 0 })}</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </Link>
+                </motion.div>
+              )}
+              {/* Small cards — karats 24, 18, 14 */}
+              <div className="grid grid-cols-3 gap-3">
+                {smallKarats.map(karat => {
+                  const buyG = getBuyRate(karat.pricePerGramSYP);
+                  const sellG = getSellRate(karat.pricePerGramSYP);
+                  return (
+                    <motion.div key={karat.karat} variants={itemVariants}>
+                      <Link href={`/app/gold/${karat.karat}`}>
+                        <div className="rounded-2xl overflow-hidden shadow-md active:scale-[0.97] transition-transform cursor-pointer price-card">
+                          <div className="px-2.5 pt-3 pb-2.5 flex flex-col gap-2">
+                            {/* Top */}
+                            <div className="flex items-start justify-between gap-1">
+                              <div className="flex flex-col gap-1 flex-1 min-w-0">
+                                <span className="text-[9px] font-bold px-1 py-0.5 rounded self-start" style={{ background: 'rgba(245,158,11,0.18)', color: '#f59e0b' }}>
+                                  {(karat.purity * 100).toFixed(0)}%
+                                </span>
+                                <p className="font-black text-sm leading-tight" style={{ color: 'var(--pc-text)' }}>عيار {karat.karat}</p>
+                              </div>
+                              <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 price-card-icon-bg">
+                                <Gem className="w-4 h-4 text-yellow-400" />
+                              </div>
+                            </div>
+                            {/* Avg price */}
+                            <div style={{ borderTop: '1px solid var(--pc-divider)', paddingTop: 6 }}>
+                              <div className="flex items-baseline gap-0.5">
+                                <span className="font-black text-sm leading-none" style={{ color: 'var(--pc-text)' }}>{formatNum(karat.pricePerGramSYP, { decimals: 0 })}</span>
+                                <span className="text-[9px] font-semibold" style={{ color: 'var(--pc-text-dim)' }}>ل.س</span>
+                              </div>
+                            </div>
+                            {/* Buy/sell mini */}
+                            <div className="flex items-stretch gap-0" style={{ borderTop: '1px solid var(--pc-divider)', paddingTop: 5 }}>
+                              <div className="flex-1 flex flex-col items-center gap-0.5 min-w-0">
+                                <div className="flex items-center justify-center gap-0.5 w-full">
+                                  <div className="w-3.5 h-3.5 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#16a34a' }}>
+                                    <ChevronUp className="w-2 h-2 text-white" />
+                                  </div>
+                                  <span className="text-[9px] text-green-400 font-bold">ش</span>
+                                </div>
+                                <span className="text-green-400 font-black text-xs leading-none">{formatNum(buyG, { decimals: 0 })}</span>
+                                <span className="text-green-400/70 text-[8px] leading-none font-semibold">ل.س</span>
+                              </div>
+                              <div style={{ width: 1, alignSelf: 'stretch', background: 'var(--pc-divider)', flexShrink: 0 }} />
+                              <div className="flex-1 flex flex-col items-center gap-0.5 min-w-0">
+                                <div className="flex items-center justify-center gap-0.5 w-full">
+                                  <div className="w-3.5 h-3.5 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#dc2626' }}>
+                                    <ChevronDown className="w-2 h-2 text-white" />
+                                  </div>
+                                  <span className="text-[9px] text-red-400 font-bold">ب</span>
+                                </div>
+                                <span className="text-red-400 font-black text-xs leading-none">{formatNum(sellG, { decimals: 0 })}</span>
+                                <span className="text-red-400/70 text-[8px] leading-none font-semibold">ل.س</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </Link>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })() : null}
       </section>
 
       {/* News */}

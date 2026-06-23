@@ -20,6 +20,24 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ── Price cards — light/dark theme-aware ── */
+.price-card {
+  --pc-text: #0f2318;
+  --pc-text-dim: rgba(15,35,24,0.62);
+  --pc-text-muted: rgba(15,35,24,0.38);
+  --pc-divider: rgba(15,35,24,0.09);
+  background: #f0f7f4;
+}
+.dark .price-card {
+  --pc-text: #ffffff;
+  --pc-text-dim: rgba(255,255,255,0.55);
+  --pc-text-muted: rgba(255,255,255,0.35);
+  --pc-divider: rgba(255,255,255,0.09);
+  background: #0f2318;
+}
+.price-card-icon-bg { background: #e2ede8; }
+.dark .price-card-icon-bg { background: #1a3525; }
+
 @theme inline {
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));

@@ -1,10 +1,10 @@
 import React, { useState, useMemo } from 'react';
 import { useRoute, useLocation } from 'wouter';
 import { motion, AnimatePresence } from 'framer-motion';
-import { TrendingUp, TrendingDown, Bell, X, ChevronRight } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
+import { TrendingUp, TrendingDown, Bell, X, ChevronRight, ChevronUp, ChevronDown, Gem } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Card, CardContent } from '@/components/ui/card';
 import { useGetGoldPrices } from '@workspace/api-client-react';
 import { useApp } from '@/context/app-context';
 import { useUser } from '@/context/auth-context';
@@ -178,38 +178,68 @@ export default function GoldDetailPage() {
           </button>
         </div>
 
-        <Card className="border-none bg-gradient-to-br from-yellow-600 to-amber-700 text-white shadow-md">
-          <CardContent className="p-4">
-            <div className="flex justify-between items-start mb-2">
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <p className="text-white/70 text-xs">سعر الغرام / ليرة سورية</p>
+        <div className="rounded-2xl overflow-hidden shadow-lg price-card">
+          <div className="p-4 flex flex-col gap-3">
+            {/* Top row */}
+            <div className="flex items-start gap-3">
+              <div className="flex flex-col gap-2 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-full" style={{ background: 'rgba(74,222,128,0.15)', border: '1px solid rgba(74,222,128,0.25)' }}>
+                    <motion.span className="w-1.5 h-1.5 rounded-full bg-green-400" animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 1.5, repeat: Infinity }} style={{ boxShadow: '0 0 4px #4ade80' }} />
+                    <span className="text-green-400 text-[10px] font-bold">مباشر</span>
+                  </div>
                   {goldData?.isManual && <ManualBadge updatedAt={goldData?.updatedAt ?? undefined} />}
+                  <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold ${isUp ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
+                    {isUp ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+                    {isUp ? '+' : ''}{change.toFixed(2)}%
+                  </div>
                 </div>
-                <div className="text-3xl font-bold">{formatNum(pricePerGram, { decimals: 0 })} <span className="text-lg font-normal">ل.س</span></div>
-                <p className="text-white/70 text-xs mt-1">${formatNum(priceUSD, { decimals: 2 })}</p>
+                <p className="font-black text-lg" style={{ color: 'var(--pc-text)' }}>ذهب عيار {karat}</p>
+                <p className="text-xs" style={{ color: 'var(--pc-text-muted)' }}>سعر الغرام الواحد</p>
               </div>
-              <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-bold ${isUp ? 'bg-white/20 text-white' : 'bg-black/20 text-white'}`}>
-                {isUp ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                {isUp ? '+' : ''}{change.toFixed(2)}%
-              </div>
-            </div>
-            <div className="flex gap-4 mt-3 pt-3 border-t border-white/20">
-              <div>
-                <p className="text-white/60 text-[10px]">{t('buyPrice')}</p>
-                <p className="font-bold text-sm text-white">{formatNum(buyPrice, { decimals: 0 })} ل.س</p>
-              </div>
-              <div>
-                <p className="text-white/60 text-[10px]">{t('sellPrice')}</p>
-                <p className="font-bold text-sm text-white">{formatNum(sellPrice, { decimals: 0 })} ل.س</p>
-              </div>
-              <div className="mr-auto flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-white/60 animate-pulse" />
-                <span className="text-[10px] text-white/80 font-semibold">{t('live')}</span>
+              <div className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 price-card-icon-bg">
+                <Gem className="w-7 h-7 text-yellow-400" />
               </div>
             </div>
-          </CardContent>
-        </Card>
+            {/* Main price */}
+            <div className="flex items-center gap-3" style={{ borderTop: '1px solid var(--pc-divider)', paddingTop: 10 }}>
+              <span className="font-black text-3xl" style={{ color: 'var(--pc-text)' }}>{formatNum(pricePerGram, { decimals: 0 })}</span>
+              <span className="text-sm font-semibold" style={{ color: 'var(--pc-text-dim)' }}>ل.س</span>
+              <div style={{ width: 1, height: 22, background: 'var(--pc-divider)', flexShrink: 0 }} />
+              <span className="text-[11px]" style={{ color: 'var(--pc-text-muted)' }}>متوسط السعر</span>
+              <span className="text-xs text-yellow-500 font-bold mr-auto">${formatNum(priceUSD, { decimals: 2 })}</span>
+            </div>
+            {/* Buy / sell */}
+            <div style={{ height: 1, background: 'var(--pc-divider)' }} />
+            <div className="flex items-stretch gap-0">
+              <div className="flex-1 flex flex-col gap-1.5 px-2">
+                <span className="text-green-400 text-[11px] font-bold text-right">{t('buyPrice')}</span>
+                <div className="flex items-center justify-between">
+                  <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#16a34a' }}>
+                    <ChevronUp className="w-5 h-5 text-white" />
+                  </div>
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-green-400 font-black text-2xl">{formatNum(buyPrice, { decimals: 0 })}</span>
+                    <span className="text-green-400/70 text-sm font-semibold">ل.س</span>
+                  </div>
+                </div>
+              </div>
+              <div style={{ width: 1, background: 'var(--pc-divider)', flexShrink: 0 }} />
+              <div className="flex-1 flex flex-col gap-1.5 px-2">
+                <span className="text-red-400 text-[11px] font-bold text-right">{t('sellPrice')}</span>
+                <div className="flex items-center justify-between" dir="ltr">
+                  <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#dc2626' }}>
+                    <ChevronDown className="w-5 h-5 text-white" />
+                  </div>
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-red-400/70 text-sm font-semibold">ل.س</span>
+                    <span className="text-red-400 font-black text-2xl">{formatNum(sellPrice, { decimals: 0 })}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
 
         <div className="flex gap-2">
           {(['daily', 'weekly', 'monthly'] as Period[]).map(p => (
@@ -240,7 +270,7 @@ export default function GoldDetailPage() {
         <div className="flex flex-col gap-2">
           <p className="text-xs font-semibold text-foreground/70 dark:text-white">عيارات أخرى</p>
           <div className="flex gap-2 flex-wrap">
-            {[14, 18, 21, 22, 24].filter(k => k !== karat).map(k => (
+            {[14, 18, 21, 24].filter(k => k !== karat).map(k => (
               <button type="button" key={k} onClick={() => navigate(`/app/gold/${k}`)}
                 className="px-4 py-2 rounded-xl bg-secondary text-sm font-bold hover:bg-secondary/80 border border-border transition-colors">
                 عيار {k}

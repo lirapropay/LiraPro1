@@ -859,89 +859,101 @@ export default function MarketPriceDetailPage() {
           </button>
         </div>
 
-        {/* ── Main price card — dark green style ── */}
-        <div className="rounded-2xl overflow-hidden shadow-lg" style={{ background: '#0f2318' }}>
-          <div className="px-4 pt-4 pb-3">
+        {/* ── Main price card — matches local big card design ── */}
+        <div className="rounded-2xl overflow-hidden shadow-lg price-card">
+          <div className="p-4 flex flex-col gap-3">
             {/* Top row */}
-            <div className="flex items-start gap-3 mb-4">
+            <div className="flex items-start justify-between gap-3">
               {/* FIRST in RTL → physical RIGHT: badges + name */}
               <div className="flex flex-col gap-2 flex-1 min-w-0">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   {isMarketOpen && (
-                    <div className="flex items-center gap-1 px-2 py-0.5 rounded-full" style={{ background: 'rgba(74,222,128,0.15)', border: '1px solid rgba(74,222,128,0.25)' }}>
-                      <motion.span className="w-1.5 h-1.5 rounded-full bg-green-400" animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 1.5, repeat: Infinity }} style={{ boxShadow: '0 0 4px #4ade80' }} />
-                      <span className="text-green-400 text-[10px] font-bold">مباشر</span>
+                    <div className="flex items-center gap-1.5 px-3 py-1 rounded-full" style={{ background: 'rgba(74,222,128,0.15)', border: '1px solid rgba(74,222,128,0.25)' }}>
+                      <motion.span className="w-1.5 h-1.5 rounded-full bg-green-400 flex-shrink-0"
+                        animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 1.5, repeat: Infinity }}
+                        style={{ boxShadow: '0 0 4px #4ade80' }} />
+                      <span className="text-green-400 text-[11px] font-bold">مباشر</span>
                     </div>
                   )}
                   <div className="flex items-center gap-1" style={{ color: isUp ? '#86efac' : '#fca5a5' }}>
-                    <motion.span
-                      animate={{ y: isUp ? [-1.5, 1.5] : [1.5, -1.5] }}
-                      transition={{ duration: 0.9, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}
-                      className="text-xs font-bold"
-                    >
+                    <motion.span animate={{ y: isUp ? [-1.5, 1.5] : [1.5, -1.5] }} transition={{ duration: 0.9, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }} className="text-xs font-bold">
                       {isUp ? '▲' : '▼'}
                     </motion.span>
                     <span className="text-[10px] font-bold" dir="ltr">{chartChange >= 0 ? '+' : ''}{chartChange.toFixed(2)}%</span>
                   </div>
                 </div>
-                <p className="text-white font-black text-lg leading-snug">{productNameAr}</p>
-                <p className="text-white/50 text-xs">{catLabel} · {price.unit}</p>
+                <p className="font-black text-lg leading-snug" style={{ color: 'var(--pc-text)' }}>{productNameAr}</p>
+                <p className="text-xs" style={{ color: 'var(--pc-text-muted)' }}>{catLabel} · {price.unit}</p>
               </div>
               {/* LAST in RTL → physical LEFT: category icon */}
-              <div className="flex-shrink-0">
-                <div className="w-14 h-14 rounded-2xl flex items-center justify-center" style={{ background: '#1a3525' }}>
+              <div className="flex flex-col items-center gap-2 flex-shrink-0">
+                <div className="w-14 h-14 rounded-2xl flex items-center justify-center price-card-icon-bg">
                   <CategoryIcon category={category} className="w-7 h-7" color="#4ade80" />
                 </div>
               </div>
             </div>
-            {/* Main price */}
-            <div className="flex items-center gap-3 mb-3" style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 12 }}>
-              <span className="font-black text-3xl text-white">{formatNum(mainPrice, { decimals: 0 })}</span>
-              <span className="text-sm font-bold text-white/50">ل.س</span>
+            {/* Main price + متوسط السعر */}
+            <div className="flex items-center gap-2" style={{ borderTop: '1px solid var(--pc-divider)', paddingTop: 10 }}>
+              <span className="font-black text-3xl" style={{ color: 'var(--pc-text)' }}>{formatNum(mainPrice, { decimals: 0 })}</span>
+              <span className="text-sm font-semibold" style={{ color: 'var(--pc-text-dim)' }}>ل.س</span>
+              <div style={{ width: 1, height: 22, background: 'var(--pc-divider)', flexShrink: 0 }} />
+              <span className="text-[11px]" style={{ color: 'var(--pc-text-muted)' }}>متوسط السعر</span>
             </div>
-            {/* Buy / sell */}
-            <div className="grid grid-cols-2 gap-3" style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 12 }}>
-              {avgBuy ? (
-                <div>
-                  <p className="text-white/50 text-[10px] mb-1.5">{t('buyPrice')}</p>
-                  <div className="flex items-center gap-1.5">
-                    <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#16a34a' }}>
-                      <ChevronUp className="w-3.5 h-3.5 text-white" />
+            {/* Buy / sell — big circles like local big card */}
+            {(avgBuy || avgSell || price.minPrice < price.maxPrice) && (
+              <>
+                <div style={{ height: 1, background: 'var(--pc-divider)' }} />
+                <div className="flex items-stretch gap-0">
+                  {avgBuy ? (
+                    <div className="flex-1 flex flex-col gap-1.5 px-2">
+                      <span className="text-green-400 text-[11px] font-bold text-right">{t('buyPrice')}</span>
+                      <div className="flex items-center justify-between">
+                        <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#16a34a' }}>
+                          <ChevronUp className="w-5 h-5 text-white" />
+                        </div>
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-green-400 font-black text-2xl">{formatNum(avgBuy, { decimals: 0 })}</span>
+                          <span className="text-green-400/70 text-sm font-semibold">ل.س</span>
+                        </div>
+                      </div>
                     </div>
-                    <span className="text-green-400 font-black text-base">{formatNum(avgBuy, { decimals: 0 })}</span>
-                    <span className="text-green-400/50 text-[10px]">ل.س</span>
-                  </div>
-                </div>
-              ) : price.minPrice < price.maxPrice ? (
-                <div>
-                  <p className="text-white/50 text-[10px] mb-1.5">أدنى سعر</p>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-green-400 font-black text-base">{formatNum(price.minPrice, { decimals: 0 })}</span>
-                    <span className="text-green-400/50 text-[10px]">ل.س</span>
-                  </div>
-                </div>
-              ) : null}
-              {avgSell ? (
-                <div>
-                  <p className="text-white/50 text-[10px] mb-1.5">{t('sellPrice')}</p>
-                  <div className="flex items-center gap-1.5">
-                    <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#dc2626' }}>
-                      <ChevronDown className="w-3.5 h-3.5 text-white" />
+                  ) : price.minPrice < price.maxPrice ? (
+                    <div className="flex-1 flex flex-col gap-1 px-2">
+                      <span className="text-[11px] font-bold text-green-400">أدنى سعر</span>
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-green-400 font-black text-2xl">{formatNum(price.minPrice, { decimals: 0 })}</span>
+                        <span className="text-green-400/70 text-sm font-semibold">ل.س</span>
+                      </div>
                     </div>
-                    <span className="text-red-400 font-black text-base">{formatNum(avgSell, { decimals: 0 })}</span>
-                    <span className="text-red-400/50 text-[10px]">ل.س</span>
-                  </div>
+                  ) : null}
+                  {(avgBuy || price.minPrice < price.maxPrice) && (avgSell || price.minPrice < price.maxPrice) && (
+                    <div style={{ width: 1, background: 'var(--pc-divider)', flexShrink: 0 }} />
+                  )}
+                  {avgSell ? (
+                    <div className="flex-1 flex flex-col gap-1.5 px-2">
+                      <span className="text-red-400 text-[11px] font-bold text-right">{t('sellPrice')}</span>
+                      <div className="flex items-center justify-between" dir="ltr">
+                        <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#dc2626' }}>
+                          <ChevronDown className="w-5 h-5 text-white" />
+                        </div>
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-red-400/70 text-sm font-semibold">ل.س</span>
+                          <span className="text-red-400 font-black text-2xl">{formatNum(avgSell, { decimals: 0 })}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ) : price.minPrice < price.maxPrice ? (
+                    <div className="flex-1 flex flex-col gap-1 px-2">
+                      <span className="text-[11px] font-bold text-red-400">أعلى سعر</span>
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-red-400/70 text-sm font-semibold">ل.س</span>
+                        <span className="text-red-400 font-black text-2xl">{formatNum(price.maxPrice, { decimals: 0 })}</span>
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
-              ) : price.minPrice < price.maxPrice ? (
-                <div>
-                  <p className="text-white/50 text-[10px] mb-1.5">أعلى سعر</p>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-red-400 font-black text-base">{formatNum(price.maxPrice, { decimals: 0 })}</span>
-                    <span className="text-red-400/50 text-[10px]">ل.س</span>
-                  </div>
-                </div>
-              ) : null}
-            </div>
+              </>
+            )}
           </div>
         </div>
 

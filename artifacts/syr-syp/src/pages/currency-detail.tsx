@@ -242,7 +242,7 @@ export default function CurrencyDetailPage() {
           </button>
         </div>
 
-        <div className="rounded-2xl overflow-hidden shadow-lg" style={{ background: '#0f2318' }}>
+        <div className="rounded-2xl overflow-hidden shadow-lg price-card">
           <div className="px-4 pt-4 pb-3">
             {/* Top row */}
             <div className="flex items-start gap-3 mb-4">
@@ -261,12 +261,12 @@ export default function CurrencyDetailPage() {
                     <span className="text-[10px] font-bold" dir="ltr">{change >= 0 ? '+' : ''}{change.toFixed(2)}%</span>
                   </div>
                 </div>
-                <p className="text-white font-black text-lg leading-snug">{CURRENCY_NAMES[code] ?? code} ({code})</p>
-                <p className="text-white/50 text-xs">مقابل الليرة السورية</p>
+                <p className="font-black text-lg leading-snug" style={{ color: 'var(--pc-text)' }}>{CURRENCY_NAMES[code] ?? code} ({code})</p>
+                <p className="text-xs" style={{ color: 'var(--pc-text-muted)' }}>مقابل الليرة السورية</p>
               </div>
               {/* LAST in RTL → physical LEFT: flag icon */}
               <div className="flex-shrink-0">
-                <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl" style={{ background: '#1a3525' }}>
+                <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl price-card-icon-bg">
                   {code === 'SYP'
                     ? <img src="/syria-flag.png" alt="SY" className="w-8 h-8 rounded-full object-cover" />
                     : <span>{getFlag(code)}</span>
@@ -275,31 +275,33 @@ export default function CurrencyDetailPage() {
               </div>
             </div>
             {/* Main price */}
-            <div className="flex items-center gap-3 mb-3" style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 12 }}>
-              <span className="font-black text-3xl text-white">{formatNum(rateVsSyp, { decimals: 0 })}</span>
-              <span className="text-sm font-bold text-white/50">ل.س</span>
+            <div className="flex items-center gap-3 mb-3" style={{ borderTop: '1px solid var(--pc-divider)', paddingTop: 12 }}>
+              <span className="font-black text-3xl" style={{ color: 'var(--pc-text)' }}>{formatNum(rateVsSyp, { decimals: 0 })}</span>
+              <span className="text-sm font-semibold" style={{ color: 'var(--pc-text-dim)' }}>ل.س</span>
+              <div style={{ width: 1, height: 22, background: 'var(--pc-divider)', flexShrink: 0 }} />
+              <span className="text-[11px]" style={{ color: 'var(--pc-text-muted)' }}>متوسط السعر</span>
               {isManualRate && <ManualBadge updatedAt={ratesData?.manual_updated_at ?? undefined} />}
             </div>
             {/* Buy / sell */}
-            <div className="grid grid-cols-2 gap-3" style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 12 }}>
+            <div className="grid grid-cols-2 gap-3" style={{ borderTop: '1px solid var(--pc-divider)', paddingTop: 12 }}>
               <div>
-                <p className="text-white/50 text-[10px] mb-1.5">{t('buyPrice')}</p>
+                <p className="text-[10px] mb-1.5" style={{ color: 'var(--pc-text-muted)' }}>{t('buyPrice')}</p>
                 <div className="flex items-center gap-1.5">
                   <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#16a34a' }}>
                     <ChevronUp className="w-3.5 h-3.5 text-white" />
                   </div>
                   <span className="text-green-400 font-black text-base">{formatNum(buyRate, { decimals: 0 })}</span>
-                  <span className="text-green-400/50 text-[10px]">ل.س</span>
+                  <span className="text-green-400/70 text-[10px] font-semibold">ل.س</span>
                 </div>
               </div>
               <div>
-                <p className="text-white/50 text-[10px] mb-1.5">{t('sellPrice')}</p>
+                <p className="text-[10px] mb-1.5" style={{ color: 'var(--pc-text-muted)' }}>{t('sellPrice')}</p>
                 <div className="flex items-center gap-1.5">
                   <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#dc2626' }}>
                     <ChevronDown className="w-3.5 h-3.5 text-white" />
                   </div>
                   <span className="text-red-400 font-black text-base">{formatNum(sellRate, { decimals: 0 })}</span>
-                  <span className="text-red-400/50 text-[10px]">ل.س</span>
+                  <span className="text-red-400/70 text-[10px] font-semibold">ل.س</span>
                 </div>
               </div>
             </div>
