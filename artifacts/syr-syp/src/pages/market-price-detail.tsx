@@ -859,54 +859,91 @@ export default function MarketPriceDetailPage() {
           </button>
         </div>
 
-        {/* ── Main price card — identical to currency-detail ── */}
-        <Card className="border-none bg-gradient-to-br from-primary to-primary/80 text-primary-foreground shadow-md">
-          <CardContent className="p-4">
-            <div className="flex justify-between items-start mb-2">
-              <div>
-                <p className="text-primary-foreground/70 text-xs mb-1">{catLabel}</p>
-                <div className="text-3xl font-bold">
-                  {formatNum(mainPrice, { decimals: 0 })} <span className="text-lg font-normal">ل.س</span>
+        {/* ── Main price card — dark green style ── */}
+        <div className="rounded-2xl overflow-hidden shadow-lg" style={{ background: '#0f2318' }}>
+          <div className="px-4 pt-4 pb-3">
+            {/* Top row */}
+            <div className="flex items-start gap-3 mb-4">
+              {/* FIRST in RTL → physical RIGHT: badges + name */}
+              <div className="flex flex-col gap-2 flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  {isMarketOpen && (
+                    <div className="flex items-center gap-1 px-2 py-0.5 rounded-full" style={{ background: 'rgba(74,222,128,0.15)', border: '1px solid rgba(74,222,128,0.25)' }}>
+                      <motion.span className="w-1.5 h-1.5 rounded-full bg-green-400" animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 1.5, repeat: Infinity }} style={{ boxShadow: '0 0 4px #4ade80' }} />
+                      <span className="text-green-400 text-[10px] font-bold">مباشر</span>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-1" style={{ color: isUp ? '#86efac' : '#fca5a5' }}>
+                    <motion.span
+                      animate={{ y: isUp ? [-1.5, 1.5] : [1.5, -1.5] }}
+                      transition={{ duration: 0.9, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}
+                      className="text-xs font-bold"
+                    >
+                      {isUp ? '▲' : '▼'}
+                    </motion.span>
+                    <span className="text-[10px] font-bold" dir="ltr">{chartChange >= 0 ? '+' : ''}{chartChange.toFixed(2)}%</span>
+                  </div>
                 </div>
-                <p className="text-primary-foreground/60 text-[10px] mt-0.5">/ {price.unit}</p>
+                <p className="text-white font-black text-lg leading-snug">{productNameAr}</p>
+                <p className="text-white/50 text-xs">{catLabel} · {price.unit}</p>
               </div>
-              <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-bold ${isUp ? 'bg-green-500/20 text-green-300' : 'bg-red-500/20 text-red-300'}`}>
-                {isUp ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                {isUp ? '+' : ''}{chartChange.toFixed(2)}%
+              {/* LAST in RTL → physical LEFT: category icon */}
+              <div className="flex-shrink-0">
+                <div className="w-14 h-14 rounded-2xl flex items-center justify-center" style={{ background: '#1a3525' }}>
+                  <CategoryIcon category={category} className="w-7 h-7" color="#4ade80" />
+                </div>
               </div>
             </div>
-            <div className="flex gap-4 mt-3 pt-3 border-t border-white/20">
+            {/* Main price */}
+            <div className="flex items-center gap-3 mb-3" style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 12 }}>
+              <span className="font-black text-3xl text-white">{formatNum(mainPrice, { decimals: 0 })}</span>
+              <span className="text-sm font-bold text-white/50">ل.س</span>
+            </div>
+            {/* Buy / sell */}
+            <div className="grid grid-cols-2 gap-3" style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 12 }}>
               {avgBuy ? (
                 <div>
-                  <p className="text-primary-foreground/60 text-[10px]">{t('buyPrice')}</p>
-                  <p className="font-black text-lg text-white">{formatNum(avgBuy, { decimals: 0 })} <span className="text-xs font-normal text-white/60">ل.س</span></p>
+                  <p className="text-white/50 text-[10px] mb-1.5">{t('buyPrice')}</p>
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#16a34a' }}>
+                      <ChevronUp className="w-3.5 h-3.5 text-white" />
+                    </div>
+                    <span className="text-green-400 font-black text-base">{formatNum(avgBuy, { decimals: 0 })}</span>
+                    <span className="text-green-400/50 text-[10px]">ل.س</span>
+                  </div>
                 </div>
               ) : price.minPrice < price.maxPrice ? (
                 <div>
-                  <p className="text-primary-foreground/60 text-[10px]">أدنى سعر</p>
-                  <p className="font-black text-lg text-white">{formatNum(price.minPrice, { decimals: 0 })} <span className="text-xs font-normal text-white/60">ل.س</span></p>
+                  <p className="text-white/50 text-[10px] mb-1.5">أدنى سعر</p>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-green-400 font-black text-base">{formatNum(price.minPrice, { decimals: 0 })}</span>
+                    <span className="text-green-400/50 text-[10px]">ل.س</span>
+                  </div>
                 </div>
               ) : null}
               {avgSell ? (
                 <div>
-                  <p className="text-primary-foreground/60 text-[10px]">{t('sellPrice')}</p>
-                  <p className="font-black text-lg text-white">{formatNum(avgSell, { decimals: 0 })} <span className="text-xs font-normal text-white/60">ل.س</span></p>
+                  <p className="text-white/50 text-[10px] mb-1.5">{t('sellPrice')}</p>
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#dc2626' }}>
+                      <ChevronDown className="w-3.5 h-3.5 text-white" />
+                    </div>
+                    <span className="text-red-400 font-black text-base">{formatNum(avgSell, { decimals: 0 })}</span>
+                    <span className="text-red-400/50 text-[10px]">ل.س</span>
+                  </div>
                 </div>
               ) : price.minPrice < price.maxPrice ? (
                 <div>
-                  <p className="text-primary-foreground/60 text-[10px]">أعلى سعر</p>
-                  <p className="font-black text-lg text-white">{formatNum(price.maxPrice, { decimals: 0 })} <span className="text-xs font-normal text-white/60">ل.س</span></p>
+                  <p className="text-white/50 text-[10px] mb-1.5">أعلى سعر</p>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-red-400 font-black text-base">{formatNum(price.maxPrice, { decimals: 0 })}</span>
+                    <span className="text-red-400/50 text-[10px]">ل.س</span>
+                  </div>
                 </div>
               ) : null}
-              {isMarketOpen && (
-                <div className="mr-auto flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-                  <span className="text-[10px] text-green-300 font-semibold">{t('live')}</span>
-                </div>
-              )}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
         {/* ── Period selector — identical to currency-detail ── */}
         <div className="flex gap-2">

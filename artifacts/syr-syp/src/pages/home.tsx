@@ -1472,47 +1472,66 @@ export default function HomePage() {
                 return (
                   <motion.div key={cur.code} variants={itemVariants}>
                     <Link href={`/app/currency/${cur.code}`}>
-                      <Card className="bg-gradient-to-br from-primary to-primary/80 text-primary-foreground border-none shadow-md overflow-hidden relative cursor-pointer active:scale-[0.98] transition-transform">
-                        <div className="absolute -right-4 -top-4 w-20 h-20 bg-white/10 rounded-full blur-2xl" />
-                        <CardContent className="p-5 relative z-10">
-                          <div className="flex items-center justify-between mb-3">
-                            <div className="flex items-center gap-2">
-                              <CurrencyFlag code={cur.code} className="w-7 h-7" />
-                              <div>
-                                <p className="text-primary-foreground/80 text-xs">{name} ({cur.code})</p>
-                                <div className="flex items-center gap-2">
-                                  <h3 className="text-2xl font-bold">{formatNum(rate, { decimals: 0 })} <span className="text-sm font-normal">ل.س</span></h3>
-                                  {ratesData.is_manual_rate && <ManualBadge updatedAt={ratesData.manual_updated_at ?? undefined} />}
+                      <div className="rounded-2xl overflow-hidden shadow-lg active:scale-[0.98] transition-transform cursor-pointer" style={{ background: CARD_BG }}>
+                        <div className="px-4 pt-4 pb-3">
+                          {/* Top row */}
+                          <div className="flex items-start gap-3 mb-4">
+                            {/* FIRST in RTL → physical RIGHT: badges + name */}
+                            <div className="flex flex-col gap-2 flex-1 min-w-0">
+                              <div className="flex items-center gap-2">
+                                <LiveBadge />
+                                <div className="flex items-center gap-1" style={{ color: isUp ? '#86efac' : '#fca5a5' }}>
+                                  <motion.span
+                                    animate={{ y: isUp ? [-1.5, 1.5] : [1.5, -1.5] }}
+                                    transition={{ duration: 0.9, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}
+                                    className="text-xs font-bold"
+                                  >
+                                    {isUp ? '▲' : '▼'}
+                                  </motion.span>
+                                  <span className="text-[10px] font-bold" dir="ltr">{Math.abs(change).toFixed(2)}%</span>
                                 </div>
                               </div>
+                              <p className="text-white font-black text-lg leading-snug">{name} ({cur.code})</p>
                             </div>
-                            <div className="flex flex-col items-end gap-1.5">
-                              <LiveBadge />
-                              <div className="flex items-center gap-0.5" style={{ color: isUp ? '#86efac' : '#fca5a5' }}>
-                                <motion.span
-                                  animate={{ y: isUp ? [-1.5, 1.5] : [1.5, -1.5] }}
-                                  transition={{ duration: 0.9, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}
-                                  className="text-sm font-bold"
-                                >
-                                  {isUp ? '▲' : '▼'}
-                                </motion.span>
-                                <span className="text-[11px] font-bold" dir="ltr">{Math.abs(change).toFixed(2)}%</span>
+                            {/* LAST in RTL → physical LEFT: flag icon */}
+                            <div className="flex flex-col items-center gap-2 flex-shrink-0">
+                              <div className="w-14 h-14 rounded-2xl flex items-center justify-center" style={{ background: CARD_ICON_BG }}>
+                                <CurrencyFlag code={cur.code} className="w-8 h-8" />
                               </div>
-                              <ExternalLink className="w-3.5 h-3.5 text-white/40" />
+                              <ExternalLink className="w-4 h-4" style={{ color: 'rgba(255,255,255,0.3)' }} />
                             </div>
                           </div>
-                          <div className="flex gap-4 border-t border-white/20 pt-3">
+                          {/* Main price */}
+                          <div className="flex items-center gap-3 mb-3" style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 12 }}>
+                            <span className="font-black text-3xl text-white">{formatNum(rate, { decimals: 0 })}</span>
+                            <span className="text-sm font-bold text-white/50">ل.س</span>
+                            {ratesData.is_manual_rate && <ManualBadge updatedAt={ratesData.manual_updated_at ?? undefined} />}
+                          </div>
+                          {/* Buy / sell */}
+                          <div className="grid grid-cols-2 gap-3" style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 12 }}>
                             <div>
-                              <p className="text-[10px] text-white/60">{t('buyPrice')}</p>
-                              <p className="font-bold text-xs">{formatNum(buyR, { decimals: 0 })} ل.س</p>
+                              <p className="text-white/50 text-[10px] mb-1.5">{t('buyPrice')}</p>
+                              <div className="flex items-center gap-1.5">
+                                <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#16a34a' }}>
+                                  <ChevronUp className="w-3.5 h-3.5 text-white" />
+                                </div>
+                                <span className="text-green-400 font-black text-base">{formatNum(buyR, { decimals: 0 })}</span>
+                                <span className="text-green-400/50 text-[10px]">ل.س</span>
+                              </div>
                             </div>
                             <div>
-                              <p className="text-[10px] text-white/60">{t('sellPrice')}</p>
-                              <p className="font-bold text-xs">{formatNum(sellR, { decimals: 0 })} ل.س</p>
+                              <p className="text-white/50 text-[10px] mb-1.5">{t('sellPrice')}</p>
+                              <div className="flex items-center gap-1.5">
+                                <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#dc2626' }}>
+                                  <ChevronDown className="w-3.5 h-3.5 text-white" />
+                                </div>
+                                <span className="text-red-400 font-black text-base">{formatNum(sellR, { decimals: 0 })}</span>
+                                <span className="text-red-400/50 text-[10px]">ل.س</span>
+                              </div>
                             </div>
                           </div>
-                        </CardContent>
-                      </Card>
+                        </div>
+                      </div>
                     </Link>
                   </motion.div>
                 );
@@ -1521,34 +1540,70 @@ export default function HomePage() {
               return (
                 <motion.div key={cur.code} variants={itemVariants}>
                   <Link href={`/app/currency/${cur.code}`}>
-                    <Card className="bg-gradient-to-br from-primary to-primary/80 text-primary-foreground border-none shadow-md cursor-pointer active:scale-[0.98] transition-transform">
-                      <CardContent className="p-4 flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <CurrencyFlag code={cur.code} />
-                          <div>
-                            <p className="text-primary-foreground/70 text-xs">{name} ({cur.code})</p>
-                            <p className="font-bold text-base">{formatNum(rate, { decimals: 0 })} <span className="text-xs font-normal text-primary-foreground/60">ل.س</span></p>
+                    <div className="rounded-2xl overflow-hidden shadow-md active:scale-[0.98] transition-transform cursor-pointer" style={{ background: CARD_BG }}>
+                      <div className="px-3.5 pt-3.5 pb-3 flex flex-col gap-2.5">
+                        {/* Top row */}
+                        <div className="flex items-center gap-3">
+                          {/* FIRST in RTL → physical RIGHT: badge + name */}
+                          <div className="flex flex-col items-start gap-1.5 flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <LiveBadge />
+                              <div className="flex items-center gap-1" style={{ color: isUp ? '#86efac' : '#fca5a5' }}>
+                                <motion.span
+                                  animate={{ y: isUp ? [-1.5, 1.5] : [1.5, -1.5] }}
+                                  transition={{ duration: 0.9, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}
+                                  className="text-[11px] font-bold"
+                                >
+                                  {isUp ? '▲' : '▼'}
+                                </motion.span>
+                                <span className="text-[10px] font-bold" dir="ltr">{Math.abs(change).toFixed(2)}%</span>
+                              </div>
+                            </div>
+                            <p className="text-white font-bold text-sm leading-snug truncate w-full text-right">{name} ({cur.code})</p>
+                          </div>
+                          {/* LAST in RTL → physical LEFT: flag icon */}
+                          <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: CARD_ICON_BG }}>
+                            <CurrencyFlag code={cur.code} className="w-7 h-7" />
                           </div>
                         </div>
-                        <div className="flex flex-col items-end gap-1">
-                          <LiveBadge />
-                          <div className="flex items-center gap-0.5" style={{ color: isUp ? '#86efac' : '#fca5a5' }}>
-                            <motion.span
-                              animate={{ y: isUp ? [-1.5, 1.5] : [1.5, -1.5] }}
-                              transition={{ duration: 0.9, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}
-                              className="text-[12px] font-bold"
-                            >
-                              {isUp ? '▲' : '▼'}
-                            </motion.span>
-                            <span className="text-[10px] font-bold" dir="ltr">{Math.abs(change).toFixed(2)}%</span>
+                        {/* Bottom: 3 price columns vertical */}
+                        <div className="flex items-stretch gap-0" style={{ borderTop: '1px solid rgba(255,255,255,0.07)', paddingTop: 8 }}>
+                          <div className="flex-1 flex flex-col items-center gap-1 min-w-0">
+                            <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.4)' }}>سعر</span>
+                            <div className="flex items-center justify-center gap-0.5 w-full">
+                              <span className="text-white font-black text-base leading-none">{formatNum(rate, { decimals: 0 })}</span>
+                              <span className="text-white/40 text-[9px] leading-none">ل.س</span>
+                            </div>
                           </div>
-                          <div className="flex gap-2 text-[10px] text-primary-foreground/60">
-                            <span>{language === 'ar' ? 'ش' : 'B'}: {formatNum(buyR, { decimals: 0 })}</span>
-                            <span>{language === 'ar' ? 'ب' : 'S'}: {formatNum(sellR, { decimals: 0 })}</span>
+                          <div style={{ width: 1, alignSelf: 'stretch', background: 'rgba(255,255,255,0.1)', flexShrink: 0 }} />
+                          <div className="flex-1 flex flex-col items-center gap-1 min-w-0">
+                            <div className="flex items-center justify-center gap-1 w-full">
+                              <div className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#16a34a' }}>
+                                <ChevronUp className="w-2.5 h-2.5 text-white" />
+                              </div>
+                              <span className="text-[10px] text-green-400 font-bold">شراء</span>
+                            </div>
+                            <div className="flex items-center justify-center gap-0.5 w-full">
+                              <span className="text-green-400 font-black text-base leading-none">{formatNum(buyR, { decimals: 0 })}</span>
+                              <span className="text-green-400/50 text-[9px] leading-none">ل.س</span>
+                            </div>
+                          </div>
+                          <div style={{ width: 1, alignSelf: 'stretch', background: 'rgba(255,255,255,0.1)', flexShrink: 0 }} />
+                          <div className="flex-1 flex flex-col items-center gap-1 min-w-0">
+                            <div className="flex items-center justify-center gap-1 w-full">
+                              <div className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#dc2626' }}>
+                                <ChevronDown className="w-2.5 h-2.5 text-white" />
+                              </div>
+                              <span className="text-[10px] text-red-400 font-bold">بيع</span>
+                            </div>
+                            <div className="flex items-center justify-center gap-0.5 w-full">
+                              <span className="text-red-400 font-black text-base leading-none">{formatNum(sellR, { decimals: 0 })}</span>
+                              <span className="text-red-400/50 text-[9px] leading-none">ل.س</span>
+                            </div>
                           </div>
                         </div>
-                      </CardContent>
-                    </Card>
+                      </div>
+                    </div>
                   </Link>
                 </motion.div>
               );

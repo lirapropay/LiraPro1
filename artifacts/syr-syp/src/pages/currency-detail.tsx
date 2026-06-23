@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useRoute } from 'wouter';
 import { motion, AnimatePresence } from 'framer-motion';
-import { TrendingUp, TrendingDown, Bell, X, ChevronRight } from 'lucide-react';
+import { TrendingUp, TrendingDown, Bell, X, ChevronRight, ChevronUp, ChevronDown } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -242,39 +242,69 @@ export default function CurrencyDetailPage() {
           </button>
         </div>
 
-        <Card className="border-none bg-gradient-to-br from-primary to-primary/80 text-primary-foreground shadow-md">
-          <CardContent className="p-4">
-            <div className="flex justify-between items-start mb-2">
-              <div>
-                <p className="text-primary-foreground/70 text-xs mb-1">مقابل الليرة السورية</p>
-                <div className="text-3xl font-bold flex items-center gap-2 flex-wrap">
-                  {formatNum(rateVsSyp, { decimals: 0 })} <span className="text-lg font-normal">ل.س</span>
-                  {isManualRate && <ManualBadge updatedAt={ratesData?.manual_updated_at ?? undefined} />}
+        <div className="rounded-2xl overflow-hidden shadow-lg" style={{ background: '#0f2318' }}>
+          <div className="px-4 pt-4 pb-3">
+            {/* Top row */}
+            <div className="flex items-start gap-3 mb-4">
+              {/* FIRST in RTL → physical RIGHT: badges + name */}
+              <div className="flex flex-col gap-2 flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <LiveBadge />
+                  <div className="flex items-center gap-1" style={{ color: isUp ? '#86efac' : '#fca5a5' }}>
+                    <motion.span
+                      animate={{ y: isUp ? [-1.5, 1.5] : [1.5, -1.5] }}
+                      transition={{ duration: 0.9, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}
+                      className="text-xs font-bold"
+                    >
+                      {isUp ? '▲' : '▼'}
+                    </motion.span>
+                    <span className="text-[10px] font-bold" dir="ltr">{change >= 0 ? '+' : ''}{change.toFixed(2)}%</span>
+                  </div>
+                </div>
+                <p className="text-white font-black text-lg leading-snug">{CURRENCY_NAMES[code] ?? code} ({code})</p>
+                <p className="text-white/50 text-xs">مقابل الليرة السورية</p>
+              </div>
+              {/* LAST in RTL → physical LEFT: flag icon */}
+              <div className="flex-shrink-0">
+                <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl" style={{ background: '#1a3525' }}>
+                  {code === 'SYP'
+                    ? <img src="/syria-flag.png" alt="SY" className="w-8 h-8 rounded-full object-cover" />
+                    : <span>{getFlag(code)}</span>
+                  }
                 </div>
               </div>
-              <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-bold ${isUp ? 'bg-green-500/20 text-green-300' : 'bg-red-500/20 text-red-300'}`}>
-                {isUp ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                {isUp ? '+' : ''}{change.toFixed(2)}%
-              </div>
             </div>
-            <div className="flex gap-4 mt-3 pt-3 border-t border-white/20">
+            {/* Main price */}
+            <div className="flex items-center gap-3 mb-3" style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 12 }}>
+              <span className="font-black text-3xl text-white">{formatNum(rateVsSyp, { decimals: 0 })}</span>
+              <span className="text-sm font-bold text-white/50">ل.س</span>
+              {isManualRate && <ManualBadge updatedAt={ratesData?.manual_updated_at ?? undefined} />}
+            </div>
+            {/* Buy / sell */}
+            <div className="grid grid-cols-2 gap-3" style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 12 }}>
               <div>
-                <p className="text-primary-foreground/60 text-[10px]">{t('buyPrice')}</p>
-                <p className="font-bold text-sm text-white">{formatNum(buyRate, { decimals: 0 })} ل.س</p>
-              </div>
-              <div>
-                <p className="text-primary-foreground/60 text-[10px]">{t('sellPrice')}</p>
-                <p className="font-bold text-sm text-white">{formatNum(sellRate, { decimals: 0 })} ل.س</p>
-              </div>
-              {isMarketOpen && (
-                <div className="mr-auto flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-                  <span className="text-[10px] text-green-300 font-semibold">{t('live')}</span>
+                <p className="text-white/50 text-[10px] mb-1.5">{t('buyPrice')}</p>
+                <div className="flex items-center gap-1.5">
+                  <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#16a34a' }}>
+                    <ChevronUp className="w-3.5 h-3.5 text-white" />
+                  </div>
+                  <span className="text-green-400 font-black text-base">{formatNum(buyRate, { decimals: 0 })}</span>
+                  <span className="text-green-400/50 text-[10px]">ل.س</span>
                 </div>
-              )}
+              </div>
+              <div>
+                <p className="text-white/50 text-[10px] mb-1.5">{t('sellPrice')}</p>
+                <div className="flex items-center gap-1.5">
+                  <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: '#dc2626' }}>
+                    <ChevronDown className="w-3.5 h-3.5 text-white" />
+                  </div>
+                  <span className="text-red-400 font-black text-base">{formatNum(sellRate, { decimals: 0 })}</span>
+                  <span className="text-red-400/50 text-[10px]">ل.س</span>
+                </div>
+              </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
         <div className="flex gap-2">
           {(['daily', 'weekly', 'monthly'] as Period[]).map(p => (
